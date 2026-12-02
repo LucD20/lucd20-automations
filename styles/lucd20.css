@@ -292,6 +292,11 @@
   color: var(--lucd20-accent);
 }
 
+.lucd20-hub .lucd20-tag.unfinished {
+  border-color: #c98a1a;
+  color: #c98a1a;
+}
+
 .lucd20-hub .lucd20-badge {
   font-size: var(--font-size-11, 11px);
   opacity: 0.6;
@@ -3173,3 +3178,41 @@ html.lucd20-chat-trim-active .chat-log > .chat-message { content-visibility: aut
 .lucd20-area-dialog .lucd20-area-add input { width: 40px; height: 24px; text-align: center; }
 .lucd20-area-dialog .lucd20-area-add button { flex: 0 0 28px; height: 24px; padding: 0; }
 .lucd20-area-dialog .lucd20-area-when { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin-top: 4px; font-size: 12px; }
+
+/* Session Chronicle: importer and preview dialogs (v0.93.0) ------------- */
+
+.lucd20-chron-hint { margin: 0 0 0.5rem; }
+.lucd20-chron-input {
+  width: 100%;
+  min-height: 18rem;
+  font-family: var(--font-monospace, monospace);
+  font-size: 0.8rem;
+  resize: vertical;
+}
+.lucd20-chron-errors {
+  margin-bottom: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-left: 3px solid var(--color-level-error, #b33);
+}
+.lucd20-chron-errors ul { margin: 0.25rem 0; padding-left: 1.25rem; }
+.lucd20-chron-preview { max-height: 60vh; overflow-y: auto; padding-right: 0.5rem; }
+.lucd20-chron-warning { font-weight: bold; }
+.lucd20-chron-session + .lucd20-chron-session {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border, currentColor);
+}
+.lucd20-chron-session h3 { margin: 0 0 0.25rem; }
+.lucd20-chron-entities { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+.lucd20-chron-entities li + li { margin-top: 0.35rem; }
+.lucd20-chron-tag, .lucd20-chron-note { opacity: 0.75; font-size: 0.9em; }
+.lucd20-chron-check { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+
+/* Adventure Conversion: the DC converter (v0.93.0) ---------------------- */
+
+.lucd20-conv { display: grid; gap: 0.5rem; }
+.lucd20-conv label { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: 0.5rem; }
+.lucd20-conv-result { display: grid; gap: 0.2rem; min-height: 4.5rem; padding: 0.5rem; border: 1px solid var(--color-border, #888); border-radius: 4px; }
+.lucd20-conv-result strong { font-size: 1.3em; }
+.lucd20-conv-result .hint, .lucd20-conv-panel .hint { opacity: 0.75; font-size: 0.9em; }
+.lucd20-conv-panel { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }

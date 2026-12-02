@@ -45,3 +45,4 @@ import "./shortcuts.js";
 import "./creature-scale.js";
 import "./token-reactions.js";
 import "./signature-spells.js";
+import "./adventure-conversion.js";

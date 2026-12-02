@@ -110,6 +110,7 @@ sets `game.system.id`.
 | `test71.js` | Party Load: PF2e (members + stash + Bag of Holding, the bar under Total bulk, ticks, colours, hover) and D&D 4e (pounds, weightless bag) (v0.83.0) |
 | `test72.js` | Encounter Report: the report from data (own damage, companions, % of enemy HP, on turn, friendly fire, taken, healed, missed), recording with hints before / after the HP change, the card at the end (v0.84.0) |
 | `test79.js` | Signature Spells: Such a Disgrace! (the feat's card, the ally from the failed Will save, the pick with several, the target with none, what the other clients are told, the spotlight, Less motion, `useSignature`) (v0.90.0) |
+| `test84.js` | Session Chronicle (import, legacy flags, re-import replaces, validation text, preview, Journal button, `/chronicle`, off) and the Adventure Conversion DC converter; both Unfinished and off by default (v0.93.0) |
 
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.

@@ -57,6 +57,7 @@
             {{#if toggleLocked}}<i class="lucd20-lock fa-solid fa-lock" data-tooltip="{{toggleLock.tooltip}}"></i>{{/if}}
             <span class="lucd20-feature-summary">{{hint}}</span>
             {{#if planned}}<span class="lucd20-tag planned">{{plannedLabel}}</span>{{/if}}
+            {{#if unfinished}}<span class="lucd20-tag unfinished" data-tooltip="{{unfinishedHint}}">{{unfinishedLabel}}</span>{{/if}}
             {{#if isClient}}<i class="lucd20-badge fa-solid fa-user" data-tooltip="{{@root.labels.scopeClient}}"></i>{{/if}}
             <i class="fa-solid fa-caret-down lucd20-feature-caret" aria-label="{{@root.labels.expand}}"></i>
           </header>

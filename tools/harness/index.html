@@ -75,7 +75,8 @@ window.Hooks = {
   on(n, f) { const id = ++this._id; (this._h[n] ??= []).push({ id, f }); return id; },
   once(n, f) { return this.on(n, f); },
   off(n, id) { this._h[n] = (this._h[n] ?? []).filter(h => h.id !== id); },
-  callAll(n, ...a) { for (const h of this._h[n] ?? []) h.f(...a); }
+  callAll(n, ...a) { for (const h of this._h[n] ?? []) h.f(...a); },
+  call(n, ...a) { for (const h of this._h[n] ?? []) if (h.f(...a) === false) return false; return true; }
 };
 window.CONFIG = { queries: {} };
 window.canvas = { ready: false, tokens: { placeables: [] } };

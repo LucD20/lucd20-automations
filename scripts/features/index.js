@@ -53,3 +53,4 @@ import "./combat-cards/combat-cards.js";
 import "./hero-start.js";
 import "./audio-reliability.js";
 import "./chat-trim.js";
+import "./session-chronicle/session-chronicle.js";

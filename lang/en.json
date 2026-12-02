@@ -14,6 +14,8 @@
       "Expand": "Open or close",
       "Enable": "Turn this feature on or off",
       "Planned": "Planned · phase {phase}",
+      "Unfinished": "Unfinished",
+      "UnfinishedHint": "Still being built: parts are missing or untested in Foundry. Off by default.",
       "Reset": "Reset this feature's options to their defaults",
       "ResetTitle": "Reset options",
       "ResetContent": "Reset all options of <strong>{name}</strong> to their defaults? Its on/off switch is not changed.",
@@ -344,6 +346,24 @@
         "Hint": "Keeps only the newest messages rendered in the chat sidebar so long sessions with many rolls stay fast. Nothing is deleted from chat history — a button at the top loads older messages back on demand.",
         "Setting": {
           "maxMessages": { "Name": "Messages kept in view", "Hint": "How many recent messages stay rendered in the chat log before older ones collapse behind the \"Show older\" button." }
+        }
+      },
+      "sessionChronicle": {
+        "Name": "Session Chronicle",
+        "Hint": "Import player-facing session reports (JSON from your session notes): a journal per session, and one per character, NPC, place and faction with a page per session. The newest recap opens once for each player when they join. GM: \"Import session\" in the Journal sidebar or the chat's Automations menu, or /chronicle (/chronicle show sends the latest recap again). Everything imported is readable by all players.",
+        "Setting": {
+          "rootFolder": {
+            "Name": "Journal folder",
+            "Hint": "Name of the folder that holds the session reports and the character, NPC and place journals."
+          },
+          "autoLink": {
+            "Name": "Link names in recaps",
+            "Hint": "Turn the first mention of each character or place in a recap into a link to its journal."
+          },
+          "showToGM": {
+            "Name": "Show recaps to the GM too",
+            "Hint": "Also open the latest recap for GMs when they join. Handy for testing."
+          }
         }
       },
       "diceStats": {
@@ -913,6 +933,20 @@
       "pf2eAlbatrossCurse": {
         "Name": "Albatross Curse",
         "Hint": "Casting it on one creature adds PF2e's spell effect (the +1 to attacks by its enemies within 30 feet) and a \"Strike the albatross\" card. The Strike removes the curse and rolls the Will save: stupefied 1 for a round, or the roll-twice effect, removed after its next Will save."
+      },
+      "adventureConversion": {
+        "Name": "Adventure Conversion",
+        "Hint": "Tools for converting 1e adventures (Pathfinder 1e, Starfinder 1e) to 2e. So far: a DC converter (1e DC at a party level → the 2e DC, minimum proficiency and difficulty, from your DC sheet). The review and build window, journal audit and NPC drafts are still to come.",
+        "Setting": {
+          "level": {
+            "Name": "Party level",
+            "Hint": "The level the converter starts with (it remembers the last one used)."
+          },
+          "source": {
+            "Name": "Source",
+            "Hint": "Starfinder 1e DCs run 4 higher than Pathfinder 1e's for the same difficulty."
+          }
+        }
       },
       "pf2eAid": {
         "Name": "Aid",
@@ -3138,6 +3172,88 @@
     },
     "ChatTrim": {
       "ShowOlder": "Show older messages ({n} hidden)"
+    },
+    "SessionChronicle": {
+      "ImportButton": "Import session",
+      "ImportTitle": "Import session report",
+      "PasteHint": "Paste the JSON block from the session report. One session or a list of sessions both work.",
+      "Preview": "Preview import",
+      "FixErrors": "Fix these and preview again:",
+      "PreviewTitle": "Preview import",
+      "Warning": "All players will be able to read everything below. Check it for anything they shouldn't know.",
+      "ShowToPlayers": "Show the Session {number} recap to players (now if online, otherwise when they next join)",
+      "Import": "Import",
+      "Cancel": "Cancel",
+      "New": "new",
+      "Updated": "updated",
+      "Replaces": "(replaces the current report)",
+      "SessionTitle": "Session {number}: {title}",
+      "SessionPage": "Session {number}",
+      "Learned": "What we learned",
+      "LooseEnds": "Loose ends",
+      "Appearing": "Appearing this session",
+      "DefaultFolder": "Session Chronicle",
+      "ReportsFolder": "Session Reports",
+      "Folder": {
+        "pc": "Characters",
+        "npc": "NPCs",
+        "place": "Places",
+        "faction": "Factions",
+        "other": "Other"
+      },
+      "Importing": "Importing {n} session(s)…",
+      "Imported": "Imported session(s) {list}.",
+      "NothingYet": "No session has been imported yet.",
+      "Sent": "Sent the latest recap to players.",
+      "GMOnly": "Only the GM can import sessions.",
+      "Error": {
+        "Empty": "Paste the session JSON first.",
+        "BadJson": "This isn't valid JSON: {message}",
+        "NotSession": "Entry {n} is not a session object.",
+        "Number": "Entry {n}: \"session\" must be a whole number of 1 or more.",
+        "Title": "Entry {n}: \"title\" is missing.",
+        "Recap": "Entry {n}: \"recap\" is missing.",
+        "List": "Entry {n}: \"{field}\" must be a list.",
+        "EntityName": "Entry {n}, entity {e}: \"name\" is missing.",
+        "EntityKey": "Entry {n}, entity {e}: \"key\" is empty.",
+        "EntityDuplicate": "Entry {n}, entity {e}: the key \"{key}\" is used twice in this session.",
+        "EntityType": "Entry {n}, entity {e}: \"type\" must be one of {types}.",
+        "SessionDuplicate": "Session {number} appears more than once."
+      }
+    },
+    "Conversion": {
+      "Title": "DC converter (1e → 2e)",
+      "Open": "Open the DC converter",
+      "PanelHint": "Turn the feature on first.",
+      "TurnOnFirst": "Turn Adventure Conversion on first.",
+      "Dc1e": "1e DC",
+      "Level": "Party level",
+      "SourceLabel": "Source",
+      "Source": {
+        "pf1e": "Pathfinder 1e",
+        "sf1e": "Starfinder 1e"
+      },
+      "EnterNumbers": "Enter a 1e DC and a level.",
+      "Result": "2e DC {dc}",
+      "Maths": "Level {level} DC {base}, {offset}",
+      "Capped": "Outside the sheet's range: capped at its last row.",
+      "Close": "Close",
+      "Proficiency": {
+        "untrained": "Untrained",
+        "trained": "Trained",
+        "expert": "Expert",
+        "master": "Master",
+        "legendary": "Legendary"
+      },
+      "Difficulty": {
+        "incredibly-easy": "Incredibly easy",
+        "very-easy": "Very easy",
+        "easy": "Easy",
+        "average": "Average",
+        "hard": "Hard",
+        "very-hard": "Very hard",
+        "incredibly-hard": "Incredibly hard"
+      }
     }
   },
   "DND4EAUTO": {

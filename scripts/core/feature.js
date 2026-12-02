@@ -22,6 +22,7 @@ const KIND_TYPES = {
  *   category: "combat",            // a CATEGORIES id
  *   scope: "world",                // scope of the on/off switch: "world" (GM) or "client" (per player)
  *   gmOnly: true,                  // optional: hidden from players in the settings window
+ *   unfinished: true,              // optional: an "Unfinished" tag on its card (keep defaultEnabled false)
  *   defaultEnabled: false,
  *   systems: ["pf2e"],             // optional: only exists in these systems
  *   settings: {

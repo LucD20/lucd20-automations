@@ -4136,3 +4136,38 @@ told, chat or pop-up).
 - N3: Albatross Curse (AoN spell 1946). Built: rule 33.
 - N4: "Battle Medicine wear-off: Chat message, everyone." Built: rule 23b.
 - §29 is now done except what the owner tests.
+
+## 30. Session Chronicle and Adventure Conversion as features (owner, 2026-12-02; v0.93.0)
+
+The owner's local `session-chronicle` module (1.0.0, never in a repository,
+not yet tested live in Foundry) was brought into this module as the feature
+`sessionChronicle` (category chat, GM-only card). The owner asked that it and
+the conversion be **marked unfinished and off by default**.
+
+- **Unfinished** is a feature flag (`unfinished: true` in `defineFeature`):
+  an orange "Unfinished" tag on the card, with a tooltip. Both features keep
+  `defaultEnabled: false`.
+- **Session Chronicle** (`scripts/features/session-chronicle/`): imports
+  player-facing session reports (JSON, the format in the owner's README for
+  the Player Project), a journal per session and per character / NPC / place
+  / faction / other with a page per session, the newest recap opened once for
+  each player (world setting `sessionChronicle_latest`, user flag
+  `chronicleSeen`, broadcast `chronicleShow`). GM entry points: "Import
+  session" in the Journal sidebar header (dom-watch), the chat's Automations
+  menu, `/chronicle` (`/chronicle show` re-sends), `api.sessionChronicle`.
+  Changes from the local module: text in `lang/en.json`, flags under this
+  module's id (journals flagged by the old module, `session-chronicle`, are
+  still found and get the new flag on their next import), the old module's
+  `latest` setting is not carried over. Options: journal folder, link names
+  in recaps, show recaps to the GM too. Its campaign sample data
+  (`sessions-1-4.json`) is private and stays out of this repository.
+- **Adventure Conversion** (`scripts/systems/pf2e/adventure-conversion.js`,
+  PF2e / SF2e, Core rules → Tools): so far the DC converter window (1e DC,
+  level, PF1e / SF1e → 2e DC, proficiency, difficulty, the maths) on
+  `scripts/conversion/dc.js`, opened from its card; `api.conversion`. The
+  rest is §25.5 (review + build window, audit, NPC drafts).
+- Test 84. The harness's `Hooks` gained `call` (stops at a `false`).
+
+Not yet verified in Foundry (from the local module's notes): journal
+creation, the Journal sidebar button, `/chronicle`, the socket and the
+show-once pop-up.

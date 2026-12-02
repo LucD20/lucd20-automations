@@ -161,11 +161,12 @@ function validateSession(raw, index) {
 
   const headings = { learned: raw.headings?.learned ?? null, looseEnds: raw.headings?.looseEnds ?? null };
   const subtitle = typeof raw.subtitle === "string" ? raw.subtitle.trim() : "";
+  const brief = typeof raw.brief === "string" ? plainMarkdown(stripTags(raw.brief)) : "";
   const warnings = Array.isArray(raw.warnings) ? raw.warnings : [];
   return {
     errors,
     session: errors.length ? null
-      : { number, title, subtitle, recap, learned, looseEnds, tableNotes, entities, headings, warnings, source: raw.source ?? null }
+      : { number, title, subtitle, brief, recap, learned, looseEnds, tableNotes, entities, headings, warnings, source: raw.source ?? null }
   };
 }
 
@@ -212,6 +213,7 @@ function plainMarkdown(text) {
 function sectionOf(heading) {
   const h = plainMarkdown(heading).toLowerCase();
   if (/\[check\]|for the gm|gm notes|notes for the gm/.test(h)) return "gm";
+  if (/^(in brief|previously on|quick recap|tl;?dr|in short)/.test(h)) return "brief";
   if (/^(recap|summary|the story)/.test(h)) return "recap";
   if (/learn/.test(h)) return "learned";
   if (/cliffhanger|loose end|open question|unanswered/.test(h)) return "looseEnds";
@@ -333,7 +335,8 @@ function peopleFrom(text, { returning = false } = {}) {
  */
 export function parseMarkdown(markdown, fileName = null) {
   const blocks = blocksOf(markdown);
-  const raw = { recap: "", learned: [], looseEnds: [], tableNotes: [], entities: [], headings: {}, warnings: [], checks: [], source: fileName };
+  const raw = { recap: "", brief: "", learned: [], looseEnds: [], tableNotes: [], entities: [], headings: {}, warnings: [], checks: [], source: fileName };
+  const brief = [];
   const recap = [];
   let section = "recap";
   let afterRule = false;
@@ -394,6 +397,9 @@ export function parseMarkdown(markdown, fileName = null) {
       case "gm":
         for (const item of b.items ?? [text]) raw.checks.push(plainMarkdown(item));
         break;
+      case "brief":
+        brief.push(...(b.items ?? [text]).map(t => plainMarkdown(t)));
+        break;
       case "learned":
         raw.learned.push(...(b.items ?? [text]));
         break;
@@ -414,6 +420,7 @@ export function parseMarkdown(markdown, fileName = null) {
   }
 
   raw.recap = recap.join("");
+  raw.brief = brief.join(" ");
   const fileNumber = numberFromFileName(fileName);
   raw.session = headingNumber ?? fileNumber ?? null;
   if (headingNumber !== null && fileNumber !== null && headingNumber !== fileNumber) {
@@ -547,6 +554,7 @@ export function buildSessionHtml(session, links, defaults) {
   const heading = key => escapeHtml(session.headings?.[key] || defaults[key]);
   const parts = [];
   if (session.subtitle) parts.push(`<p><em>${escapeHtml(session.subtitle)}</em></p>`);
+  if (session.brief) parts.push(`<p class="lucd20-chron-brief"><strong>${escapeHtml(defaults.brief ?? "")}</strong> ${escapeHtml(session.brief)}</p>`);
   parts.push(session.recap);
   if (session.learned.length) parts.push(`<h2>${heading("learned")}</h2>${list(session.learned)}`);
   if (session.looseEnds.length) parts.push(`<h2>${heading("looseEnds")}</h2>${list(session.looseEnds)}`);

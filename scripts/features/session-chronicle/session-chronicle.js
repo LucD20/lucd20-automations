@@ -186,6 +186,8 @@ async function previewImport(sessions, { values = null, problem = null } = {}) {
         <label class="title">${t("TitleLabel")} <input type="text" name="title-${i}" value="${escapeHtml(v?.title ?? s.title)}"></label>
         ${replaces}
       </div>
+      <label class="lucd20-chron-brief-edit">${t("BriefLabel")}
+        <textarea name="brief-${i}" rows="2" placeholder="${escapeHtml(t("BriefMissing"))}">${escapeHtml(v?.brief ?? s.brief)}</textarea></label>
       ${s.source ? `<p class="lucd20-chron-tag">${escapeHtml(s.source)}</p>` : ""}
       ${warnings.length ? `<ul class="lucd20-chron-warn">${warnings.map(w => `<li>${escapeHtml(w)}</li>`).join("")}</ul>` : ""}
       <p>${escapeHtml(stripTags(s.recap))}</p>
@@ -217,6 +219,7 @@ async function previewImport(sessions, { values = null, problem = null } = {}) {
         const edits = sessions.map((s, i) => ({
           number: Number(f[`num-${i}`]?.value),
           title: String(f[`title-${i}`]?.value ?? "").trim(),
+          brief: String(f[`brief-${i}`]?.value ?? "").trim(),
           choices: s.entities.map((e, j) => f[`ent-${i}-${j}`]?.value ?? "new")
         }));
         edits.show = f.show.checked;
@@ -250,6 +253,7 @@ function applyEdits(sessions, edits) {
     if (!edit) return;
     s.number = edit.number;
     s.title = edit.title;
+    s.brief = edit.brief ?? s.brief;
     s.entities = s.entities.flatMap((e, j) => {
       const c = edit.choices[j];
       if (c === "skip") return [];
@@ -344,7 +348,7 @@ async function importSession(session) {
 
   const recap = state.feature.get("autoLink") ? linkify(session.recap, links, new DOMParser()) : session.recap;
   const content = buildSessionHtml({ ...session, recap }, links, {
-    learned: t("Learned"), looseEnds: t("LooseEnds"), table: t("AtTheTable"), appearing: t("Appearing")
+    learned: t("Learned"), looseEnds: t("LooseEnds"), table: t("AtTheTable"), appearing: t("Appearing"), brief: t("BriefLabel")
   });
   const name = t("SessionTitle", { number: session.number, title: session.title });
 
@@ -355,12 +359,13 @@ async function importSession(session) {
       folder: reportsFolder.id,
       sort: session.number * 1000,
       ownership,
-      flags: { [MODULE_ID]: { session: session.number } }
+      flags: { [MODULE_ID]: { session: session.number, brief: session.brief } }
     });
   } else {
     const update = {};
     if (entry.name !== name) update.name = name;
     if (entry.flags?.[MODULE_ID]?.session === undefined) update[`flags.${MODULE_ID}.session`] = session.number;
+    if (entry.flags?.[MODULE_ID]?.brief !== session.brief) update[`flags.${MODULE_ID}.brief`] = session.brief;
     if (Object.keys(update).length) await entry.update(update);
   }
   await upsertPage(entry, { name: session.title, content, session: session.number, sort: 0 });

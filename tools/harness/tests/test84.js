@@ -115,6 +115,11 @@ const assert = require("assert");
     const md = [
       "# Session 3 — Smoke at the Mill",
       "",
+      "## In brief",
+      "",
+      "The mill burned and **Dr. Vel** knew why.",
+      "We left with more questions than answers.",
+      "",
       "## Recap",
       "",
       "Ash and *Mira* followed the smoke to the mill, where Dr. Ana Vel was waiting.",
@@ -147,7 +152,7 @@ const assert = require("assert");
     await CONFIG.JournalEntry.documentClass.create({ name: "Captain Rook", folder: null, flags: { [M]: { key: "captain-rook", type: "npc" } } });
     const dataJs = await import(`/modules/${M}/scripts/features/session-chronicle/data.js`);
     const parsed = dataJs.parseInput(file)[0];
-    out.md = { session: parsed.session, title: parsed.title, warnings: parsed.warnings.map(w => w.key), table: parsed.tableNotes,
+    out.md = { session: parsed.session, title: parsed.title, brief: parsed.brief, warnings: parsed.warnings.map(w => w.key), table: parsed.tableNotes,
       learned: parsed.learned, loose: parsed.looseEnds, headings: parsed.headings, checks: parsed.checks,
       people: parsed.entities.map(e => `${e.name}|${e.note}|${e.aliases.join(",")}`) };
 
@@ -173,13 +178,15 @@ const assert = require("assert");
       mismatch: /heading says session 3, the file name \(Mill_Campaign_4.md\) says 4/.test(pv),
       rook: pv.match(/<select name="ent-0-3" class="([^"]*)">[\s\S]*?<option value="([^"]+)" selected>([^<]*)/)?.slice(1),
       vel: pv.match(/<select name="ent-0-0"[^>]*>[\s\S]*?<option value="([^"]+)" selected/)?.[1],
-      tableCount: /1 note\(s\) from the table/.test(pv)
+      tableCount: /1 note\(s\) from the table/.test(pv),
+      brief: pv.match(/<textarea name="brief-0"[^>]*>([^<]*)</)?.[1]
     };
     const s3 = game.journal.find(j => j.flags[M]?.session === 3);
     const rook = game.journal.find(j => j.flags[M]?.key === "captain-rook");
     const vel = game.journal.find(j => j.flags[M]?.key === "dr-ana-vel");
     out.mdImport = {
       name: s3?.name,
+      brief: s3?.flags[M].brief,
       html: s3?.pages[0]?.text.content,
       rook: [rook?.name, rook?.flags[M].aliases, rook?.pages.map(p => p.text.content)],
       vel: [vel?.name, vel?.flags[M].aliases],
@@ -246,6 +253,7 @@ const assert = require("assert");
   // Markdown
   assert.strictEqual(r.md.session, 3, "the heading's number wins");
   assert.strictEqual(r.md.title, "Smoke at the Mill");
+  assert.strictEqual(r.md.brief, "The mill burned and Dr. Vel knew why. We left with more questions than answers.");
   assert.deepStrictEqual(r.md.warnings, ["NumberMismatch"]);
   assert.deepStrictEqual(r.md.table, ["Ash rolled three ones in a row and blamed the dice tray."]);
   assert.deepStrictEqual(r.md.loose, ["Who lit the fire?"]);
@@ -265,7 +273,10 @@ const assert = require("assert");
   assert.deepStrictEqual(r.mdPreview.rook, ["similar", "captain-rook", "Same as Captain Rook (similar spelling)"]);
   assert.strictEqual(r.mdPreview.vel, "new");
   assert.ok(r.mdPreview.tableCount);
+  assert.strictEqual(r.mdPreview.brief, r.md.brief, "In brief editable in the preview");
   assert.strictEqual(r.mdImport.name, "Session 3: Smoke at the Mill");
+  assert.strictEqual(r.mdImport.brief, r.md.brief, "stored on the session journal for the pop-up");
+  assert.ok(r.mdImport.html.includes('<p class="lucd20-chron-brief"><strong>In brief:</strong> The mill burned'), "lead paragraph on the page");
   assert.ok(r.mdImport.html.includes("<h2>At the table</h2>") && r.mdImport.html.includes("blamed the dice tray"), r.mdImport.html);
   assert.ok(!r.mdImport.html.includes("&gt; ") && !r.mdImport.html.includes("[check"), "no quote marks or check notes");
   assert.ok(r.mdImport.html.includes("<h2>Cliffhangers</h2>"), "the report's own heading");

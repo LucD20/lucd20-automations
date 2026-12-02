@@ -4207,3 +4207,30 @@ quotes). PCs are not extracted. Checked on the four reports: everything found,
 three of them refused for their [check] notes, Yungdarga (17) offered as
 Yundarge (16), no false "similar" among the ~30 names of the stored Othax
 sessions and the Tusk reports. Test 84.
+
+### 30.2 The report pop-up (owner, 2026-12-02; planning, mockups next)
+
+"When a new report is in, play a report … for everyone when they first join
+(and an option to replay a session's report). A quick recap, plus the long
+recap, with the NPCs, what we found out, open leads."
+
+Owner's answers:
+- **Quick recap:** a new section in the reports, `## In brief` (2–3 short
+  sentences, the recap's voice: what happened, where it left the party). The
+  importer reads it; the preview lets the GM edit it. Line for the report
+  instructions: "Start with `## In brief`: two or three short sentences in
+  the recap's voice saying what happened and where it left the party."
+- **Flow:** a "Previously on…" card (campaign, "Session N · Title", the In
+  brief) over the screen, Continue / Skip; then the report window: the long
+  recap (NPC names linked) on the left, cards on the right: People, What we
+  learned, Open leads.
+- **Playback:** on first join (each player once, own pace; as now) and
+  replay any session (from its journal, the chat's Automations menu "Last
+  session", a session list). No GM-synced playback, no "seen by".
+- **NPC cards:** the portrait of an actor with the same name when the player
+  may see that actor, else a monogram; an image can be set per NPC journal.
+- **Table talk:** one or two as playful quote bubbles along the side, the
+  rest folded.
+- **Mockups:** three styles, Cinematic dark, Parchment chronicle, Clean
+  Foundry-native (`docs/mockups/session-report.*`, made-up content: the
+  campaigns' text stays private).

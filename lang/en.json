@@ -3192,6 +3192,8 @@
       "Number": "Session",
       "TitleLabel": "Title",
       "AtTheTable": "At the table",
+      "BriefLabel": "In brief:",
+      "BriefMissing": "No \"In brief\" section in the report: write two or three sentences here for the opening card, or leave it empty.",
       "Notice": {
         "NumberMismatch": "The heading says session {heading}, the file name ({name}) says {file}. Using {heading}: change it here if that is wrong.",
         "NoNumber": "No session number in the heading or the file name: the next one was picked. Check it."

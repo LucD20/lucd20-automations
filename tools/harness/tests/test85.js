@@ -85,7 +85,7 @@ const path = require("path");
       ["The letter was under Mirela's door before the rain stopped.", "At the mill Tobren Vask offered to pay for the burial. Dr. Maroth signed the death a day early."],
       [["Tobren Vask", "Mill owner. Paid the night crew to stay home."], ["Doctor Ilvane Maroth", "Signed the death a day early."]],
       ["Who is the Friend at the Window?", "Why does the doctor want the key?"], ["Brenn was killed elsewhere.", "He drowned."],
-      ["Kai: I'd like to roll to not be in this room.", "We are NOT splitting the party in a morgue."]), { show: true });
+      ["Kai: I'd like to roll to not be in this room.", "We are NOT splitting the party in a morgue.", "The GM took the cliffhanger as a compliment."]), { show: true });
     await settle(1700);
 
     // Stored report + the website file.
@@ -134,6 +134,15 @@ const path = require("path");
     out.peopleCol = [...win.querySelectorAll(".lcv-people .nm")].map(e => e.textContent);
     out.talk = win.querySelectorAll(".lcv-talk .lcv-q").length;
     out.noResolveForPlayer = !win.querySelector("input[data-lead]");
+    // The "At the table" fold opens in place; clicking plain text does nothing (no redraw, no scroll).
+    const recap = win.querySelector(".lcv-recap");
+    const marker = recap.firstElementChild;
+    const fold = win.querySelector(".lcv-fold");
+    fold.querySelector("summary").click();
+    await settle();
+    recap.querySelector("p").click();
+    await settle();
+    out.fold = [fold.isConnected, fold.open, win.querySelector(".lcv-fold .lcv-q")?.textContent, recap.firstElementChild === marker];
     return out;
   });
   await page.screenshot({ path: path.join(__dirname, "test85-session.png") });
@@ -168,7 +177,7 @@ const path = require("path");
     // Esc clears the search, then closes.
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await settle();
-    out.afterEsc = [win()?.dataset.view, win()?.querySelector(".lcv-search input").value];
+    out.afterEsc = [win()?.dataset.current, win()?.querySelector(".lcv-search input").value];
     // Learned
     win().querySelector('[data-view="learned"]').click();
     await settle();
@@ -239,6 +248,7 @@ const path = require("path");
   assert.deepStrictEqual(all.peopleCol, ["Tobren Vask", "Doctor Ilvane Maroth"]);
   assert.strictEqual(all.talk, 2);
   assert.ok(all.noResolveForPlayer, "players can't resolve leads");
+  assert.deepStrictEqual(all.fold, [true, true, "The GM took the cliffhanger as a compliment.", true], "the fold opens in place; text clicks don't redraw");
   assert.ok(["Tobren Vask", "Doctor Ilvane Maroth"].includes(all.person), all.person);
   assert.ok(all.personTimeline.length >= 1);
   assert.strictEqual(all.search[0], "“letter”");

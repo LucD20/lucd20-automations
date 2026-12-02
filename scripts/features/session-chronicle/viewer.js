@@ -324,8 +324,9 @@ export function createChronicleView({ root, data, labels, isGM = false, onResolv
     const html = { session: renderSession, people: renderPeople, leads: renderLeads, learned: renderLearned, search: renderSearch }[view]();
     const v = $(".lcv-view");
     v.innerHTML = html;
-    v.dataset.view = view;
-    el.dataset.view = view;
+    // "data-current", not "data-view": a container must never look like a button (clicks inside it).
+    v.dataset.current = view;
+    el.dataset.current = view;
   }
 
   function show(view, arg) {
@@ -341,8 +342,9 @@ export function createChronicleView({ root, data, labels, isGM = false, onResolv
 
   /* ---------- events ---------- */
   el.addEventListener("click", event => {
-    const t = event.target.closest("[data-act], [data-view], [data-session], [data-person], [data-filter], [data-stype]");
-    if (!t || t.disabled) return;
+    // Only buttons and links act; any other click (text, a fold's summary) is left alone.
+    const t = event.target.closest("button, a");
+    if (!t || t.disabled || !el.contains(t)) return;
     if (t.dataset.act === "close") return onClose?.();
     if (t.dataset.act === "replay") return onReplay?.(state.session);
     if (t.dataset.act === "portrait") return onPortrait?.(t.dataset.person);

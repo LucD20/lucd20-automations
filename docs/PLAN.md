@@ -4308,3 +4308,5 @@ Plan:
   Pages (`lucd20-chronicle.pages.dev`). Secrets it needs: listed in the file.
 - Test 85; checked with the four real reports (not committed) on desktop
   and phone widths.
+
+- v0.95.1 (owner): "At the table" did nothing but scroll the window up. Cause: the view area carried `data-view`, so a click anywhere without its own button counted as "show this view" (a redraw). The marker is now `data-current`, and only buttons and links act on clicks. Test 85 checks the fold and a click on plain text.

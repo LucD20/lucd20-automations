@@ -4234,3 +4234,16 @@ Owner's answers:
 - **Mockups:** three styles, Cinematic dark, Parchment chronicle, Clean
   Foundry-native (`docs/mockups/session-report.*`, made-up content: the
   campaigns' text stays private).
+- **Owner's pick (2026-12-02): style A (Cinematic dark).**
+
+### 30.3 A Session Chronicle window (owner, 2026-12-02; mockup in progress)
+
+"Should we have a session chronicle menu, so you don't have to switch
+journals?" Proposal: one window in style A that reads the chronicle's
+journals (they stay the source; nothing is lost if the feature is off).
+Left rail: Sessions (timeline; a session opens A's report view, the same
+view the pop-up continues to), People (every NPC, their per-session notes
+in order, other spellings), Leads (open across sessions; the GM may mark one
+resolved), Learned (grouped by session), and Search over all of it. Opened
+from the chat's Automations menu, a Journal sidebar button (players too) and
+the pop-up's Continue. Mockup: `docs/mockups/session-chronicle.*`.

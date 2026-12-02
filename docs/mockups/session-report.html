@@ -1,0 +1,354 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Session Chronicle: the report pop-up (mockups, three styles)</title>
+<!-- Made-up content: the campaigns' own text is private and never goes into this repository. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IM+Fell+English:ital@0;1&family=Signika:wght@400;500;600&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 28px 40px 60px; width: 1680px; background: #1c1b1f; color: #e9e4dc; font: 14px "Signika", "Trebuchet MS", "Segoe UI", sans-serif; }
+h1 { font-size: 22px; margin: 0 0 4px; } .lead { color: #b9b1a5; margin: 0 0 8px; max-width: 1100px; line-height: 1.45; }
+section.style { margin-top: 34px; }
+section.style > h2 { font-size: 19px; margin: 0 0 2px; } section.style > h2 b { color: #f3b469; }
+.cap { color: #b9b1a5; font-size: 13px; margin: 14px 0 6px; } .cap b { color: #e9e4dc; }
+.note { margin: 10px 0 0; font-size: 14px; color: #c9c1b5; max-width: 1300px; line-height: 1.45; }
+.pro { color: #8fd18f; } .con { color: #e39a7c; }
+button { font: inherit; color: inherit; cursor: pointer; }
+p { margin: 0; }
+
+/* ───────── fake Foundry screen, 1600×900 ───────── */
+.stage { position: relative; width: 1600px; height: 900px; overflow: hidden; border-radius: 6px; border: 1px solid #000; }
+.cv { position: absolute; inset: 0; background:
+  repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 70px),
+  repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 1px, transparent 1px 70px),
+  radial-gradient(ellipse 520px 300px at 30% 62%, #5a5140 0 60%, transparent 61%),
+  linear-gradient(100deg, transparent 0 56%, #2f4a55 56% 63%, transparent 63%),
+  radial-gradient(circle at 78% 22%, #2c3b25 0 14%, transparent 15%),
+  radial-gradient(circle at 12% 18%, #2c3b25 0 11%, transparent 12%),
+  #46523a; }
+.cv .bld { position: absolute; left: 330px; top: 470px; width: 300px; height: 170px; background: #6b563c; border: 6px solid #3d3122; box-shadow: 8px 10px 0 rgba(0,0,0,.25); }
+.cv .tok { position: absolute; width: 62px; height: 62px; border-radius: 50%; border: 3px solid #c9b27a; box-shadow: 0 0 0 2px #1d1d1d; }
+.cv .side { position: absolute; right: 0; top: 0; bottom: 0; width: 300px; background: rgba(11,10,19,.92); border-left: 1px solid #000; padding: 54px 12px 0; }
+.cv .side i { display: block; height: 58px; margin-bottom: 8px; border-radius: 4px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07); }
+.cv .tabs { position: absolute; right: 0; top: 0; width: 300px; height: 42px; background: rgba(0,0,0,.6); border-bottom: 1px solid #2c2730; }
+.cv .ctl { position: absolute; left: 14px; top: 90px; width: 38px; }
+.cv .ctl i { display: block; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 5px; background: rgba(11,10,19,.85); border: 1px solid #3a3440; }
+.cv .hot { position: absolute; left: 400px; bottom: 12px; display: flex; gap: 5px; }
+.cv .hot i { width: 50px; height: 50px; border-radius: 5px; background: rgba(11,10,19,.85); border: 1px solid #3a3440; }
+.dim { position: absolute; inset: 0; }
+.center { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* ───────── shared structure of the report window ───────── */
+.win { display: flex; flex-direction: column; position: relative; }
+.rbody { flex: 1; min-height: 0; display: grid; }
+.recap { position: relative; overflow: hidden; min-height: 0; }
+.recap p + p { margin-top: .85em; }
+.recap { -webkit-mask-image: linear-gradient(#000 calc(100% - 80px), transparent); mask-image: linear-gradient(#000 calc(100% - 80px), transparent); }
+.scroll { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; border-radius: 3px; }
+.scroll::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 52%; border-radius: 3px; }
+.recap .txt { padding-right: 26px; }
+ul { margin: 0; padding: 0; list-style: none; }
+.person { display: flex; gap: 12px; align-items: center; }
+.av { flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
+.av svg { width: 100%; height: 100%; display: block; }
+.person .nm { font-weight: 600; } .person .ln { display: block; }
+.rhead { display: flex; align-items: center; gap: 16px; }
+.rhead .sp { flex: 1; }
+.fold { display: flex; align-items: center; gap: 8px; }
+.seal, .whead { display: none; }
+.q .who { display: block; }
+
+/* ═════════ A · Cinematic dark ═════════ */
+.sA { --acc: #e2b266; --ink: #ece7dd; --mute: #a39d92; font-family: "Spectral", Georgia, "Times New Roman", serif; color: var(--ink); }
+.sA .dim { background: radial-gradient(ellipse at 50% 45%, rgba(6,7,11,.86) 0 40%, rgba(2,2,4,.97) 100%); }
+.sA .bars::before, .sA .bars::after { content: ""; position: absolute; left: 0; right: 0; height: 64px; background: #000; }
+.sA .bars::before { top: 0; } .sA .bars::after { bottom: 0; }
+.sA .pcard { width: 800px; text-align: center; }
+.sA .eyebrow { font: 600 13px "Signika", sans-serif; letter-spacing: .42em; text-transform: uppercase; color: var(--acc); }
+.sA .camp { font: 600 68px/1.05 "Cormorant Garamond", Georgia, serif; margin: 14px 0 0; letter-spacing: .01em; text-shadow: 0 2px 30px rgba(226,178,102,.25); }
+.sA .sess { margin-top: 16px; font: italic 500 25px "Cormorant Garamond", Georgia, serif; color: #d8d1c4; }
+.sA .sess::before, .sA .sess::after { content: ""; display: inline-block; width: 70px; height: 1px; background: var(--acc); opacity: .7; vertical-align: middle; margin: 0 18px; }
+.sA .brief { margin: 40px auto 0; width: 680px; font-size: 22px; line-height: 1.5; }
+.sA .brief p { margin-top: 16px; animation: fadeup 1.1s ease both; }
+.sA .brief p:nth-child(2) { animation-delay: 1.3s; } .sA .brief p:nth-child(3) { animation-delay: 2.6s; }
+@keyframes fadeup { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.sA .btns { margin-top: 46px; display: flex; gap: 14px; justify-content: center; }
+.sA .btns button { font: 600 15px "Signika", sans-serif; letter-spacing: .08em; text-transform: uppercase; height: 46px; padding: 0 30px; border-radius: 3px; }
+.sA .go { background: var(--acc); color: #17130b; border: 1px solid var(--acc); box-shadow: 0 0 30px rgba(226,178,102,.3); }
+.sA .skip { background: transparent; border: 1px solid rgba(255,255,255,.3); color: #d5cfc4; }
+.sA .hint { margin-top: 18px; font: 13px "Signika", sans-serif; color: var(--mute); }
+.sA kbd, .sB kbd, .sC kbd { font: 600 12px "Signika", sans-serif; display: inline-block; min-width: 24px; padding: 2px 6px; margin: 0 5px 0 12px; border-radius: 4px; border: 1px solid currentColor; opacity: .9; }
+
+.sA .win { width: 1340px; height: 800px; background: linear-gradient(180deg, rgba(26,28,36,.9), rgba(13,14,19,.94)); border: 1px solid rgba(255,255,255,.13); border-radius: 10px; box-shadow: 0 30px 90px #000, inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(14px); }
+.sA .rhead { padding: 22px 30px 18px; border-bottom: 1px solid rgba(255,255,255,.09); }
+.sA .rhead .eyebrow { letter-spacing: .3em; font-size: 12px; }
+.sA .rhead h3 { margin: 4px 0 0; font: 600 36px/1.1 "Cormorant Garamond", Georgia, serif; }
+.sA .hb { font: 500 14px "Signika", sans-serif; height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: #ddd6ca; }
+.sA .hb.pick { border-color: rgba(226,178,102,.6); color: var(--acc); }
+.sA .hb.x { width: 36px; padding: 0; font-size: 18px; }
+.sA .rbody { grid-template-columns: 606px 304px 1fr; gap: 0 30px; padding: 24px 30px 26px; }
+.sA .recap { font-size: 17px; line-height: 1.62; color: #ddd7cc; }
+.sA .recap p:first-child::first-line { font-variant: small-caps; letter-spacing: .04em; color: #fff; }
+.sA .scroll { background: rgba(255,255,255,.05); } .sA .scroll::after { background: rgba(255,255,255,.22); }
+.sA a.npc { color: var(--acc); text-decoration: none; border-bottom: 1px solid rgba(226,178,102,.4); }
+.sA h4 { margin: 0 0 12px; font: 600 12px "Signika", sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--acc); display: flex; align-items: center; gap: 12px; }
+.sA h4::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.12); }
+.sA .side1, .sA .side2 { font-family: "Signika", sans-serif; }
+.sA .person { padding: 7px 0; } .sA .av { width: 46px; height: 46px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.sA .av.mono { background: #1f222c; color: var(--acc); font: 600 17px "Cormorant Garamond", serif; letter-spacing: .04em; box-shadow: 0 0 0 1px rgba(226,178,102,.6); }
+.sA .person .nm { font-size: 15px; color: #f1ece2; } .sA .person .ln { font-size: 13px; line-height: 1.3; color: var(--mute); margin-top: 1px; }
+.sA .talk { margin-top: 22px; }
+.sA .q { position: relative; background: rgba(226,178,102,.1); border: 1px solid rgba(226,178,102,.45); border-radius: 14px 14px 14px 3px; padding: 9px 13px; font: italic 15px/1.35 "Spectral", serif; color: #f0e7d6; transform: rotate(-1.4deg); margin: 0 14px 12px 0; }
+.sA .q:nth-of-type(2) { transform: rotate(1.2deg); margin: 0 0 12px 22px; border-radius: 14px 14px 3px 14px; }
+.sA .q .who { font: 600 11px "Signika", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--acc); margin-top: 4px; font-style: normal; }
+.sA .fold { font-size: 13px; color: var(--mute); padding: 8px 0 0; }
+.sA .learned li, .sA .leads li { position: relative; padding: 0 0 0 20px; margin-bottom: 10px; font-size: 14.5px; line-height: 1.38; color: #d9d3c8; }
+.sA .learned li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; background: var(--acc); transform: rotate(45deg); }
+.sA .leads { margin-top: 20px; }
+.sA .leads li { font-family: "Spectral", serif; font-style: italic; font-size: 15.5px; color: #efe8da; }
+.sA .leads li::before { content: "?"; position: absolute; left: 0; top: -3px; font: 600 20px "Cormorant Garamond", serif; color: var(--acc); font-style: normal; }
+
+/* ═════════ B · Parchment chronicle ═════════ */
+.sB { --ink: #2b1d12; --red: #8c2318; --sep: #4a3220; font-family: "Spectral", Georgia, serif; color: var(--ink); }
+.sB .dim { background: radial-gradient(ellipse at 50% 50%, rgba(30,20,10,.55), rgba(10,6,3,.86)); }
+.sB .paper { background:
+  radial-gradient(ellipse at 18% 12%, rgba(255,250,225,.55), transparent 45%),
+  radial-gradient(ellipse at 85% 90%, rgba(120,80,35,.28), transparent 50%),
+  radial-gradient(ellipse at 95% 8%, rgba(120,80,35,.2), transparent 35%),
+  radial-gradient(ellipse at 4% 96%, rgba(120,80,35,.25), transparent 35%),
+  repeating-linear-gradient(7deg, rgba(110,75,35,.035) 0 2px, transparent 2px 5px),
+  repeating-linear-gradient(-83deg, rgba(110,75,35,.03) 0 1px, transparent 1px 4px),
+  #e9d9b4;
+  box-shadow: 0 0 0 1px #6f5433, 0 28px 80px rgba(0,0,0,.75), inset 0 0 70px rgba(110,70,25,.35); }
+.sB .seal { display: grid; place-items: center; width: 82px; height: 82px; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; background: radial-gradient(circle at 36% 30%, #c8452f, #8c2318 55%, #5d130c); box-shadow: 0 3px 7px rgba(0,0,0,.5), inset 0 0 0 5px rgba(0,0,0,.12), inset 0 0 0 7px rgba(255,160,130,.18); color: #f6d9c4; font: 34px/1 "IM Fell English", Georgia, serif; text-shadow: 0 1px 0 rgba(0,0,0,.4); transform: rotate(-8deg); }
+.sB .seal small { display: block; font: 9px "Signika", sans-serif; letter-spacing: .2em; text-transform: uppercase; margin-bottom: -2px; opacity: .85; }
+.sB .seal span { text-align: center; }
+.sB .pcard { width: 700px; padding: 62px 70px 36px; text-align: center; position: relative; border-radius: 3px; }
+.sB .pcard .seal { position: absolute; left: 50%; top: -38px; margin-left: -41px; }
+.sB .pcard::before { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(74,50,32,.45); outline: 3px double rgba(74,50,32,.3); outline-offset: -6px; pointer-events: none; }
+.sB .eyebrow { font: italic 21px "IM Fell English", Georgia, serif; color: var(--red); }
+.sB .camp { font: 54px/1.05 "IM Fell English", Georgia, serif; margin: 4px 0 0; }
+.sB .sess { margin-top: 12px; font: 600 14px "Signika", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--sep); }
+.sB .sess::before, .sB .sess::after { content: "❧"; margin: 0 12px; color: var(--red); font-size: 16px; letter-spacing: 0; }
+.sB .sess::before { display: inline-block; transform: scaleX(-1); }
+.sB .brief { margin-top: 24px; font-size: 20px; line-height: 1.5; text-align: left; }
+.sB .brief p { display: inline; }
+.sB .brief p:first-child::first-letter { font: 64px/0.8 "IM Fell English", Georgia, serif; float: left; padding: 6px 10px 0 0; color: var(--red); }
+.sB .btns { margin-top: 30px; display: flex; gap: 14px; justify-content: center; position: relative; }
+.sB .btns button { font: 22px "IM Fell English", Georgia, serif; height: 48px; padding: 0 30px; border-radius: 3px; }
+.sB .go { background: var(--red); color: #f8ead2; border: 1px solid #5d130c; box-shadow: 0 2px 0 #5d130c; }
+.sB .skip { background: rgba(255,255,255,.25); border: 1px solid var(--sep); color: var(--ink); }
+.sB .hint { margin-top: 14px; font: 13px "Signika", sans-serif; color: #6b5138; position: relative; }
+
+.sB .win { width: 1380px; height: 844px; border-radius: 3px; }
+.sB .rhead { padding: 18px 34px 14px 30px; border-bottom: 3px double rgba(74,50,32,.5); margin: 0 6px; }
+.sB .rhead .seal { width: 66px; height: 66px; font-size: 28px; flex: none; }
+.sB .rhead .eyebrow { font-size: 18px; }
+.sB .rhead h3 { margin: 0; font: 40px/1.05 "IM Fell English", Georgia, serif; }
+.sB .hb { font: 18px "IM Fell English", Georgia, serif; height: 38px; padding: 0 14px; border-radius: 3px; background: rgba(255,255,255,.28); border: 1px solid var(--sep); color: var(--ink); }
+.sB .hb.x { width: 38px; padding: 0; font: 600 16px "Signika", sans-serif; }
+.sB .rbody { grid-template-columns: 590px 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 0 28px; padding: 22px 36px 26px; }
+.sB .recap { grid-row: 1 / -1; font-size: 17.5px; line-height: 1.58; }
+.sB .recap p:first-child::first-letter { font: 72px/0.78 "IM Fell English", Georgia, serif; float: left; padding: 7px 10px 0 0; color: var(--red); }
+.sB .scroll { background: rgba(74,50,32,.12); } .sB .scroll::after { background: rgba(74,50,32,.45); }
+.sB a.npc { color: var(--red); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.sB .side1, .sB .side2 { display: contents; }
+.sB h4 { margin: 0 0 10px; font: 25px/1 "IM Fell English", Georgia, serif; color: var(--ink); display: flex; align-items: baseline; gap: 10px; }
+.sB h4::after { content: ""; flex: 1; border-bottom: 1px solid rgba(74,50,32,.45); }
+.sB .people { grid-column: 2 / 4; }
+.sB .people ul { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 14px; padding-top: 4px; }
+.sB .person { position: relative; align-items: flex-start; gap: 10px; background: rgba(255,251,235,.6); border: 1px solid rgba(74,50,32,.4); box-shadow: 2px 3px 5px rgba(60,35,10,.3); padding: 12px 10px 10px; min-height: 92px; }
+.sB .person:nth-child(odd) { transform: rotate(-.9deg); } .sB .person:nth-child(even) { transform: rotate(.7deg); } .sB .person:nth-child(3n) { transform: rotate(1.1deg); }
+.sB .person::before, .sB .q::before { content: ""; position: absolute; left: 50%; top: -6px; margin-left: -6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e0705c, #8c2318 60%); box-shadow: 1px 2px 2px rgba(0,0,0,.45); }
+.sB .av { width: 50px; height: 58px; border-radius: 2px; border: 3px solid #f6eed8; box-shadow: 0 0 0 1px rgba(74,50,32,.6); filter: sepia(.55) saturate(.8); }
+.sB .av.mono { background: #d9c599; color: var(--red); font: 26px "IM Fell English", Georgia, serif; filter: none; }
+.sB .person .nm { font: 18px/1.1 "IM Fell English", Georgia, serif; display: block; } .sB .person .ln { font-size: 13.5px; line-height: 1.28; color: #4d3826; margin-top: 3px; }
+.sB .learned { grid-column: 2; grid-row: 2 / 4; margin-top: 24px; } .sB .leads { grid-column: 3; grid-row: 2; margin-top: 24px; }
+.sB .learned li, .sB .leads li { position: relative; padding-left: 22px; margin-bottom: 9px; font-size: 15px; line-height: 1.36; }
+.sB .learned li::before { content: "✦"; position: absolute; left: 0; top: 0; color: var(--red); font-size: 13px; }
+.sB .leads li { font-style: italic; }
+.sB .leads li::before { content: "?"; position: absolute; left: 3px; top: -5px; font: 24px "IM Fell English", serif; color: var(--red); font-style: normal; }
+.sB .talk { grid-column: 3; grid-row: 3; margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-content: start; }
+.sB .talk h4, .sB .talk .fold { grid-column: 1 / -1; } .sB .talk h4 { display: none; }
+.sB .q { position: relative; background: #f4ecd2; box-shadow: 2px 3px 5px rgba(60,35,10,.35); padding: 13px 10px 8px; font: 600 18px/1.12 "Caveat", "Segoe Print", "Comic Sans MS", cursive; color: #2c2a4a; transform: rotate(-2.2deg); }
+.sB .q:nth-of-type(2) { transform: rotate(1.8deg); margin-top: 8px; background: #efe3c2; }
+.sB .q .who { font-size: 15px; text-align: right; color: var(--red); margin-top: 2px; }
+.sB .fold { margin-top: 12px; font: italic 16px "IM Fell English", Georgia, serif; color: #4d3826; border-top: 1px dashed rgba(74,50,32,.5); padding-top: 7px; }
+
+/* ═════════ C · Clean Foundry-native ═════════ */
+.sC { --txt: #efe6d8; --mute: #a8a096; --line: #3a3541; --warm: #ee9b3a; font-family: "Signika", "Trebuchet MS", "Segoe UI", sans-serif; color: var(--txt); }
+.sC .dim { background: rgba(0,0,0,.45); }
+.sC .dim.none { background: none; }
+.sC .app { background: rgba(14,13,21,.96); border: 1px solid #000; border-radius: 6px; box-shadow: 0 0 12px #000, 0 12px 40px rgba(0,0,0,.6); overflow: hidden; }
+.sC .whead { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 12px; background: rgba(0,0,0,.55); border-bottom: 1px solid var(--line); font-size: 14px; color: var(--txt); flex: none; text-align: left; }
+.sC .whead .ic { color: var(--mute); font-size: 13px; } .sC .whead .t { flex: 1; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sC .whead .wb { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 4px; color: var(--mute); font-size: 15px; }
+.sC .pcard { width: 540px; }
+.sC .pc { padding: 20px 24px 18px; }
+.sC .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+.sC .camp { margin: 4px 0 0; font: 600 26px/1.15 "Signika", sans-serif; }
+.sC .sess { margin-top: 4px; font-size: 15px; color: var(--warm); font-weight: 500; }
+.sC .brief { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.5; }
+.sC .brief p + p { margin-top: 8px; }
+.sC .btns { margin-top: 20px; display: flex; gap: 8px; }
+.sC .btns button, .sC .hb { height: 36px; border-radius: 4px; border: 1px solid #5a5462; background: rgba(255,255,255,.06); color: var(--txt); font: 500 14px "Signika", sans-serif; padding: 0 12px; }
+.sC .btns button { flex: 1; } .sC .btns .skip { flex: 0 0 130px; color: #cfc7bb; }
+.sC .go { background: rgba(238,155,58,.16) !important; border-color: var(--warm) !important; }
+.sC .hint { margin-top: 10px; font-size: 12px; color: var(--mute); text-align: center; }
+.sC kbd { margin-left: 8px; border-color: #6a6472; font-size: 11px; }
+
+.sC .win { width: 1230px; height: 780px; }
+.sC .rhead { padding: 10px 16px; border-bottom: 1px solid var(--line); gap: 8px; background: rgba(255,255,255,.02); }
+.sC .rhead .eyebrow, .sC .rhead h3 { display: none; }
+.sC .rhead .camp2 { font-size: 13px; color: var(--mute); margin-left: 6px; }
+.sC .hb.pick { min-width: 250px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(0,0,0,.4); }
+.sC .hb.x { display: none; }
+.sC .hb.nav { width: 36px; padding: 0; }
+.sC .rbody { grid-template-columns: 530px 300px 1fr; gap: 0 24px; padding: 18px 20px 20px 24px; }
+.sC .recap { font-size: 15.5px; line-height: 1.6; color: #e6dece; }
+.sC .scroll { background: rgba(255,255,255,.04); } .sC .scroll::after { background: #57515f; }
+.sC a.npc { color: var(--txt); text-decoration: none; background: rgba(255,255,255,.07); border: 1px solid #55505c; border-radius: 3px; padding: 0 4px; white-space: nowrap; }
+.sC h4 { margin: 0 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font: 600 13px "Signika", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); display: flex; justify-content: space-between; }
+.sC h4 em { font-style: normal; font-weight: 400; letter-spacing: 0; }
+.sC .person { padding: 6px 0; gap: 10px; } .sC .av { width: 40px; height: 40px; border-radius: 4px; border: 1px solid #5a5462; }
+.sC .av.mono { background: #2a2731; color: #cfc7bb; font: 600 14px "Signika", sans-serif; }
+.sC .person .nm { font-size: 14.5px; } .sC .person .ln { font-size: 13px; line-height: 1.3; color: var(--mute); }
+.sC .talk { margin-top: 18px; }
+.sC .q { position: relative; background: rgba(255,255,255,.06); border: 1px solid #4a4552; border-radius: 10px; padding: 8px 11px; font-size: 14px; line-height: 1.35; margin: 0 26px 14px 0; }
+.sC .q:nth-of-type(2) { margin: 0 0 14px 26px; }
+.sC .q::after { content: ""; position: absolute; left: 16px; bottom: -6px; width: 10px; height: 10px; background: #26242d; border-right: 1px solid #4a4552; border-bottom: 1px solid #4a4552; transform: rotate(45deg); }
+.sC .q:nth-of-type(2)::after { left: auto; right: 16px; }
+.sC .q .who { font-size: 12px; color: var(--mute); margin-top: 2px; }
+.sC .fold { font-size: 13.5px; color: #cfc7bb; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255,255,255,.03); }
+.sC .learned li, .sC .leads li { position: relative; padding-left: 16px; margin-bottom: 8px; font-size: 14.5px; line-height: 1.38; }
+.sC .learned li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--mute); }
+.sC .leads { margin-top: 18px; }
+.sC .leads li::before { content: "?"; position: absolute; left: 1px; top: 0; font-weight: 600; color: var(--warm); }
+
+/* detail: the picker open */
+.detail { margin-top: 34px; display: flex; gap: 28px; align-items: flex-start; }
+.menu { width: 330px; padding: 4px; }
+.menu .hb.pick { width: 100%; margin-bottom: 4px; }
+.menu li { display: flex; gap: 10px; padding: 7px 10px; border-radius: 4px; font-size: 14px; align-items: baseline; }
+.menu li b { width: 22px; text-align: right; color: var(--mute); font-weight: 500; } .menu li span { flex: 1; } .menu li small { color: var(--mute); }
+.menu li.on { background: rgba(238,155,58,.16); box-shadow: inset 0 0 0 1px rgba(238,155,58,.6); }
+.menu li.new small { color: var(--warm); }
+.detail .note { margin-top: 0; max-width: 900px; }
+</style></head><body>
+<h1>Session Chronicle: the report pop-up</h1>
+<p class="lead">Three visual styles for the same flow (PLAN §30.2). State 1 is the "Previously on…" card each player sees once, on first joining after a new report. State 2 is the report window that Continue opens, and that any session can be replayed in. Each screen is a 1600×900 Foundry window. The story, people and quotes are invented for the mockup.</p>
+<div id="out"></div>
+
+<script>
+const D = {
+  camp: "The Drowned Parish", n: 10, title: "Ink and Sawdust", played: "Played 28 November",
+  brief: [
+    "A third unsigned letter sent us to the Corvane mill, where foreman Aldous Brenn lay dead on a saw that never cut him.",
+    "Every thread led uphill to Saint Orsolya's Rest, and to a doctor who signed the death a full day early.",
+    "We ended at midnight in the constable's cold-room, with the dead man sitting up."
+  ],
+  recap: [
+    "The letter was under Mirela's door before the rain stopped: the same grey paper, the same careful hand, the same closing line. <i>Go to the mill before the constable does. Look at the blade, not the man.</i> It was signed, as the other two were, by [[A Friend at the Window]]. Nobody saw who left it, and the innkeeper swore the stair had creaked for no one all night.",
+    "At the Corvane mill the wheel was still turning. [[Aldous Brenn]], foreman for twenty years, lay across the saw bed with his coat buttoned to the throat. Jorund climbed up beside him and found what the letter had promised: a clean blade, dry sawdust under the body, and not one drop of blood on the boards. Brenn had been put there, and put there carefully.",
+    "[[Tobren Vask|Master Vask]] arrived before we had finished, loud with grief and quick with coin. He offered to pay for the burial, the constable's trouble and our silence, in that order. Sable followed the ledger instead of the man and learned that the whole night crew had been paid a full shift to stay at home. Vask called it a kindness after a hard week. He would not say whose idea it was.",
+    "[[Dessa Wrenlow|Constable Wrenlow]] let us carry the body to her cold-room and stood in the doorway while Pip looked it over. The lungs were heavy with river water. Under the fingernails was grey clay that does not come from the millrace, and around one wrist a ring of blistered skin, as if from a leather strap left on too long.",
+    "The death certificate was already in the constable's desk. It was signed by [[Ilvane Maroth|Doctor Maroth]] of Saint Orsolya's Rest, it gave the cause as misadventure, and it was dated the day before the body was found. We walked up the hill to ask him about it. He was gracious, tired, and sorry for the clerk's error. He was also very interested in who held the key to the cold-room.",
+    "In the sanatorium garden a patient named [[Fenna Quill]] caught Mirela's sleeve. She said she counts the lanterns at night because sleeping is worse, and that three nights ago the doctor's lantern went down to the river and came back with two men carrying a third. Then an orderly led her inside. Behind the kitchens Sable counted eleven empty quicklime barrels, and the wax on the dispensary jars was the grey of our letters.",
+    "We went back to the cold-room at midnight to look at that wrist again. The constable had the lamp. Jorund had the sheet in his hand when the body's fingers closed on the edge of the table, and Aldous Brenn, three days dead, turned his head toward the light and began to sit up."
+  ],
+  people: [
+    { n: "Constable Dessa Wrenlow", l: "Lent us her cold-room and already regrets it.", c: ["#5b6f86", "#2c3a4a", "#c9a98a"] },
+    { n: "Doctor Ilvane Maroth", l: "Signed the death a day early; wants the cold-room key.", c: ["#7a6a8e", "#2f2740", "#d8c4b0"] },
+    { n: "Tobren Vask", l: "Mill owner. Paid the night crew to stay home.", c: ["#8a6a45", "#3d2b1a", "#c59a74"] },
+    { n: "Fenna Quill", l: "Patient who counts lanterns. Saw three men go to the river.", mono: "FQ" },
+    { n: "A Friend at the Window", l: "Third letter. Still writes only to Mirela.", mono: "AF" },
+    { n: "Aldous Brenn", l: "Foreman, drowned, three days dead. Sitting up.", c: ["#5f7a66", "#1f2e26", "#a9b8a0"] }
+  ],
+  learned: [
+    "Brenn was killed elsewhere and laid on the saw afterwards: the blade is clean.",
+    "He drowned. The clay under his nails is not from the millrace.",
+    "Vask paid the whole night crew to stay home that night.",
+    "Maroth's death certificate is dated a day before the body was found.",
+    "The letters are sealed with the sanatorium's grey dispensary wax.",
+    "Saint Orsolya's has gone through eleven barrels of quicklime."
+  ],
+  leads: [
+    "Who is the Friend at the Window, and why write only to Mirela?",
+    "Where was Brenn drowned, and what was strapped to his wrist?",
+    "Why does the doctor want the key to the cold-room?",
+    "Brenn is up and hungry. Who else did the sanatorium bury this winter?"
+  ],
+  talk: [
+    { q: "I'd like to roll to not be in this room.", w: "Kai" },
+    { q: "We are NOT splitting the party in a morgue.", w: "Tomas" }
+  ],
+  sessions: [[10, "Ink and Sawdust", "new"], [9, "The Second Letter", "14 Nov"], [8, "Low Water", "31 Oct"], [7, "A Room at the Heron", "17 Oct"], [6, "Parish Bells", "3 Oct"]]
+};
+const npc = (s) => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => `<a class="npc" title="${a}">${b || a}</a>`);
+const sil = (c) => `<svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="g${c[0].slice(1)}" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient></defs><rect width="40" height="40" fill="url(#g${c[0].slice(1)})"/><circle cx="20" cy="15.5" r="7" fill="${c[2]}"/><path d="M5 42c0-10 6.5-16 15-16s15 6 15 16z" fill="${c[1]}" stroke="${c[2]}" stroke-opacity=".35"/></svg>`;
+const av = (p) => p.mono ? `<span class="av mono">${p.mono}</span>` : `<span class="av">${sil(p.c)}</span>`;
+const whead = (t) => `<div class="whead"><span class="ic">▤</span><span class="t">${t}</span><span class="wb">⋮</span><span class="wb">✕</span></div>`;
+const cv = `<div class="cv"><div class="bld"></div><span class="tok" style="left:700px;top:420px;background:#7a4a3a"></span><span class="tok" style="left:770px;top:490px;background:#3f5f7a"></span><span class="tok" style="left:630px;top:560px;background:#5d6b4a"></span><span class="tok" style="left:980px;top:300px;background:#6a4a7a;border-color:#a33"></span><div class="ctl">${"<i></i>".repeat(8)}</div><div class="hot">${"<i></i>".repeat(10)}</div><div class="side">${"<i></i>".repeat(11)}</div><div class="tabs"></div></div>`;
+
+function card(s) {
+  return `<div class="pcard ${s === "b" ? "paper" : ""} ${s === "c" ? "app" : ""}">
+    ${whead("Session Chronicle")}
+    <div class="seal"><span><small>Session</small>${D.n}</span></div>
+    <div class="pc">
+    <div class="eyebrow">Previously on…</div>
+    <h2 class="camp">${D.camp}</h2>
+    <div class="sess">Session ${D.n} · ${D.title}</div>
+    <div class="brief">${D.brief.map((b) => `<p>${b} </p>`).join("")}</div>
+    <div class="btns"><button class="go">Continue${s === "c" ? " to the report" : ""} →</button><button class="skip">Skip</button></div>
+    <div class="hint"><kbd>→</kbd>continue<kbd>Esc</kbd>skip</div>
+    </div></div>`;
+}
+function win(s) {
+  const pick = s === "c"
+    ? `<button class="hb nav">‹</button><button class="hb pick"><span>Session ${D.n} · ${D.title}</span><span>▾</span></button><button class="hb nav" disabled style="opacity:.4">›</button><span class="camp2">${D.camp} · ${D.played}</span>`
+    : "";
+  const right = s === "c"
+    ? `<button class="hb">↺ Replay intro</button><button class="hb">Open journal</button>`
+    : `<button class="hb pick">Session ${D.n} ▾</button><button class="hb">↺ Replay intro</button><button class="hb x">✕</button>`;
+  return `<div class="win ${s === "b" ? "paper" : ""} ${s === "c" ? "app" : ""}">
+    ${whead(`Session Chronicle: ${D.camp}`)}
+    <div class="rhead">
+      <div class="seal"><span><small>Session</small>${D.n}</span></div>
+      <div><div class="eyebrow">${s === "b" ? `${D.camp}, the tenth chapter` : `${D.camp} · Session ${D.n}`}</div><h3>${D.title}</h3></div>
+      ${pick}<span class="sp"></span>${right}
+    </div>
+    <div class="rbody">
+      <article class="recap"><div class="txt">${D.recap.map((p) => `<p>${npc(p)}</p>`).join("")}</div><div class="scroll"></div></article>
+      <div class="side1">
+        <section class="people"><h4>People</h4><ul>${D.people.map((p) => `<li class="person">${av(p)}<span><span class="nm">${p.n}</span><span class="ln">${p.l}</span></span></li>`).join("")}</ul></section>
+        <section class="talk"><h4>Table talk</h4>${D.talk.map((t) => `<div class="q">“${t.q}”<span class="who">${s === "b" ? "~ " : ""}${t.w}</span></div>`).join("")}<div class="fold">▸ At the table (5)</div></section>
+      </div>
+      <div class="side2">
+        <section class="learned"><h4>What we learned</h4><ul>${D.learned.map((l) => `<li>${l}</li>`).join("")}</ul></section>
+        <section class="leads"><h4>Open leads</h4><ul>${D.leads.map((l) => `<li>${l}</li>`).join("")}</ul></section>
+      </div>
+    </div></div>`;
+}
+const styles = [
+  ["a", "Cinematic dark", "The canvas is blacked out with letterbox bars; the In brief fades in one line at a time (about 4 s, any key shows it all).",
+    `<span class="pro">Does well:</span> the strongest "last time on…" moment, and one amber accent ties the links, headings and buttons together. <span class="con">Trade-off:</span> it takes over the whole screen and the fade-in asks for a few seconds of patience; light text on glass needs the heavy dim to stay readable.`],
+  ["b", "Parchment chronicle", "A pinned page over a dimmed table: wax seal for the session number, drop cap, portraits and quotes pinned like notes.",
+    `<span class="pro">Does well:</span> feels like the campaign's own book, and the pinned portraits make the people the most memorable part. <span class="con">Trade-off:</span> the most decoration to build and maintain, a light page is bright on a dark table, and it looks unlike every other Foundry window.`],
+  ["c", "Clean Foundry-native", "Ordinary Foundry windows: a small dialog for the card, a standard application for the report. No dimming behind the report.",
+    `<span class="pro">Does well:</span> calm and compact, follows the Foundry theme, the session picker and prev/next sit in a normal toolbar, and the window can stay open beside the map. <span class="con">Trade-off:</span> the card has no sense of occasion; it could be mistaken for any other dialog and dismissed.`]
+];
+document.getElementById("out").innerHTML = styles.map(([s, name, how, note]) => `
+  <section class="style" id="style-${s}">
+    <h2><b>${s.toUpperCase()}.</b> ${name}</h2>
+    <p class="lead">${how}</p>
+    <div class="cap"><b>1 · The "Previously on…" card</b> (first join after a new report; Skip closes everything)</div>
+    <div class="stage s${s.toUpperCase()}">${cv}<div class="dim"></div><div class="bars"></div><div class="center">${card(s)}</div></div>
+    <div class="cap"><b>2 · The report window</b> (after Continue, or replayed from the journal / "Last session"; the recap scrolls)</div>
+    <div class="stage s${s.toUpperCase()}">${cv}<div class="dim ${s === "c" ? "none" : ""}"></div><div class="center">${win(s)}</div></div>
+    <p class="note">${note}</p>
+  </section>`).join("") + `
+  <div class="detail sC" id="detail">
+    <div class="app menu"><button class="hb pick"><span>Session ${D.n} · ${D.title}</span><span>▴</span></button>
+      <ul>${D.sessions.map(([n, t, d], i) => `<li class="${i ? "" : "on new"}"><b>${n}</b><span>${t}</span><small>${d}</small></li>`).join("")}<li style="color:var(--mute)"><b></b><span>All sessions…</span></li></ul></div>
+    <p class="note"><b>Detail: the session picker, open</b> (the same in every style, drawn here in the native look). Newest first, the unread one marked "new"; choosing a session swaps the report in place, and "Replay intro" shows that session's card again. "All sessions…" opens the full list for long campaigns.</p>
+  </div>`;
+</script>
+</body></html>

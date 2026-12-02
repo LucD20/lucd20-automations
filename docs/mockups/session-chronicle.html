@@ -1,0 +1,523 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Session Chronicle: the chronicle window (mockup, style A)</title>
+<!-- Made-up content: the campaigns' own text is private and never goes into this repository. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Signika:wght@400;500;600&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 28px 40px 60px; width: 1680px; background: #1c1b1f; color: #e9e4dc; font: 14px "Signika", "Trebuchet MS", "Segoe UI", sans-serif; }
+h1 { font-size: 22px; margin: 0 0 4px; } .lead { color: #b9b1a5; margin: 0 0 8px; max-width: 1100px; line-height: 1.45; }
+.cap { color: #b9b1a5; font-size: 13px; margin: 34px 0 6px; } .cap b { color: #e9e4dc; font-size: 15px; }
+.note { margin: 10px 0 0; font-size: 14px; color: #c9c1b5; max-width: 1300px; line-height: 1.45; }
+button { font: inherit; color: inherit; cursor: pointer; }
+p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+/* ───────── fake Foundry screen, 1600×900 (as in session-report.html) ───────── */
+.stage { position: relative; width: 1600px; height: 900px; overflow: hidden; border-radius: 6px; border: 1px solid #000; }
+.cv { position: absolute; inset: 0; background:
+  repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 70px),
+  repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 1px, transparent 1px 70px),
+  radial-gradient(ellipse 520px 300px at 30% 62%, #5a5140 0 60%, transparent 61%),
+  linear-gradient(100deg, transparent 0 56%, #2f4a55 56% 63%, transparent 63%),
+  radial-gradient(circle at 78% 22%, #2c3b25 0 14%, transparent 15%),
+  radial-gradient(circle at 12% 18%, #2c3b25 0 11%, transparent 12%),
+  #46523a; }
+.cv .bld { position: absolute; left: 330px; top: 470px; width: 300px; height: 170px; background: #6b563c; border: 6px solid #3d3122; box-shadow: 8px 10px 0 rgba(0,0,0,.25); }
+.cv .tok { position: absolute; width: 62px; height: 62px; border-radius: 50%; border: 3px solid #c9b27a; box-shadow: 0 0 0 2px #1d1d1d; }
+.cv .side { position: absolute; right: 0; top: 0; bottom: 0; width: 300px; background: rgba(11,10,19,.92); border-left: 1px solid #000; padding: 54px 12px 0; }
+.cv .side i { display: block; height: 58px; margin-bottom: 8px; border-radius: 4px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07); }
+.cv .tabs { position: absolute; right: 0; top: 0; width: 300px; height: 42px; background: rgba(0,0,0,.6); border-bottom: 1px solid #2c2730; }
+.cv .ctl { position: absolute; left: 14px; top: 90px; width: 38px; }
+.cv .ctl i { display: block; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 5px; background: rgba(11,10,19,.85); border: 1px solid #3a3440; }
+.cv .hot { position: absolute; left: 400px; bottom: 12px; display: flex; gap: 5px; }
+.cv .hot i { width: 50px; height: 50px; border-radius: 5px; background: rgba(11,10,19,.85); border: 1px solid #3a3440; }
+.dim { position: absolute; inset: 0; }
+.center { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* ═════════ A · Cinematic dark: tokens and components from session-report.html ═════════ */
+.sA { --acc: #e2b266; --ink: #ece7dd; --mute: #a39d92; --line: rgba(255,255,255,.09); font-family: "Spectral", Georgia, "Times New Roman", serif; color: var(--ink); }
+/* lighter than the pop-up's dim: this window may stay open during play */
+.sA .dim { background: radial-gradient(ellipse at 50% 45%, rgba(6,7,11,.3) 0 40%, rgba(2,2,4,.55) 100%); }
+.sA .eyebrow { font: 600 12px "Signika", sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--acc); }
+.sA .win { display: flex; flex-direction: column; position: relative; width: 1380px; height: 820px; background: linear-gradient(180deg, rgba(26,28,36,.97), rgba(13,14,19,.98)); border: 1px solid rgba(255,255,255,.13); border-radius: 10px; box-shadow: 0 30px 90px #000, inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(14px); overflow: hidden; }
+.sA .hb { font: 500 14px "Signika", sans-serif; height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: #ddd6ca; white-space: nowrap; }
+.sA .hb.pick, .sA .hb.on { border-color: rgba(226,178,102,.6); color: var(--acc); }
+.sA .hb.on { background: rgba(226,178,102,.12); }
+.sA .hb.x, .sA .hb.nav { width: 36px; padding: 0; font-size: 18px; }
+.sA .hb[disabled] { opacity: .35; }
+.sA a.npc, .sA a.lnk { color: var(--acc); text-decoration: none; border-bottom: 1px solid rgba(226,178,102,.4); }
+.sA h4 { margin: 0 0 12px; font: 600 12px "Signika", sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--acc); display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.sA h4::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.12); }
+.sA h4 em { font-style: normal; letter-spacing: .06em; color: var(--mute); font-weight: 500; }
+.av { flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
+.av svg { width: 100%; height: 100%; display: block; }
+.sA .av { width: 46px; height: 46px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.sA .av.mono { background: #1f222c; color: var(--acc); font: 600 17px "Cormorant Garamond", serif; letter-spacing: .04em; box-shadow: 0 0 0 1px rgba(226,178,102,.6); }
+.person { display: flex; gap: 12px; align-items: center; }
+.sA .person { padding: 7px 0; font-family: "Signika", sans-serif; }
+.sA .person .nm { display: block; font-weight: 600; font-size: 15px; color: #f1ece2; } .sA .person .ln { display: block; font-size: 13px; line-height: 1.3; color: var(--mute); margin-top: 1px; }
+.sA .q { position: relative; background: rgba(226,178,102,.1); border: 1px solid rgba(226,178,102,.45); border-radius: 14px 14px 14px 3px; padding: 9px 13px; font: italic 15px/1.35 "Spectral", serif; color: #f0e7d6; transform: rotate(-1.4deg); margin: 0 14px 12px 0; }
+.sA .q:nth-of-type(2) { transform: rotate(1.2deg); margin: 0 0 12px 22px; border-radius: 14px 14px 3px 14px; }
+.sA .q .who { display: block; font: 600 11px "Signika", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--acc); margin-top: 4px; font-style: normal; }
+.sA .fold { font: 13px "Signika", sans-serif; color: var(--mute); padding: 8px 0 0; }
+.sA .learned li, .sA .leads li { position: relative; padding: 0 0 0 20px; margin-bottom: 10px; font: 14.5px/1.38 "Signika", sans-serif; color: #d9d3c8; }
+.sA .learned li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; background: var(--acc); transform: rotate(45deg); }
+.sA .leads li { font-family: "Spectral", serif; font-style: italic; font-size: 15.5px; color: #efe8da; }
+.sA .leads li::before { content: "?"; position: absolute; left: 0; top: -3px; font: 600 20px "Cormorant Garamond", serif; color: var(--acc); font-style: normal; }
+.scroll { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; border-radius: 3px; background: rgba(255,255,255,.05); }
+.scroll::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 52%; border-radius: 3px; background: rgba(255,255,255,.22); }
+.fade { -webkit-mask-image: linear-gradient(#000 calc(100% - 80px), transparent); mask-image: linear-gradient(#000 calc(100% - 80px), transparent); }
+
+/* ───────── the hub: header, rail, view ───────── */
+.sA .top { flex: none; display: flex; align-items: center; gap: 16px; height: 66px; padding: 0 20px 0 24px; border-bottom: 1px solid var(--line); background: rgba(0,0,0,.18); }
+.sA .top .brand { width: 420px; }
+.sA .top .brand .eyebrow { font-size: 10.5px; }
+.sA .top .brand h2 { margin: 1px 0 0; font: 600 27px/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .01em; }
+.sA .search { flex: none; width: 420px; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 19px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.16); font: 15px "Signika", sans-serif; color: var(--mute); }
+.sA .search svg { width: 16px; height: 16px; flex: none; stroke: var(--mute); }
+.sA .search .ph { flex: 1; } .sA .search kbd { font: 600 11px "Signika", sans-serif; padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); color: var(--mute); }
+.sA .search.live { border-color: rgba(226,178,102,.7); box-shadow: 0 0 0 3px rgba(226,178,102,.12); }
+.sA .search.live .ph { color: #fff; } .sA .search.live .ph::after { content: ""; display: inline-block; width: 1px; height: 17px; margin-left: 2px; background: var(--acc); vertical-align: -3px; }
+.sA .search .clr { font-size: 15px; color: var(--mute); }
+.sA .top .sp { flex: 1; }
+.sA .main { flex: 1; min-height: 0; display: flex; }
+
+.sA .rail { flex: none; width: 228px; padding: 16px 12px 0; border-right: 1px solid var(--line); background: rgba(0,0,0,.2); font-family: "Signika", sans-serif; display: flex; flex-direction: column; }
+.sA .nav li { display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 12px; margin-bottom: 2px; border-radius: 8px; font-size: 15px; font-weight: 500; color: #cfc8bc; border: 1px solid transparent; }
+.sA .nav li svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.sA .nav li span { flex: 1; } .sA .nav li em { font-style: normal; font-size: 12.5px; color: var(--mute); min-width: 24px; text-align: center; padding: 1px 6px; border-radius: 9px; background: rgba(255,255,255,.06); }
+.sA .nav li.on { background: rgba(226,178,102,.12); border-color: rgba(226,178,102,.45); color: var(--acc); }
+.sA .nav li.on em { color: var(--acc); background: rgba(226,178,102,.14); }
+.sA .tl-h { margin: 16px 12px 8px; font: 600 10.5px "Signika", sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--mute); display: flex; justify-content: space-between; }
+.sA .tl-h i { font-style: normal; letter-spacing: .04em; text-transform: none; font-weight: 400; }
+.sA .tl { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.sA .tl li + li::before { content: ""; position: absolute; left: 24px; top: -14px; height: 23px; width: 1px; background: rgba(226,178,102,.3); }
+.sA .tl li { position: relative; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 0 11px; border-radius: 8px; border: 1px solid transparent; }
+.sA .tl li b { flex: none; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: #171920; border: 1px solid rgba(226,178,102,.7); color: var(--acc); font: 600 13px "Signika", sans-serif; }
+.sA .tl li .t { min-width: 0; font-size: 14px; line-height: 1.2; color: #ddd6ca; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sA .tl li small { display: block; font-size: 11.5px; color: var(--mute); margin-top: 1px; }
+.sA .tl li.on { background: rgba(226,178,102,.12); border-color: rgba(226,178,102,.45); }
+.sA .tl li.on b { background: var(--acc); color: #17130b; border-color: var(--acc); box-shadow: 0 0 14px rgba(226,178,102,.45); }
+.sA .tl li.on .t { color: #fff; font-weight: 600; } .sA .tl li.on small { font-weight: 400; }
+.sA .tl li .new { color: var(--acc); }
+
+.sA .view { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sA .vhead { flex: none; display: flex; align-items: center; gap: 10px; padding: 18px 28px 15px; border-bottom: 1px solid var(--line); font-family: "Signika", sans-serif; }
+.sA .vhead h3 { margin: 4px 0 0; font: 600 34px/1.1 "Cormorant Garamond", Georgia, serif; }
+.sA .vhead .sp { flex: 1; }
+.sA .vhead .pos { font-size: 13px; color: var(--mute); margin: 0 2px; }
+.sA .vbody { flex: 1; min-height: 0; padding: 22px 28px 24px; position: relative; }
+
+/* 1 · session report */
+.sA .rbody { display: grid; grid-template-columns: 520px 286px 1fr; gap: 0 28px; height: 100%; }
+.sA .recap { position: relative; overflow: hidden; min-height: 0; font-size: 17px; line-height: 1.62; color: #ddd7cc; }
+.sA .recap .txt { padding-right: 24px; }
+.sA .recap p + p { margin-top: .85em; }
+.sA .recap p:first-child::first-line { font-variant: small-caps; letter-spacing: .04em; color: #fff; }
+.sA .talk { margin-top: 14px; }
+.sA .leads { margin-top: 20px; }
+.sA .rbody .person { padding: 4px 0; } .sA .rbody .av { width: 42px; height: 42px; }
+.sA .rbody .learned li, .sA .rbody .leads li { margin-bottom: 8px; } .sA .rbody .leads { margin-top: 16px; } .sA .rbody .q { margin-bottom: 10px; }
+
+/* 2 · people */
+.sA .chips { display: flex; gap: 8px; }
+.sA .chips .hb { height: 32px; font-size: 13.5px; }
+.sA .pbody { display: grid; grid-template-columns: 1fr 428px; gap: 0 28px; height: 100%; }
+.sA .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-content: start; }
+.sA .pc { display: flex; gap: 13px; align-items: center; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); font-family: "Signika", sans-serif; min-width: 0; }
+.sA .pc .av { width: 52px; height: 52px; } .sA .pc .av.mono { font-size: 19px; }
+.sA .pc .bd { min-width: 0; flex: 1; }
+.sA .pc .nm { display: block; font-size: 15.5px; font-weight: 600; color: #f1ece2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sA .pc .ln { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 34px; font-size: 13px; line-height: 17px; color: #c3bcb0; margin-top: 2px; }
+.sA .pc .mt { display: block; font-size: 12px; color: var(--mute); margin-top: 3px; }
+.sA .pc .mt i { font-style: normal; color: var(--acc); }
+.sA .pc.on { background: rgba(226,178,102,.1); border-color: rgba(226,178,102,.55); box-shadow: 0 0 22px rgba(226,178,102,.1); }
+.sA .pdet { border-left: 1px solid var(--line); padding-left: 28px; font-family: "Signika", sans-serif; min-height: 0; overflow: hidden; }
+.sA .pdet .hero { display: flex; gap: 20px; align-items: center; }
+.sA .pdet .hero .av { width: 108px; height: 108px; box-shadow: 0 0 0 1px rgba(226,178,102,.6), 0 0 0 5px rgba(226,178,102,.08), 0 10px 30px rgba(0,0,0,.6); }
+.sA .pdet .hero h3 { margin: 0; font: 600 32px/1.08 "Cormorant Garamond", Georgia, serif; }
+.sA .pdet .aka { margin-top: 6px; font: italic 15px "Spectral", serif; color: #cfc8bc; }
+.sA .pdet .seen { margin-top: 8px; font-size: 13px; color: var(--mute); }
+.sA .pdet .seen b { color: var(--acc); font-weight: 600; }
+.sA .pdet h4 { margin-top: 24px; margin-bottom: 14px; }
+.sA .ptl { position: relative; }
+.sA .ptl::before { content: ""; position: absolute; left: 13px; top: 14px; bottom: 30px; width: 1px; background: rgba(226,178,102,.28); }
+.sA .ptl li { position: relative; padding: 0 0 18px 42px; }
+.sA .ptl li b { position: absolute; left: 0; top: 0; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: #171920; border: 1px solid rgba(226,178,102,.7); color: var(--acc); font: 600 13px "Signika", sans-serif; }
+.sA .ptl li.last b { background: var(--acc); color: #17130b; }
+.sA .ptl .sh { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--mute); padding-top: 4px; }
+.sA .ptl .sh a { font-weight: 600; font-size: 14px; } .sA .ptl .sh .sp { flex: 1; }
+.sA .ptl p { margin-top: 5px; font: 15.5px/1.45 "Spectral", serif; color: #e4ddd0; }
+
+/* 3 · leads */
+.sA .lgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; }
+.sA .lc { position: relative; display: flex; flex-direction: column; padding: 14px 16px 12px 44px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.1); min-height: 112px; }
+.sA .lc::before { content: "?"; position: absolute; left: 16px; top: 7px; font: 600 32px "Cormorant Garamond", serif; color: var(--acc); }
+.sA .lc .qq { flex: 1; font: italic 16px/1.4 "Spectral", serif; color: #efe8da; }
+.sA .lc .ft { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 12.5px "Signika", sans-serif; color: var(--mute); }
+.sA .tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 3px; border-radius: 11px; background: rgba(226,178,102,.1); border: 1px solid rgba(226,178,102,.35); color: var(--acc); font: 500 12.5px "Signika", sans-serif; white-space: nowrap; }
+.sA .tag b { min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; display: grid; place-items: center; background: var(--acc); color: #17130b; font-size: 10.5px; font-weight: 600; }
+.sA .ft .sp { flex: 1; }
+.sA .gm { display: inline-flex; align-items: center; gap: 7px; color: #cfc8bc; white-space: nowrap; }
+.sA .gm .box { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.3); display: grid; place-items: center; font-size: 12px; line-height: 1; color: #17130b; }
+.sA .gm .box.ck { background: var(--acc); border-color: var(--acc); }
+.sA .gmb { font: 600 9.5px "Signika", sans-serif; letter-spacing: .1em; padding: 1px 5px; border-radius: 3px; border: 1px solid rgba(255,255,255,.3); color: var(--mute); }
+.sA .lc.done { background: transparent; border-style: dashed; min-height: 0; }
+.sA .lc.done::before { color: var(--mute); opacity: .6; }
+.sA .lc.done .qq { color: #a39d92; text-decoration: line-through; text-decoration-color: rgba(163,157,146,.7); font-size: 15px; }
+.sA .lc.done .tag { background: none; border-color: rgba(255,255,255,.16); color: var(--mute); } .sA .lc.done .tag b { background: #6f6a62; }
+.sA .lc.done .res { color: #b9c9a4; }
+.sA .lsec + .lsec { margin-top: 22px; }
+
+/* 4 · learned */
+.sA .kg { display: grid; grid-template-columns: 218px 1fr; gap: 0 26px; padding: 0 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); font-family: "Signika", sans-serif; }
+.sA .kg .sh { display: flex; gap: 11px; align-items: flex-start; }
+.sA .kg .sh b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #171920; border: 1px solid rgba(226,178,102,.7); color: var(--acc); font: 600 14px "Signika", sans-serif; }
+.sA .kg:first-child .sh b { background: var(--acc); color: #17130b; }
+.sA .kg .sh a { display: block; font: 600 21px/1.1 "Cormorant Garamond", serif; color: #f1ece2; border: 0; padding-top: 3px; }
+.sA .kg .sh small { display: block; font-size: 12px; color: var(--mute); margin-top: 3px; }
+.sA .kg .learned { columns: 2; column-gap: 30px; }
+.sA .kg .learned li { break-inside: avoid; margin-bottom: 7px; font-size: 14.5px; }
+.sA .kwrap { height: 100%; overflow: hidden; position: relative; padding-right: 22px; }
+
+/* 5 · search */
+.sA mark { background: rgba(226,178,102,.3); color: #ffe2a8; border-radius: 3px; padding: 0 1px; }
+.sA .sbody { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; height: 100%; }
+.sA .sgrp + .sgrp { margin-top: 22px; }
+.sA .hit { display: flex; gap: 13px; align-items: flex-start; padding: 9px 12px; margin: 0 -12px 2px; border-radius: 9px; font-family: "Signika", sans-serif; border: 1px solid transparent; }
+.sA .hit.on { background: rgba(226,178,102,.08); border-color: rgba(226,178,102,.4); }
+.sA .hit .num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #171920; border: 1px solid rgba(226,178,102,.7); color: var(--acc); font-weight: 600; font-size: 14px; margin-top: 1px; }
+.sA .hit .av { width: 38px; height: 38px; } .sA .hit .av.mono { font-size: 15px; }
+.sA .hit .gl { flex: none; width: 30px; text-align: center; font: 600 26px/1 "Cormorant Garamond", serif; color: var(--acc); }
+.sA .hit .dm { flex: none; width: 30px; height: 20px; position: relative; }
+.sA .hit .dm::before { content: ""; position: absolute; left: 12px; top: 8px; width: 6px; height: 6px; background: var(--acc); transform: rotate(45deg); }
+.sA .hit .bd { flex: 1; min-width: 0; }
+.sA .hit .tt { font-size: 15.5px; font-weight: 600; color: #f1ece2; }
+.sA .hit .tt small { font-weight: 400; font-size: 12.5px; color: var(--mute); margin-left: 8px; }
+.sA .hit .sn { margin-top: 3px; font: 15px/1.45 "Spectral", serif; color: #cfc8bc; }
+.sA .hit .one { font: 14.5px/1.4 "Signika", sans-serif; color: #d9d3c8; }
+.sA .hit .one.it { font: italic 15.5px/1.4 "Spectral", serif; color: #efe8da; }
+.sA .hit .one.st { text-decoration: line-through; color: #8f897f; }
+.sA .hit .mt { margin-top: 4px; font-size: 12.5px; color: var(--mute); }
+.sA .hint2 { position: absolute; left: 28px; right: 28px; bottom: 14px; font: 12.5px "Signika", sans-serif; color: var(--mute); display: flex; gap: 18px; }
+.sA .hint2 kbd { font: 600 11px "Signika", sans-serif; padding: 1px 6px; margin-right: 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); }
+
+/* ───────── 6 · entry points: Foundry's own dark sidebar ───────── */
+.entry { display: flex; gap: 56px; align-items: flex-start; width: 900px; padding: 26px 30px 30px; background: #46523a; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 70px), repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 1px, transparent 1px 70px); border: 1px solid #000; border-radius: 6px; }
+.entry figure { margin: 0; }
+.entry figcaption { margin-bottom: 10px; font: 600 13px "Signika", sans-serif; color: #f2ede4; text-shadow: 0 1px 3px #000; }
+.fs { --txt: #efe6d8; --mute: #a8a096; --line: #3a3541; --warm: #ee9b3a; position: relative; width: 320px; height: 540px; display: flex; flex-direction: column; background: rgba(11,10,19,.95); border: 1px solid #000; border-radius: 6px; box-shadow: 0 0 12px #000; color: var(--txt); font: 14px "Signika", sans-serif; }
+.fs .ftabs { flex: none; display: flex; justify-content: space-between; height: 42px; padding: 0 8px; align-items: center; background: rgba(0,0,0,.6); border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; }
+.fs .ftabs i { width: 26px; height: 26px; border-radius: 4px; display: grid; place-items: center; }
+.fs .ftabs i::before { content: ""; width: 13px; height: 13px; border-radius: 3px; background: #6d6774; }
+.fs .ftabs i.on { background: rgba(238,155,58,.18); box-shadow: inset 0 0 0 1px var(--warm); } .fs .ftabs i.on::before { background: var(--warm); }
+.fs .fbody { flex: 1; min-height: 0; padding: 10px; overflow: hidden; }
+.fs .msg { border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,.04); padding: 8px 10px; margin-bottom: 8px; }
+.fs .msg .h { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--mute); margin-bottom: 3px; } .fs .msg .h b { color: var(--txt); font-weight: 600; }
+.fs .msg p { font-size: 13.5px; line-height: 1.35; color: #d9d0c2; }
+.fs .input { flex: none; margin: 0 10px; height: 66px; border: 1px solid var(--line); border-radius: 5px; background: rgba(0,0,0,.4); padding: 8px 10px; color: #6f6976; font-size: 13.5px; }
+.fs .cc { flex: none; display: flex; gap: 6px; padding: 8px 10px 10px; align-items: center; }
+.fs .cb { height: 30px; min-width: 30px; padding: 0 9px; border-radius: 4px; border: 1px solid #5a5462; background: rgba(255,255,255,.06); color: var(--txt); font: 500 13px "Signika", sans-serif; display: inline-flex; align-items: center; gap: 7px; }
+.fs .cb svg, .fs .mi svg, .fs .jb svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fs .cb.on { background: rgba(238,155,58,.18); border-color: var(--warm); color: #ffd9a6; }
+.fs .cc .sp { flex: 1; } .fs .cb.ic { padding: 0; justify-content: center; color: var(--mute); }
+.fs .pop { position: absolute; left: 10px; bottom: 50px; width: 262px; padding: 5px; background: rgba(18,17,26,.99); border: 1px solid #5a5462; border-radius: 6px; box-shadow: 0 10px 30px #000; }
+.fs .pop .pt { padding: 5px 9px 6px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.fs .mi { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 9px; border-radius: 4px; font-size: 14px; }
+.fs .mi span { flex: 1; } .fs .mi svg { color: var(--mute); }
+.fs .mi .dot { width: 7px; height: 7px; border-radius: 50%; background: #7fc97f; }
+.fs .mi.on { background: rgba(238,155,58,.16); box-shadow: inset 0 0 0 1px rgba(238,155,58,.6); } .fs .mi.on svg { color: var(--warm); }
+.fs .pop hr { border: 0; border-top: 1px solid var(--line); margin: 5px 0; }
+.fs .mi.set { color: var(--mute); font-size: 13.5px; }
+.fs .jhead { flex: none; padding: 10px 10px 8px; border-bottom: 1px solid var(--line); }
+.fs .jb { width: 100%; height: 36px; border-radius: 4px; border: 1px solid var(--warm); background: rgba(238,155,58,.16); color: #ffd9a6; font: 600 14px "Signika", sans-serif; display: flex; align-items: center; justify-content: center; gap: 9px; }
+.fs .jrow { display: flex; gap: 6px; margin-top: 8px; }
+.fs .jrow .cb { flex: 1; justify-content: center; height: 32px; }
+.fs .jsearch { margin-top: 8px; height: 32px; border-radius: 4px; border: 1px solid var(--line); background: rgba(0,0,0,.4); padding: 0 10px; display: flex; align-items: center; color: #6f6976; font-size: 13.5px; }
+.fs .fold { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; background: rgba(255,255,255,.07); border-bottom: 1px solid #000; font-weight: 500; }
+.fs .fold::before { content: "▾"; color: var(--mute); font-size: 12px; } .fs .fold.shut::before { content: "▸"; }
+.fs .fold.sub { padding-left: 24px; background: rgba(255,255,255,.04); font-weight: 400; }
+.fs .je { height: 32px; padding: 0 10px 0 42px; display: flex; align-items: center; font-size: 13.5px; color: #d9d0c2; border-bottom: 1px solid rgba(255,255,255,.04); }
+.fs .fbody.flush { padding: 0; }
+</style></head><body>
+<h1>Session Chronicle: the chronicle window</h1>
+<p class="lead">One window for the whole chronicle (PLAN §30.3), in style A "Cinematic dark" from <code>session-report.html</code>. The report view the "Previously on…" card continues to is now the Sessions view of this window; People, Leads, Learned and Search read the same journals across every session. Each screen is a 1600×900 Foundry window; the dim is lighter than the pop-up's, since this window may stay open during play. The story, people and quotes are invented for the mockup.</p>
+<div id="out"></div>
+
+<script>
+const D = {
+  camp: "The Drowned Parish", n: 10, title: "Ink and Sawdust", played: "Played 28 November",
+  recap: [
+    "The letter was under Mirela's door before the rain stopped: the same grey paper, the same careful hand, the same closing line. <i>Go to the mill before the constable does. Look at the blade, not the man.</i> It was signed, as the other two were, by [[A Friend at the Window]]. Nobody saw who left it, and the innkeeper swore the stair had creaked for no one all night.",
+    "At the Corvane mill the wheel was still turning. [[Aldous Brenn]], foreman for twenty years, lay across the saw bed with his coat buttoned to the throat. Jorund climbed up beside him and found what the letter had promised: a clean blade, dry sawdust under the body, and not one drop of blood on the boards. Brenn had been put there, and put there carefully.",
+    "[[Tobren Vask|Master Vask]] arrived before we had finished, loud with grief and quick with coin. He offered to pay for the burial, the constable's trouble and our silence, in that order. Sable followed the ledger instead of the man and learned that the whole night crew had been paid a full shift to stay at home. Vask called it a kindness after a hard week. He would not say whose idea it was.",
+    "[[Dessa Wrenlow|Constable Wrenlow]] let us carry the body to her cold-room and stood in the doorway while Pip looked it over. The lungs were heavy with river water. Under the fingernails was grey clay that does not come from the millrace, and around one wrist a ring of blistered skin, as if from a leather strap left on too long.",
+    "The death certificate was already in the constable's desk. It was signed by [[Ilvane Maroth|Doctor Maroth]] of Saint Orsolya's Rest, it gave the cause as misadventure, and it was dated the day before the body was found. We walked up the hill to ask him about it."
+  ],
+  people: [
+    { n: "Constable Dessa Wrenlow", l: "Lent us her cold-room and already regrets it.", c: ["#5b6f86", "#2c3a4a", "#c9a98a"], seen: 6, last: 10 },
+    { n: "Doctor Ilvane Maroth", l: "Signed the death a day early; wants the cold-room key.", c: ["#7a6a8e", "#2f2740", "#d8c4b0"], seen: 4, last: 10 },
+    { n: "Tobren Vask", l: "Mill owner. Paid the night crew to stay home.", c: ["#8a6a45", "#3d2b1a", "#c59a74"], seen: 3, last: 10 },
+    { n: "Fenna Quill", l: "Patient who counts lanterns. Saw three men go to the river.", mono: "FQ", seen: 1, last: 10 },
+    { n: "A Friend at the Window", l: "Third letter. Still writes only to Mirela.", mono: "AF", seen: 3, last: 10 },
+    { n: "Aldous Brenn", l: "Foreman, drowned, three days dead. Sitting up.", c: ["#5f7a66", "#1f2e26", "#a9b8a0"], seen: 2, last: 10 }
+  ],
+  more: [
+    { n: "Hobb Tarrow", l: "Keeps the Heron. Hears every stair but one.", c: ["#86604a", "#33211a", "#d0a888"], seen: 5, last: 9 },
+    { n: "Nella Brightwater", l: "Parish clerk. Sells the grey letter paper by the quire.", mono: "NB", seen: 2, last: 9 },
+    { n: "Sister Averil", l: "Sexton. Found her ledger pages in the vestry stove.", c: ["#6f7f8a", "#252d33", "#d6c8b8"], seen: 4, last: 8 },
+    { n: "Old Marrow", l: "Ferryman. Will not pass the weir after dark.", c: ["#5d6a52", "#232a1f", "#b89f84"], seen: 3, last: 8 },
+    { n: "Orderly Gant", l: "Carries more keys than one building needs.", mono: "OG", seen: 2, last: 7 },
+    { n: "Reeve Callum Dask", l: "Signs the sanatorium's burials without reading.", mono: "CD", seen: 2, last: 6 }
+  ],
+  learned: [
+    "Brenn was killed elsewhere and laid on the saw afterwards: the blade is clean.",
+    "He drowned. The clay under his nails is not from the millrace.",
+    "Vask paid the whole night crew to stay home that night.",
+    "Maroth's death certificate is dated a day before the body was found.",
+    "The letters are sealed with the sanatorium's grey dispensary wax.",
+    "Saint Orsolya's has gone through eleven barrels of quicklime."
+  ],
+  leads: [
+    "Who is the Friend at the Window, and why write only to Mirela?",
+    "Where was Brenn drowned, and what was strapped to his wrist?",
+    "Why does the doctor want the key to the cold-room?",
+    "Brenn is up and hungry. Who else did the sanatorium bury this winter?"
+  ],
+  talk: [
+    { q: "I'd like to roll to not be in this room.", w: "Kai" },
+    { q: "We are NOT splitting the party in a morgue.", w: "Tomas" }
+  ],
+  sessions: [[10, "Ink and Sawdust", "28 Nov"], [9, "The Second Letter", "14 Nov"], [8, "Low Water", "31 Oct"], [7, "A Room at the Heron", "17 Oct"], [6, "Parish Bells", "3 Oct"],
+    [5, "The Ferryman's Tally", "19 Sep"], [4, "Grey Wax", "5 Sep"], [3, "What the Flood Left", "22 Aug"], [2, "The Sexton's Ledger", "8 Aug"], [1, "Rain on the Causeway", "25 Jul"]],
+  maroth: [
+    [4, "Met at the parish supper. Charming, and asked each of us where we were lodging."],
+    [7, "Dines with the reeve every month. Sent “a doctor's man” to take the room above ours."],
+    [9, "Buys the grey paper by the ream. Says a sanatorium writes a great many condolences."],
+    [10, "Signed Brenn's death a day early and called it a clerk's error. Wants the cold-room key."]
+  ],
+  openLeads: [
+    [9, "Who carries the letters up the Heron's stair without a creak?"],
+    [8, "What is the sanatorium's boat doing below the weir at low water?"],
+    [6, "Who rings the parish bells when the tower is locked from outside?"],
+    [5, "The ferry tally is two short every new moon. Who doesn't come back?"],
+    [3, "Whose name was scraped off the flood stone?"]
+  ],
+  doneLeads: [
+    [7, "Who took the room above ours at the Heron?", 8],
+    [4, "Where does the grey letter paper come from?", 9],
+    [2, "Who has been tearing pages out of the sexton's ledger?", 6]
+  ],
+  learnedBy: {
+    9: ["The second letter came on the same grey paper, in the same hand.", "Nella Brightwater sells that paper; the sanatorium buys it by the ream.", "Hobb heard nothing on the stair, and Hobb hears everything.", "The room above ours was let for one night to “a doctor's man”."],
+    8: ["At low water a walled landing shows below the weir.", "The sanatorium keeps a flat boat there, with muffled oars.", "Old Marrow will not ferry anyone past the weir after dark."],
+    7: ["Someone searched our room at the Heron and took nothing.", "Doctor Maroth dines with the reeve every month.", "Orderly Gant carries a key ring too heavy for one building."],
+    6: ["The bells rang at three with the tower locked from outside.", "The torn ledger pages were burned in the vestry stove.", "Reeve Dask signs the sanatorium's burials unread."],
+    5: ["The ferry tally comes up two short at each new moon.", "The causeway toll has gone to Saint Orsolya's since the flood.", "Marrow keeps a second tally he shows to no one."]
+  }
+};
+const S = Object.fromEntries(D.sessions.map(([n, t, d]) => [n, { t, d }]));
+const ALL = [...D.people, ...D.more];
+const npc = (s) => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => `<a class="npc" title="${a}">${b || a}</a>`);
+let uid = 0;
+const sil = (c) => { const id = "g" + (++uid); return `<svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="${id}" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient></defs><rect width="40" height="40" fill="url(#${id})"/><circle cx="20" cy="15.5" r="7" fill="${c[2]}"/><path d="M5 42c0-10 6.5-16 15-16s15 6 15 16z" fill="${c[1]}" stroke="${c[2]}" stroke-opacity=".35"/></svg>`; };
+const av = (p) => p.mono ? `<span class="av mono">${p.mono}</span>` : `<span class="av">${sil(p.c)}</span>`;
+const hl = (s, q) => q ? s.replace(new RegExp(`(${q})`, "gi"), "<mark>$1</mark>") : s;
+const tag = (n) => `<span class="tag"><b>${n}</b>Session ${n}</span>`;
+const cv = `<div class="cv"><div class="bld"></div><span class="tok" style="left:700px;top:420px;background:#7a4a3a"></span><span class="tok" style="left:770px;top:490px;background:#3f5f7a"></span><span class="tok" style="left:630px;top:560px;background:#5d6b4a"></span><span class="tok" style="left:980px;top:300px;background:#6a4a7a;border-color:#a33"></span><div class="ctl">${"<i></i>".repeat(8)}</div><div class="hot">${"<i></i>".repeat(10)}</div><div class="side">${"<i></i>".repeat(11)}</div><div class="tabs"></div></div>`;
+const IC = {
+  sessions: `<svg viewBox="0 0 20 20"><path d="M4 3.5h9.5a2.5 2.5 0 0 1 2.5 2.5v10.5H6.5A2.5 2.5 0 0 1 4 14z"/><path d="M4 14a2.5 2.5 0 0 1 2.5-2.5H16"/></svg>`,
+  people: `<svg viewBox="0 0 20 20"><circle cx="7.5" cy="7" r="3"/><path d="M2 16.5c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/><circle cx="14.5" cy="7.5" r="2.2"/><path d="M14.5 11.8c2.2 0 3.8 1.5 3.8 4"/></svg>`,
+  leads: `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.8a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7"/><path d="M10 14.2v.1"/></svg>`,
+  learned: `<svg viewBox="0 0 20 20"><path d="M10 2.5l5.5 7.5-5.5 7.5L4.5 10z"/><path d="M4.5 10h11"/></svg>`,
+  search: `<svg viewBox="0 0 20 20" fill="none" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>`,
+  wand: `<svg viewBox="0 0 20 20"><path d="M3.5 16.5L13 7"/><path d="M14.5 2.5v3M13 4h3M16.5 9v2M15.5 10h2M8 2.5v2M7 3.5h2"/></svg>`,
+  clock: `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg>`,
+  box: `<svg viewBox="0 0 20 20"><path d="M3 7l7-3.5L17 7v6.5L10 17l-7-3.5z"/><path d="M3 7l7 3.5L17 7M10 10.5V17"/></svg>`,
+  pin: `<svg viewBox="0 0 20 20"><path d="M7 3h6l-1 5 3 3H5l3-3z"/><path d="M10 11v6"/></svg>`,
+  gear: `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>`
+};
+
+function chron(active, view, { q = "", cur = 0 } = {}) {
+  const nav = [["sessions", "Sessions", 10], ["people", "People", ALL.length], ["leads", "Leads", D.leads.length + D.openLeads.length], ["learned", "Learned", 34]];
+  return `<div class="win">
+    <div class="top">
+      <div class="brand"><div class="eyebrow">Session Chronicle</div><h2>${D.camp}</h2></div>
+      <div class="search ${q ? "live" : ""}">${IC.search}<span class="ph">${q || "Search the chronicle…"}</span>${q ? `<span class="clr">✕</span>` : `<kbd>/</kbd>`}</div>
+      <span class="sp"></span>
+      <button class="hb x" title="Close">✕</button>
+    </div>
+    <div class="main">
+      <nav class="rail">
+        <ul class="nav">${nav.map(([k, l, c]) => `<li class="${k === active ? "on" : ""}">${IC[k]}<span>${l}</span><em>${c}</em></li>`).join("")}</ul>
+        <div class="tl-h"><span>Timeline</span><i>newest first</i></div>
+        <ul class="tl">${D.sessions.map(([n, t, d], i) => `<li class="${n === cur ? "on" : ""}" title="Session ${n} · ${t}"><b>${n}</b><span class="t">${t}<small>${d}${i ? "" : ` · <span class="new">new</span>`}</small></span></li>`).join("")}</ul>
+      </nav>
+      <div class="view">${view}</div>
+    </div></div>`;
+}
+
+const vSession = () => `
+  <div class="vhead">
+    <div><div class="eyebrow">Session ${D.n} · ${D.played}</div><h3>${D.title}</h3></div>
+    <span class="sp"></span>
+    <button class="hb nav" title="Session 9 · The Second Letter">‹</button><span class="pos">10 of 10</span><button class="hb nav" disabled title="No later session">›</button>
+    <button class="hb" style="margin-left:8px">↺ Replay intro</button>
+  </div>
+  <div class="vbody"><div class="rbody">
+    <article class="recap fade"><div class="txt">${D.recap.map((p) => `<p>${npc(p)}</p>`).join("")}</div><div class="scroll"></div></article>
+    <div class="side1">
+      <section class="people"><h4>People</h4><ul>${D.people.map((p) => `<li class="person">${av(p)}<span><span class="nm">${p.n}</span><span class="ln">${p.l}</span></span></li>`).join("")}</ul></section>
+      <section class="talk"><h4>Table talk</h4>${D.talk.map((t) => `<div class="q">“${t.q}”<span class="who">${t.w}</span></div>`).join("")}<div class="fold">▸ At the table (5)</div></section>
+    </div>
+    <div class="side2">
+      <section class="learned"><h4>What we learned</h4><ul>${D.learned.map((l) => `<li>${l}</li>`).join("")}</ul></section>
+      <section class="leads"><h4>Open leads</h4><ul>${D.leads.map((l) => `<li>${l}</li>`).join("")}</ul></section>
+    </div>
+  </div></div>`;
+
+const vPeople = () => `
+  <div class="vhead">
+    <div><div class="eyebrow">${ALL.length} people · 10 sessions</div><h3>People</h3></div>
+    <span class="sp"></span>
+    <div class="chips"><button class="hb on">All</button><button class="hb">Seen recently</button><button class="hb">By session ▾</button></div>
+  </div>
+  <div class="vbody"><div class="pbody">
+    <div class="pgrid">${ALL.map((p, i) => `<div class="pc ${i === 1 ? "on" : ""}">${av(p)}<span class="bd"><span class="nm">${p.n}</span><span class="ln">${p.l}</span><span class="mt">Seen in ${p.seen} session${p.seen > 1 ? "s" : ""} · last seen <i>Session ${p.last}</i></span></span></div>`).join("")}</div>
+    <aside class="pdet">
+      <div class="hero">${av(ALL[1])}<div><h3>Doctor Ilvane Maroth</h3><div class="aka">also: Dr. Maroth, the Doctor</div><div class="seen">Seen in <b>4 sessions</b> · last seen <b>Session 10</b></div></div></div>
+      <h4>Session by session</h4>
+      <ul class="ptl">${D.maroth.map(([n, t], i, a) => `<li class="${i === a.length - 1 ? "last" : ""}"><b>${n}</b><div class="sh"><a class="lnk">Session ${n} — ${S[n].t}</a><span class="sp"></span><span>${S[n].d}</span></div><p>${t}</p></li>`).join("")}</ul>
+    </aside>
+  </div></div>`;
+
+const lead = (n, t, q) => `<div class="lc"><div class="qq">${hl(t, q)}</div><div class="ft">${tag(n)}<span class="sp"></span><label class="gm" title="Only the GM sees this"><span class="box"></span>Resolved<span class="gmb">GM</span></label></div></div>`;
+const vLeads = () => {
+  const open = [...D.leads.map((t) => [10, t]), ...D.openLeads];
+  return `
+  <div class="vhead">
+    <div><div class="eyebrow">${open.length} open · ${D.doneLeads.length} resolved</div><h3>Leads</h3></div>
+    <span class="sp"></span>
+    <div class="chips"><button class="hb on">All sessions</button><button class="hb">Newest first ▾</button></div>
+  </div>
+  <div class="vbody">
+    <section class="lsec"><h4>Open <em>${open.length}</em></h4><div class="lgrid">${open.map(([n, t]) => lead(n, t)).join("")}</div></section>
+    <section class="lsec"><h4>Resolved <em>${D.doneLeads.length}</em></h4><div class="lgrid">${D.doneLeads.map(([n, t, r]) => `<div class="lc done"><div class="qq">${t}</div><div class="ft">${tag(n)}<span class="res">✓ resolved in Session ${r}</span><span class="sp"></span><label class="gm"><span class="box ck">✓</span><span class="gmb">GM</span></label></div></div>`).join("")}</div></section>
+  </div>`;
+};
+
+const vLearned = () => `
+  <div class="vhead">
+    <div><div class="eyebrow">34 things · 10 sessions</div><h3>What we learned</h3></div>
+    <span class="sp"></span>
+    <div class="chips"><button class="hb on">By session</button><button class="hb">Newest first ▾</button></div>
+  </div>
+  <div class="vbody"><div class="kwrap fade">
+    ${[[10, D.learned], ...[9, 8, 7, 6, 5].map((n) => [n, D.learnedBy[n]])].map(([n, l]) => `<section class="kg"><div class="sh"><b>${n}</b><span><a class="lnk">${S[n].t}</a><small>Session ${n} · ${S[n].d}</small></span></div><ul class="learned">${l.map((x) => `<li>${x}</li>`).join("")}</ul></section>`).join("")}
+    <div class="scroll"></div>
+  </div></div>`;
+
+const vSearch = (q) => {
+  const h = (s) => hl(s, q);
+  const friend = ALL[4], nella = ALL[7];
+  return `
+  <div class="vhead">
+    <div><div class="eyebrow">10 results</div><h3>“${q}”</h3></div>
+    <span class="sp"></span>
+    <div class="chips"><button class="hb on">Everything 10</button><button class="hb">Sessions 3</button><button class="hb">People 2</button><button class="hb">Leads 2</button><button class="hb">Learned 3</button></div>
+  </div>
+  <div class="vbody"><div class="sbody">
+    <div>
+      <section class="sgrp"><h4>Sessions <em>3</em></h4>
+        <div class="hit on"><span class="num">10</span><div class="bd"><div class="tt">Ink and Sawdust<small>28 Nov · 4 matches</small></div><div class="sn">${h("The letter was under Mirela's door before the rain stopped: the same grey paper, the same careful hand… found what the letter had promised: a clean blade…")}</div></div></div>
+        <div class="hit"><span class="num">9</span><div class="bd"><div class="tt">${h("The Second Letter")}<small>14 Nov · 6 matches</small></div><div class="sn">${h("…a second letter, pushed under the door of the Heron while Hobb sat not ten feet from the stair…")}</div></div></div>
+        <div class="hit"><span class="num">4</span><div class="bd"><div class="tt">Grey Wax<small>5 Sep · 2 matches</small></div><div class="sn">${h("…the first letter came folded small, sealed in grey wax with no stamp, and addressed to Mirela alone…")}</div></div></div>
+      </section>
+      <section class="sgrp"><h4>People <em>2</em></h4>
+        <div class="hit">${av(friend)}<div class="bd"><div class="tt">${friend.n}<small>last seen Session 10</small></div><div class="one">${h(friend.l)}</div></div></div>
+        <div class="hit">${av(nella)}<div class="bd"><div class="tt">${nella.n}<small>last seen Session 9</small></div><div class="one">${h(nella.l)}</div></div></div>
+      </section>
+    </div>
+    <div>
+      <section class="sgrp"><h4>Leads <em>2</em></h4>
+        <div class="hit"><span class="gl">?</span><div class="bd"><div class="one it">${h("Who carries the letters up the Heron's stair without a creak?")}</div><div class="mt">Open · from Session 9</div></div></div>
+        <div class="hit"><span class="gl" style="opacity:.5">?</span><div class="bd"><div class="one it st">${h("Where does the grey letter paper come from?")}</div><div class="mt">Resolved in Session 9 · from Session 4</div></div></div>
+      </section>
+      <section class="sgrp"><h4>Learned <em>3</em></h4>
+        <div class="hit"><span class="dm"></span><div class="bd"><div class="one">${h(D.learned[4])}</div><div class="mt">Session 10 · Ink and Sawdust</div></div></div>
+        <div class="hit"><span class="dm"></span><div class="bd"><div class="one">${h(D.learnedBy[9][0])}</div><div class="mt">Session 9 · The Second Letter</div></div></div>
+        <div class="hit"><span class="dm"></span><div class="bd"><div class="one">${h("The first letter was sealed with plain grey wax, unstamped.")}</div><div class="mt">Session 4 · Grey Wax</div></div></div>
+      </section>
+    </div>
+  </div>
+  <div class="hint2"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>Enter</kbd>open</span><span><kbd>Esc</kbd>clear the search</span></div>
+  </div>`;
+};
+
+const entry = `
+  <div class="entry" id="state-6">
+    <figure><figcaption>Chat sidebar: the "Automations" menu, open</figcaption>
+      <div class="fs">
+        <div class="ftabs"><i class="on"></i>${"<i></i>".repeat(8)}</div>
+        <div class="fbody">
+          <div class="msg"><div class="h"><b>Gamemaster</b><span>21:04</span></div><p>The lamp gutters. Everyone give me a Perception check.</p></div>
+          <div class="msg"><div class="h"><b>Kai</b><span>21:05</span></div><p>I'd like to roll to not be in this room.</p></div>
+          <div class="msg"><div class="h"><b>Tomas</b><span>21:05</span></div><p>Perception: 17. I keep the door open with my foot.</p></div>
+          <div class="msg"><div class="h"><b>Gamemaster</b><span>21:06</span></div><p>Noted. The door is very interested in closing.</p></div>
+        </div>
+        <div class="input">Enter message</div>
+        <div class="cc"><button class="cb on">${IC.wand}Automations</button><span class="sp"></span><button class="cb ic"><svg viewBox="0 0 20 20"><path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 16h12"/></svg></button><button class="cb ic"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6"/></svg></button></div>
+        <div class="pop">
+          <div class="pt">Automations</div>
+          <div class="mi on">${IC.sessions}<span>Session Chronicle</span></div>
+          <div class="mi">${IC.clock}<span>Last session</span></div>
+          <div class="mi">${IC.box}<span>Party stash</span><i class="dot"></i></div>
+          <div class="mi">${IC.pin}<span>Chat pins</span><i class="dot"></i></div>
+          <hr><div class="mi set">${IC.gear}<span>LucD20 Automations settings</span></div>
+        </div>
+      </div>
+    </figure>
+    <figure><figcaption>Journal sidebar: a button above Foundry's own</figcaption>
+      <div class="fs">
+        <div class="ftabs">${"<i></i>".repeat(5)}<i class="on"></i>${"<i></i>".repeat(3)}</div>
+        <div class="jhead">
+          <button class="jb">${IC.sessions}Session Chronicle</button>
+          <div class="jrow"><button class="cb">＋ Create Entry</button><button class="cb">＋ Create Folder</button></div>
+          <div class="jsearch">Search Journal</div>
+        </div>
+        <div class="fbody flush">
+          <div class="fold">Session Chronicle</div>
+          <div class="fold sub">Sessions</div>
+          <div class="je">Session 10 · Ink and Sawdust</div>
+          <div class="je">Session 9 · The Second Letter</div>
+          <div class="je">Session 8 · Low Water</div>
+          <div class="fold sub shut">People</div>
+          <div class="fold shut">Handouts</div>
+          <div class="fold shut">House rules</div>
+        </div>
+      </div>
+    </figure>
+  </div>`;
+
+const states = [
+  ["1 · Sessions → session 10 selected", "the report view from style A, inside the hub", vSession(), { cur: 10 }, "sessions",
+    "The pop-up's report window, unchanged in content: recap on the left (about 65 characters a line, scrolls), People and table talk, What we learned and Open leads. ‹ › step through the sessions, the timeline in the rail jumps to any of them, and Replay intro shows that session's “Previously on…” card again. NPC names in the recap open that person in People."],
+  ["2 · People → Doctor Ilvane Maroth open", "everyone met across the campaign; one person's notes, session by session", vPeople(), {}, "people",
+    "Each card shows the latest note, how often the person was seen and when last. The detail panel collects what every session's report said about them, oldest first so it reads as their story; each heading links to its session. Other spellings come from the importer's merged aliases. The timeline in the rail stays, so a session is always one click away."],
+  ["3 · Leads", "every open question across the sessions; resolved ones below", vLeads(), {}, "leads",
+    "Newest first, each tagged with the session it came from (the tag opens that session). Only the GM sees the “Resolved” checkbox; ticking it moves the card to Resolved, struck through, with the session it was resolved in. Players see the same cards without the checkbox."],
+  ["4 · Learned", "everything the party found out, grouped by session, newest first", vLearned(), {}, "learned",
+    "A compact reference: session heading on the left (links to the session), facts in two columns on the right. The list scrolls."],
+  ["5 · Search results for “letter”", "hits grouped by type, the match highlighted in amber", vSearch("letter"), { q: "letter" }, null,
+    "Typing in the header's field replaces the view with results; the chips narrow to one type. Sessions show a snippet of the recap around the match; a hit opens its session, person, lead or fact. Search only covers what the player may see (the same journals they could open)."]
+];
+const slug = ["sessions", "people", "leads", "learned", "search"];
+document.getElementById("out").innerHTML = states.map(([t, sub, view, opts, active, note], i) => `
+  <div class="cap"><b>${t}</b> &nbsp;(${sub})</div>
+  <div class="stage sA" id="state-${i + 1}" data-slug="${slug[i]}">${cv}<div class="dim"></div><div class="center">${chron(active, view, opts)}</div></div>
+  <p class="note">${note}</p>`).join("") + `
+  <div class="cap"><b>6 · Entry points</b> &nbsp;(Foundry's own dark sidebar style; both open the window on the newest session)</div>
+  ${entry}
+  <p class="note">The chat's Automations menu gains “Session Chronicle” (the whole window) above the existing “Last session” (straight to the newest report). The Journal sidebar gets one button above Create Entry / Create Folder, for players too; the journals underneath stay the source.</p>`;
+</script>
+</body></html>

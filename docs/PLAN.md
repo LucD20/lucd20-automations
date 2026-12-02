@@ -4310,3 +4310,4 @@ Plan:
   and phone widths.
 
 - v0.95.1 (owner): "At the table" did nothing but scroll the window up. Cause: the view area carried `data-view`, so a click anywhere without its own button counted as "show this view" (a redraw). The marker is now `data-current`, and only buttons and links act on clicks. Test 85 checks the fold and a click on plain text.
+- v0.95.2 (owner): the chronicle could not be moved and sat above every window (the file picker opened under it). It is now an ordinary Foundry window (ApplicationV2 `lucd20-chronicle`: move, resize, minimise, normal stacking; the card stays full screen). Its shortcuts (/, Esc, arrows) act only while the pointer or focus is in it, so the canvas keeps its arrow keys; the website uses `keys: "always"`. Portrait rings were clipped at the column edge: padding, no sideways scroll. Test 85.

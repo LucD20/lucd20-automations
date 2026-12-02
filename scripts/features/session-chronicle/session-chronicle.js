@@ -33,7 +33,7 @@ const LATEST = "sessionChronicle_latest";
 const SEEN = "chronicleSeen";
 const t = (key, data) => localize(`LUCD20.SessionChronicle.${key}`, data);
 const errorText = e => t(`Error.${e.key}`, e.data);
-const state = { feature: null, view: null, overlay: null, intro: null, refresh: null, publish: null };
+const state = { feature: null, app: null, view: null, intro: null, refresh: null, publish: null };
 const getLatest = () => game.settings.get(MODULE_ID, LATEST) ?? {};
 
 /* -------------------------------------------- */
@@ -71,36 +71,76 @@ function openIntro(number) {
   });
 }
 
+/**
+ * The Session Chronicle window: an ordinary Foundry window (move, resize, minimise, sits among the
+ * others, so the file picker and sheets open above it) holding the shared viewer.
+ */
+const { ApplicationV2 } = foundry.applications.api;
+
+class ChronicleWindow extends ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: "lucd20-chronicle",
+    classes: ["lucd20-chronicle-app"],
+    window: { title: "LUCD20.SessionChronicle.Viewer.Title", icon: "fa-solid fa-book-open", resizable: true },
+    position: { width: 1380, height: 820 }
+  };
+
+  constructor(options = {}) {
+    // Fit a smaller screen.
+    const w = globalThis.innerWidth ?? 1600;
+    const h = globalThis.innerHeight ?? 900;
+    const width = Math.min(1380, Math.max(700, w - 120));
+    const height = Math.min(820, Math.max(480, h - 100));
+    super({ ...options, position: { width, height, left: Math.max(10, (w - width) / 2), top: Math.max(10, (h - height) / 2) } });
+    this.start = options.start ?? {};
+  }
+
+  async _renderHTML() {
+    return "";
+  }
+
+  _replaceHTML(result, content) {
+    if (this.view) return;
+    content.classList.add("lucd20-chronicle-content");
+    this.view = createChronicleView({
+      root: content,
+      data: buildChronicle(state.feature),
+      labels: viewerLabels(),
+      isGM: game.user.isGM,
+      start: this.start,
+      onReplay: n => openIntro(n),
+      onResolve: game.user.isGM ? resolveLead : null,
+      onPortrait: game.user.isGM ? pickPortrait : null
+    });
+    state.view = this.view;
+  }
+
+  async _onClose(options) {
+    await super._onClose?.(options);
+    this.view?.destroy();
+    if (state.view === this.view) state.view = null;
+    this.view = null;
+    if (state.app === this) state.app = null;
+  }
+}
+
 function openChronicle(start = {}) {
   if (!hasSessions()) return ui.notifications.info(t("NothingYet"));
-  if (state.view) {
+  if (state.app?.view) {
     state.view.update(buildChronicle(state.feature));
     if (start.view) state.view.show(start.view, start.session ?? start.person);
-    return;
+    state.app.render?.({ force: true });
+    state.app.bringToFront?.();
+    if (state.app.minimized) state.app.maximize?.();
+    return state.app;
   }
-  const overlay = document.createElement("div");
-  overlay.className = "lcv-overlay";
-  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) closeChronicle(); });
-  document.body.append(overlay);
-  state.overlay = overlay;
-  state.view = createChronicleView({
-    root: overlay,
-    data: buildChronicle(state.feature),
-    labels: viewerLabels(),
-    isGM: game.user.isGM,
-    start,
-    onClose: closeChronicle,
-    onReplay: n => openIntro(n),
-    onResolve: game.user.isGM ? resolveLead : null,
-    onPortrait: game.user.isGM ? pickPortrait : null
-  });
+  state.app = new ChronicleWindow({ start });
+  state.app.render({ force: true });
+  return state.app;
 }
 
 function closeChronicle() {
-  state.view?.destroy();
-  state.overlay?.remove();
-  state.view = null;
-  state.overlay = null;
+  return state.app?.close();
 }
 
 /** Redraw an open window (journals or resolved leads changed). */

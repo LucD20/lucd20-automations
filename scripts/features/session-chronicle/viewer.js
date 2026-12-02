@@ -11,7 +11,9 @@
  *   people: { key: { name, aliases: [], img } }
  * }
  *
- * createChronicleView({ root, data, labels, isGM, onResolve, onPortrait, onClose, onReplay, start })
+ * createChronicleView({ root, data, labels, isGM, onResolve, onPortrait, onClose, onReplay, start, keys })
+ *   keys: "inside" (default: shortcuts only while the pointer or focus is in the view, so a Foundry
+ *   window never takes the canvas's arrow keys) or "always" (the website, where the view is the page)
  *   → { show(view, arg), update(data), destroy() }
  * createIntroCard({ root, data, session, labels, onContinue, onSkip }) → { close() }
  */
@@ -111,7 +113,7 @@ export function createIntroCard({ root = document.body, data, session, labels, o
 /*  The chronicle                               */
 /* -------------------------------------------- */
 
-export function createChronicleView({ root, data, labels, isGM = false, onResolve, onPortrait, onClose, onReplay, start = {} }) {
+export function createChronicleView({ root, data, labels, isGM = false, onResolve, onPortrait, onClose, onReplay, start = {}, keys = "inside" }) {
   const L = labeller(labels);
   let d = data;
   const state = {
@@ -374,6 +376,7 @@ export function createChronicleView({ root, data, labels, isGM = false, onResolv
   });
   const onKey = event => {
     if (!el.isConnected) return;
+    if (keys !== "always" && !el.contains(document.activeElement) && !el.matches(":hover")) return;
     const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
     if (event.key === "/" && !typing) { event.preventDefault(); input.focus(); return; }
     if (event.key === "Escape") {

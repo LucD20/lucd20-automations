@@ -126,7 +126,7 @@ const path = require("path");
     // Continue → the window on session 10.
     document.querySelector(".lcv-intro [data-act=continue]").click();
     await settle(350);
-    const win = document.querySelector(".lcv-overlay .lcv");
+    const win = document.querySelector(".lucd20-chronicle-app .lcv");
     out.cardGone = !document.querySelector(".lcv-intro");
     out.title = win?.querySelector(".lcv-vhead h3")?.textContent;
     out.rail = [...win.querySelectorAll(".lcv-nav button")].map(b => b.textContent.replace(/\s+/g, " ").trim());
@@ -143,6 +143,22 @@ const path = require("path");
     recap.querySelector("p").click();
     await settle();
     out.fold = [fold.isConnected, fold.open, win.querySelector(".lcv-fold .lcv-q")?.textContent, recap.firstElementChild === marker];
+    // An ordinary Foundry window (moves, sits among the others), not a layer over the screen.
+    const app = foundry.applications.instances.get("lucd20-chronicle");
+    out.window = [!!app, app?.element?.classList.contains("lucd20-chronicle-app"), !!app?.element?.querySelector(".window-header"),
+      !document.querySelector(".lcv-overlay"), !win.querySelector('[data-act="close"]')];
+    // Arrow keys belong to the canvas unless the pointer or focus is in the window.
+    document.activeElement?.blur?.();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    await settle();
+    const before = win.querySelector(".lcv-vhead h3")?.textContent;
+    win.querySelector(".lcv-hb.nav").focus();
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    await settle();
+    out.keys = [before, document.querySelector(".lucd20-chronicle-app .lcv-vhead h3")?.textContent];
+    document.querySelector(".lucd20-chronicle-app .lcv-hb.nav:not([disabled])")?.focus();
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await settle();
     return out;
   });
   await page.screenshot({ path: path.join(__dirname, "test85-session.png") });
@@ -151,7 +167,7 @@ const path = require("path");
     const M = "lucd20-automations";
     const settle = (ms = 60) => new Promise(res => setTimeout(res, ms));
     const out = {};
-    const win = () => document.querySelector(".lcv-overlay .lcv");
+    const win = () => document.querySelector(".lucd20-chronicle-app .lcv");
     // A name in the recap opens People on that person.
     win().querySelector(".lcv-recap a.lcv-npc").click();
     await settle();
@@ -167,15 +183,16 @@ const path = require("path");
     const settle = (ms = 60) => new Promise(res => setTimeout(res, ms));
     const chron = await import(`/modules/${M}/scripts/features/session-chronicle/session-chronicle.js`);
     const out = {};
-    const win = () => document.querySelector(".lcv-overlay .lcv");
+    const win = () => document.querySelector(".lucd20-chronicle-app .lcv");
     // Search
     const input = win().querySelector(".lcv-search input");
     input.value = "letter";
     input.dispatchEvent(new Event("input"));
     await settle();
     out.search = [win().querySelector(".lcv-vhead h3")?.textContent, win().querySelectorAll(".lcv-hit").length, win().querySelectorAll("mark").length > 0];
-    // Esc clears the search, then closes.
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    // Esc (in the window) clears the search.
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     out.afterEsc = [win()?.dataset.current, win()?.querySelector(".lcv-search input").value];
     // Learned
@@ -183,7 +200,7 @@ const path = require("path");
     await settle();
     out.learned = [...win().querySelectorAll(".lcv-kg .sh > b")].map(b => b.textContent);
     // GM: Leads with the Resolved box; tick one.
-    chron._test.closeChronicle();
+    await chron._test.closeChronicle();
     game.user.isGM = true;
     chron._test.openChronicle({ view: "leads" });
     await settle();
@@ -208,20 +225,19 @@ const path = require("path");
     document.body.append(dir);
     await settle(100);
     out.journalButtons = [...document.querySelectorAll("#journal .header-actions button")].map(b => b.textContent.trim());
-    // /chronicle open; Esc closes the window.
-    document.querySelector(".lcv-overlay")?.remove();
+    // /chronicle open; closing the window removes it.
     const chron = await import(`/modules/${M}/scripts/features/session-chronicle/session-chronicle.js`);
-    chron._test.closeChronicle();
+    await chron._test.closeChronicle();
     Hooks.call("chatMessage", {}, "<p>/chronicle open</p>", {});
     await settle();
-    out.opened = !!document.querySelector(".lcv-overlay .lcv");
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    out.opened = !!document.querySelector(".lucd20-chronicle-app .lcv");
+    await chron._test.closeChronicle();
     await settle();
-    out.closed = !document.querySelector(".lcv-overlay");
+    out.closed = !document.querySelector(".lucd20-chronicle-app");
     // Off: everything goes.
     await game.settings.set(M, "sessionChronicle_enabled", false);
     await settle(80);
-    out.off = [document.querySelectorAll(".lucd20-chron-open, .lucd20-chron-import, .lcv-overlay, .lcv-intro").length];
+    out.off = [document.querySelectorAll(".lucd20-chron-open, .lucd20-chron-import, .lucd20-chronicle-app, .lcv-intro").length];
     return out;
   });
 
@@ -260,7 +276,9 @@ const path = require("path");
   assert.strictEqual(all.resolved[1], "✓ resolved in Session 10");
   assert.strictEqual(Object.values(all.resolved[2])[0], 10);
   assert.deepStrictEqual(all.journalButtons, ["Session Chronicle", "Import session"]);
-  assert.ok(all.opened && all.closed, "/chronicle open, Esc closes");
+  assert.ok(all.opened && all.closed, "/chronicle open; closing removes it");
+  assert.deepStrictEqual(all.window, [true, true, true, true, true], "a Foundry window with its own header, no overlay, no second close button");
+  assert.deepStrictEqual(all.keys, ["Ink and Sawdust", "The Second Letter"], "arrows ignored outside the window, used inside");
   assert.deepStrictEqual(all.off, [0]);
   assert.deepStrictEqual(errors.filter(e => !e.includes("fonts.googleapis")), [], errors.join("\n"));
   console.log("test85 passed");

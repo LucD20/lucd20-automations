@@ -25,7 +25,7 @@ export async function start({ labels, back, showBack }) {
   if (hash.get("person")) start.person = hash.get("person");
 
   const intro = n => createIntroCard({ data, session: n, labels, onContinue: s => view.show("session", s), onSkip: () => {} });
-  const view = createChronicleView({ root, data, labels, start, onReplay: n => intro(n) });
+  const view = createChronicleView({ root, data, labels, start, keys: "always", onReplay: n => intro(n) });
 
   if (showBack) {
     const a = document.createElement("a");

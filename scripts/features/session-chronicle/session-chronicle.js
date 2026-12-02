@@ -3,7 +3,9 @@ import { defineFeature } from "../../core/registry.js";
 import { broadcast, onBroadcast } from "../../core/socket.js";
 import { watchDOM } from "../../core/dom-watch.js";
 import { addChatControl } from "../../core/chat-controls.js";
-import { ENTITY_TYPES, buildSessionHtml, escapeHtml, linkify, parseInput, stripTags, validateAll } from "./data.js";
+import {
+  ENTITY_TYPES, buildSessionHtml, escapeHtml, linkify, matchExisting, normalizeName, parseInput, stripTags, validateAll
+} from "./data.js";
 
 /**
  * Session Chronicle (unfinished; brought in from the owner's local `session-chronicle` module 1.0.0).
@@ -75,99 +77,212 @@ async function showLatestToAll() {
 /*  Importing                                   */
 /* -------------------------------------------- */
 
+/** The chronicle's entity journals, for matching names: [{ key, names, entry }]. */
+function existingEntities() {
+  return game.journal
+    .filter(j => flagOf(j, "key"))
+    .map(j => ({ key: flagOf(j, "key"), names: [j.name, ...(flagOf(j, "aliases") ?? [])], entry: j }))
+    .sort((a, b) => a.entry.name.localeCompare(b.entry.name));
+}
+
+/** Text → validated sessions, or the errors to show. Sessions without a number get the next ones. */
+function prepare(text) {
+  const rawList = parseInput(text);
+  let next = Math.max(0, getLatest()?.number ?? 0, ...game.journal.map(j => (flagOf(j, "key") ? 0 : Number(flagOf(j, "session")) || 0))) + 1;
+  for (const raw of rawList) {
+    if (raw && typeof raw === "object" && (raw.session === null || raw.session === undefined) && raw.warnings) raw.session = next++;
+  }
+  return validateAll(rawList);
+}
+
 async function openImporter(initialText = "", errors = []) {
   if (!game.user.isGM) return ui.notifications.warn(t("GMOnly"));
   const { DialogV2 } = foundry.applications.api;
 
-  const errorHtml = errors.length
-    ? `<div class="lucd20-chron-errors"><p>${t("FixErrors")}</p><ul>${errors.slice(0, 8)
-      .map(e => `<li>${escapeHtml(e)}</li>`).join("")}</ul></div>`
-    : "";
+  const checks = errors.filter(e => e.key === "Check");
+  const others = errors.filter(e => e.key !== "Check");
+  const errorHtml = [
+    others.length ? `<div class="lucd20-chron-errors"><p>${t("FixErrors")}</p><ul>${others.slice(0, 10)
+      .map(e => `<li>${escapeHtml(errorText(e))}</li>`).join("")}</ul></div>` : "",
+    checks.length ? `<div class="lucd20-chron-errors checks"><p>${t("ResolveChecks", { n: checks.length })}</p><ul>${checks
+      .map(e => `<li>${escapeHtml(e.data.text)}</li>`).join("")}</ul></div>` : ""
+  ].join("");
   const content = `${errorHtml}
     <p class="lucd20-chron-hint">${t("PasteHint")}</p>
+    <label class="lucd20-chron-files"><i class="fa-solid fa-file-lines"></i> ${t("ChooseFiles")}
+      <input type="file" name="files" accept=".md,.markdown,.txt,.json" multiple></label>
     <textarea name="json" class="lucd20-chron-input" rows="16" spellcheck="false">${escapeHtml(initialText)}</textarea>`;
 
   const text = await DialogV2.prompt({
     window: { title: t("ImportTitle") },
-    position: { width: 640 },
+    position: { width: 680 },
     content,
     ok: {
       label: t("Preview"),
       icon: "fa-solid fa-eye",
       callback: (event, button) => button.form.elements.json.value
     },
+    render: (event, dialog) => {
+      const root = dialog?.element ?? event?.target?.element;
+      const input = root?.querySelector("input[name=files]");
+      input?.addEventListener("change", async () => {
+        const parts = await Promise.all([...input.files].map(async f => `<!-- file: ${f.name} -->\n${await f.text()}`));
+        root.querySelector("textarea[name=json]").value = parts.join("\n\n");
+      });
+    },
     rejectClose: false
   });
   if (text === null || text === undefined) return;
 
-  let sessions;
+  let result;
   try {
-    const result = validateAll(parseInput(text));
-    if (result.errors.length) return openImporter(text, result.errors.map(errorText));
-    sessions = result.sessions;
+    result = prepare(text);
   } catch (err) {
-    return openImporter(text, [err.key ? errorText(err) : err.message]);
+    return openImporter(text, [err.key ? err : { key: "Raw", data: { message: err.message } }]);
   }
+  if (result.errors.length) return openImporter(text, result.errors);
 
-  const choice = await previewImport(sessions);
-  if (!choice || typeof choice !== "object") return;
-  await importSessions(sessions, choice);
+  const choice = await previewImport(result.sessions);
+  if (!choice) return;
+  await importSessions(result.sessions, choice);
 }
 
-/** Shows everything that will become visible to players, before anything is written. */
-async function previewImport(sessions) {
+/** The preview's choice for one entity: "new", "skip" or an existing journal's key. */
+function defaultChoice(entity, existing) {
+  const match = matchExisting(entity, existing);
+  return match ? { value: existing[match.index].key, similar: match.how === "similar" } : { value: "new", similar: false };
+}
+
+/**
+ * Shows everything that will become visible to players, before anything is written. The GM can
+ * change each session's number and title, and say which existing journal a name belongs to.
+ * Returns { show, edits: [{ number, title, choices: [...] }] } or null.
+ */
+async function previewImport(sessions, { values = null, problem = null } = {}) {
   const { DialogV2 } = foundry.applications.api;
   const latest = getLatest();
-  const newest = sessions.at(-1).number;
-  const showByDefault = !latest?.number || newest >= latest.number;
+  const existing = existingEntities();
 
-  const sections = sessions.map(s => {
-    const entities = s.entities.map(e => {
-      const status = findEntityEntry(e.key) ? t("Updated") : t("New");
+  const sections = sessions.map((s, i) => {
+    const v = values?.[i];
+    const warnings = [...(problem?.[i] ?? []), ...s.warnings.map(w => t(`Notice.${w.key}`, w.data))];
+    const entities = s.entities.map((e, j) => {
+      const def = defaultChoice(e, existing);
+      const chosen = v?.choices?.[j] ?? def.value;
+      const options = [
+        `<option value="new" ${chosen === "new" ? "selected" : ""}>${t("NewJournal")}</option>`,
+        ...existing.map(x => `<option value="${escapeHtml(x.key)}" ${chosen === x.key ? "selected" : ""}>${t("SameAs", { name: escapeHtml(x.entry.name) })}${def.similar && def.value === x.key ? ` ${t("Similar")}` : ""}</option>`),
+        `<option value="skip" ${chosen === "skip" ? "selected" : ""}>${t("Skip")}</option>`
+      ].join("");
       const note = e.note ? `<div class="lucd20-chron-note">${escapeHtml(stripTags(e.note))}</div>` : "";
-      return `<li><strong>${escapeHtml(e.name)}</strong> <span class="lucd20-chron-tag">${t(`Folder.${e.type}`)}, ${status}</span>${note}</li>`;
+      return `<li><strong>${escapeHtml(e.name)}</strong>
+        <select name="ent-${i}-${j}" class="${def.similar ? "similar" : ""}">${options}</select>${note}</li>`;
     }).join("");
-    const replaces = findSessionEntry(s.number) ? ` ${t("Replaces")}` : "";
+    const replaces = findSessionEntry(v?.number ?? s.number) ? `<span class="lucd20-chron-tag">${t("Replaces")}</span>` : "";
+    const table = s.tableNotes.length ? `<p class="lucd20-chron-tag">${t("TableCount", { n: s.tableNotes.length })}</p>` : "";
     return `<section class="lucd20-chron-session">
-      <h3>${t("SessionTitle", { number: s.number, title: escapeHtml(s.title) })}${replaces}</h3>
+      <div class="lucd20-chron-head">
+        <label>${t("Number")} <input type="number" name="num-${i}" min="1" step="1" value="${v?.number ?? s.number}"></label>
+        <label class="title">${t("TitleLabel")} <input type="text" name="title-${i}" value="${escapeHtml(v?.title ?? s.title)}"></label>
+        ${replaces}
+      </div>
+      ${s.source ? `<p class="lucd20-chron-tag">${escapeHtml(s.source)}</p>` : ""}
+      ${warnings.length ? `<ul class="lucd20-chron-warn">${warnings.map(w => `<li>${escapeHtml(w)}</li>`).join("")}</ul>` : ""}
       <p>${escapeHtml(stripTags(s.recap))}</p>
+      ${table}
       ${entities ? `<ul class="lucd20-chron-entities">${entities}</ul>` : ""}
     </section>`;
   }).join("");
 
+  const newest = Math.max(...sessions.map((s, i) => values?.[i]?.number ?? s.number));
+  const showByDefault = !latest?.number || newest >= latest.number;
   const content = `<div class="lucd20-chron-preview">
       <p class="lucd20-chron-warning">${t("Warning")}</p>
       ${sections}
     </div>
-    <label class="lucd20-chron-check"><input type="checkbox" name="show" ${showByDefault ? "checked" : ""}>
-      ${t("ShowToPlayers", { number: newest })}</label>`;
+    <label class="lucd20-chron-check"><input type="checkbox" name="show" ${(values?.show ?? showByDefault) ? "checked" : ""}>
+      ${t("ShowToPlayers")}</label>`;
 
-  return DialogV2.wait({
+  const choice = await DialogV2.wait({
     window: { title: t("PreviewTitle") },
-    position: { width: 720 },
+    position: { width: 760 },
     content,
     buttons: [{
       action: "import",
       label: t("Import"),
       icon: "fa-solid fa-file-import",
       default: true,
-      callback: (event, button) => ({ show: button.form.elements.show.checked })
+      callback: (event, button) => {
+        const f = button.form.elements;
+        const edits = sessions.map((s, i) => ({
+          number: Number(f[`num-${i}`]?.value),
+          title: String(f[`title-${i}`]?.value ?? "").trim(),
+          choices: s.entities.map((e, j) => f[`ent-${i}-${j}`]?.value ?? "new")
+        }));
+        edits.show = f.show.checked;
+        return edits;
+      }
     }, {
       action: "cancel",
       label: t("Cancel")
     }],
     rejectClose: false
   });
+  if (!Array.isArray(choice)) return null;
+
+  // Check the edits: whole numbers, no session twice, a title each.
+  const problems = sessions.map(() => []);
+  const seen = new Map();
+  choice.forEach((edit, i) => {
+    if (!Number.isInteger(edit.number) || edit.number < 1) problems[i].push(t("Error.Number", { n: i + 1 }));
+    else if (seen.has(edit.number)) problems[i].push(t("Error.SessionDuplicate", { number: edit.number }));
+    else seen.set(edit.number, i);
+    if (!edit.title) problems[i].push(t("Error.Title", { n: i + 1 }));
+  });
+  if (problems.some(p => p.length)) return previewImport(sessions, { values: choice, problem: problems });
+  return { show: choice.show, edits: choice };
 }
 
-/** Macro-friendly import without the dialogs. */
+/** Applies the preview's edits: numbers, titles, and which journal each name goes to. */
+function applyEdits(sessions, edits) {
+  sessions.forEach((s, i) => {
+    const edit = edits?.[i];
+    if (!edit) return;
+    s.number = edit.number;
+    s.title = edit.title;
+    s.entities = s.entities.flatMap((e, j) => {
+      const c = edit.choices[j];
+      if (c === "skip") return [];
+      if (c && c !== "new" && c !== e.key) return [{ ...e, key: c, merged: true }];
+      if (c === "new" && findEntityEntry(e.key)) return [{ ...e, key: uniqueKey(e.key) }];
+      return [e];
+    });
+  });
+  sessions.sort((a, b) => a.number - b.number);
+}
+
+function uniqueKey(key) {
+  let n = 2;
+  while (findEntityEntry(`${key}-${n}`)) n++;
+  return `${key}-${n}`;
+}
+
+/** Macro-friendly import without the dialogs (names go to journals with the same key or name). */
 async function importFromText(text, { show = true } = {}) {
-  const result = validateAll(parseInput(text));
+  const result = prepare(text);
   if (result.errors.length) throw new Error(result.errors.map(errorText).join("\n"));
+  const existing = existingEntities();
+  for (const s of result.sessions) {
+    s.entities = s.entities.map(e => {
+      const def = defaultChoice(e, existing);
+      return def.value !== "new" && !def.similar && def.value !== e.key ? { ...e, key: def.value, merged: true } : e;
+    });
+  }
   return importSessions(result.sessions, { show });
 }
 
-async function importSessions(sessions, { show = true } = {}) {
+async function importSessions(sessions, { show = true, edits = null } = {}) {
+  if (edits) applyEdits(sessions, edits);
   ui.notifications.info(t("Importing", { n: sessions.length }));
   let newest;
   for (const session of sessions) newest = { session, entry: await importSession(session) };
@@ -197,12 +312,22 @@ async function importSession(session) {
         name: entity.name,
         folder: folder.id,
         ownership,
-        flags: { [MODULE_ID]: { key: entity.key, type: entity.type } }
+        flags: { [MODULE_ID]: { key: entity.key, type: entity.type, aliases: entity.aliases ?? [] } }
       });
     } else {
       const update = {};
-      if (entry.name !== entity.name) update.name = entity.name;
-      if (!entry.flags?.[MODULE_ID]?.key) update[`flags.${MODULE_ID}`] = { key: entity.key, type: entity.type };
+      const aliases = new Set(flagOf(entry, "aliases") ?? []);
+      const before = aliases.size;
+      if (entity.merged) {
+        // Another spelling of a known name: keep the journal's name, remember this one.
+        if (normalizeName(entity.name) !== normalizeName(entry.name)) aliases.add(entity.name);
+      } else if (entry.name !== entity.name) {
+        update.name = entity.name;
+      }
+      for (const a of entity.aliases ?? []) if (a !== entry.name) aliases.add(a);
+      if (!entry.flags?.[MODULE_ID]?.key) update[`flags.${MODULE_ID}.key`] = entity.key;
+      if (!entry.flags?.[MODULE_ID]?.type) update[`flags.${MODULE_ID}.type`] = flagOf(entry, "type") ?? entity.type;
+      if (aliases.size !== before || !entry.flags?.[MODULE_ID]?.aliases) update[`flags.${MODULE_ID}.aliases`] = [...aliases];
       if (Object.keys(update).length) await entry.update(update);
     }
     if (entity.note) {
@@ -213,12 +338,13 @@ async function importSession(session) {
         sort: session.number * 1000
       });
     }
-    links.push({ name: entity.name, aliases: entity.aliases, uuid: entry.uuid });
+    const aliases = [entity.name, ...(entity.aliases ?? []), ...(flagOf(entry, "aliases") ?? [])].filter(a => a !== entry.name);
+    if (!links.some(l => l.uuid === entry.uuid)) links.push({ name: entry.name, aliases: [...new Set(aliases)], uuid: entry.uuid });
   }
 
   const recap = state.feature.get("autoLink") ? linkify(session.recap, links, new DOMParser()) : session.recap;
   const content = buildSessionHtml({ ...session, recap }, links, {
-    learned: t("Learned"), looseEnds: t("LooseEnds"), appearing: t("Appearing")
+    learned: t("Learned"), looseEnds: t("LooseEnds"), table: t("AtTheTable"), appearing: t("Appearing")
   });
   const name = t("SessionTitle", { number: session.number, title: session.title });
 
@@ -357,4 +483,4 @@ defineFeature({
   }
 });
 
-export const _test = { ENTITY_TYPES, findEntityEntry, findSessionEntry, importFromText, showLatestToAll, showLatestIfUnseen };
+export const _test = { ENTITY_TYPES, findEntityEntry, findSessionEntry, importFromText, showLatestToAll, showLatestIfUnseen, openImporter, prepare };

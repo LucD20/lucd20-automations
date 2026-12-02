@@ -350,7 +350,7 @@
       },
       "sessionChronicle": {
         "Name": "Session Chronicle",
-        "Hint": "Import player-facing session reports (JSON from your session notes): a journal per session, and one per character, NPC, place and faction with a page per session. The newest recap opens once for each player when they join. GM: \"Import session\" in the Journal sidebar or the chat's Automations menu, or /chronicle (/chronicle show sends the latest recap again). Everything imported is readable by all players.",
+        "Hint": "Import player-facing session reports (Markdown files, or the JSON format): a journal per session (recap, what was learned, cliffhangers, an \"At the table\" section for the table talk), and one per NPC with a page per session. The preview lets you fix the session number and title and say which known NPC a name belongs to (another spelling is remembered). Reports with [check] notes are refused until they are resolved. The newest recap opens once for each player when they join. GM: \"Import session\" in the Journal sidebar or the chat's Automations menu, or /chronicle (/chronicle show sends the latest recap again). Everything imported is readable by all players.",
         "Setting": {
           "rootFolder": {
             "Name": "Journal folder",
@@ -3176,12 +3176,26 @@
     "SessionChronicle": {
       "ImportButton": "Import session",
       "ImportTitle": "Import session report",
-      "PasteHint": "Paste the JSON block from the session report. One session or a list of sessions both work.",
+      "PasteHint": "Choose session report files (Markdown), or paste a report or the JSON block. Several files at once work too. You can edit the text here before previewing.",
       "Preview": "Preview import",
       "FixErrors": "Fix these and preview again:",
       "PreviewTitle": "Preview import",
       "Warning": "All players will be able to read everything below. Check it for anything they shouldn't know.",
-      "ShowToPlayers": "Show the Session {number} recap to players (now if online, otherwise when they next join)",
+      "ShowToPlayers": "Show the newest recap to players (now if online, otherwise when they next join)",
+      "ChooseFiles": "Choose files…",
+      "ResolveChecks": "The report still has {n} [check] note(s) for the GM. Players would see them, so the import stops here. Resolve each one in the text below (fix the line or delete the note), then preview again:",
+      "NewJournal": "New journal",
+      "SameAs": "Same as {name}",
+      "Similar": "(similar spelling)",
+      "Skip": "Don't import",
+      "TableCount": "{n} note(s) from the table go into an \"At the table\" section.",
+      "Number": "Session",
+      "TitleLabel": "Title",
+      "AtTheTable": "At the table",
+      "Notice": {
+        "NumberMismatch": "The heading says session {heading}, the file name ({name}) says {file}. Using {heading}: change it here if that is wrong.",
+        "NoNumber": "No session number in the heading or the file name: the next one was picked. Check it."
+      },
       "Import": "Import",
       "Cancel": "Cancel",
       "New": "new",
@@ -3218,7 +3232,9 @@
         "EntityKey": "Entry {n}, entity {e}: \"key\" is empty.",
         "EntityDuplicate": "Entry {n}, entity {e}: the key \"{key}\" is used twice in this session.",
         "EntityType": "Entry {n}, entity {e}: \"type\" must be one of {types}.",
-        "SessionDuplicate": "Session {number} appears more than once."
+        "SessionDuplicate": "Session {number} appears more than once.",
+        "Check": "[check] {text}",
+        "Raw": "{message}"
       }
     },
     "Conversion": {

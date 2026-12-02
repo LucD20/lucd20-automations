@@ -3207,6 +3207,18 @@ html.lucd20-chat-trim-active .chat-log > .chat-message { content-visibility: aut
 .lucd20-chron-entities li + li { margin-top: 0.35rem; }
 .lucd20-chron-tag, .lucd20-chron-note { opacity: 0.75; font-size: 0.9em; }
 .lucd20-chron-check { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+.lucd20-chron-files { display: inline-flex; gap: 0.4rem; align-items: center; margin-bottom: 0.5rem; cursor: pointer; }
+.lucd20-chron-files input { max-width: 16rem; }
+.lucd20-chron-errors.checks { border-left-color: #c98a1a; }
+.lucd20-chron-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.25rem; }
+.lucd20-chron-head label { display: flex; gap: 0.4rem; align-items: center; font-weight: bold; }
+.lucd20-chron-head input[type=number] { width: 4.5rem; }
+.lucd20-chron-head label.title { flex: 1; min-width: 14rem; }
+.lucd20-chron-head label.title input { flex: 1; }
+.lucd20-chron-warn { margin: 0.25rem 0; padding-left: 1.25rem; color: #c98a1a; }
+.lucd20-chron-entities select { margin-left: 0.5rem; max-width: 18rem; height: auto; }
+.lucd20-chron-entities select.similar { outline: 2px solid #c98a1a; }
+blockquote.lucd20-chron-table { margin: 0.4rem 0; padding: 0.2rem 0.75rem; border-left: 3px solid var(--color-border-highlight, #c98a1a); font-style: italic; opacity: 0.9; }
 
 /* Adventure Conversion: the DC converter (v0.93.0) ---------------------- */
 

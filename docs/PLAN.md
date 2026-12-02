@@ -4171,3 +4171,39 @@ the conversion be **marked unfinished and off by default**.
 Not yet verified in Foundry (from the local module's notes): journal
 creation, the Journal sidebar button, `/chronicle`, the socket and the
 show-once pop-up.
+
+### 30.1 Markdown session reports (owner, 2026-12-02; v0.94.0)
+
+The owner's session reports are Markdown files (examples: Rise of the
+Runelords 2e session 10, Until We Are Free session 4, Triumph of the Tusk 16
+and 17; private, not in the repository). Shared shape: `# Title` (sometimes
+"Session N — Title", or a subtitle line "*Session 10 — …*"), Recap (or the
+story straight under the title), What we learned, Cliffhangers / Loose ends,
+New NPCs / People we met (`**Name** — note`, `**Name:** note`, "Mortwell,
+Hask and Tabe"), Returning (a list, or "Returning: **A**, who …, and **B**,
+who …"), table talk as blockquotes (some "Notes: …"), `[check]` notes for
+the GM (inline and in a closing section after `---`).
+
+Owner's decisions:
+- **[check] notes: block the import.** Every note is listed (with the text
+  before an inline one); the report's text stays in the importer's box to fix.
+  Also applies to the JSON format.
+- **Table talk: a separate "At the table" section** at the end of the
+  session page (blockquotes, "Notes:" dropped).
+- **One campaign per world** (the Journal folder setting, as before).
+- **Preview edits: session number and title, and merge with existing.** Per
+  name: New journal / Same as <existing> / Don't import. Preselected on the
+  same key, name or alias, or a similar spelling (edit distance 1 from 4
+  letters, 2 from 8; "Dr. Erin Habe" ~ "Erin Habe"), marked "(similar
+  spelling)". A merged spelling is kept as an alias (flag `aliases`) and
+  linked in later recaps; the journal keeps its name.
+
+Parser (`data.js`): `parseMarkdown(text, fileName)`; the importer's file
+picker fills the box with each file behind `<!-- file: NAME -->`. Session
+number: the heading's, else the file name's last number, else the next one;
+a heading / file disagreement is shown (Until_We_Are_Free_5.md is session 4).
+People get guessed aliases (without a title, "Title Lastname", a nickname in
+quotes). PCs are not extracted. Checked on the four reports: everything found,
+three of them refused for their [check] notes, Yungdarga (17) offered as
+Yundarge (16), no false "similar" among the ~30 names of the stored Othax
+sessions and the Tusk reports. Test 84.

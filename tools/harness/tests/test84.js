@@ -95,7 +95,7 @@ const assert = require("assert");
 
     // Validation messages come from lang/en.json.
     try { await api.importFromText('[{"session": 0, "entities": [{"name": "A", "type": "dragon"}]}]'); } catch (e) { out.errors = e.message.split("\n"); }
-    try { await api.importFromText("not json"); } catch (e) { out.bad = e.key ?? e.message; }
+    try { await api.importFromText("{not json"); } catch (e) { out.bad = e.key ?? e.message; }
 
     // A player who missed the recap sees it when the feature starts; the GM (showToGM off) doesn't.
     await api.showLatestToAll();
@@ -108,7 +108,84 @@ const assert = require("assert");
     await api.openImporter();
     await settle();
     out.preview = window.__dialogContent.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    out.previewAsh = /<option value="ash" selected>Same as Ash/.test(window.__dialogContent);
     out.s2 = [game.journal.find(j => j.flags[M]?.session === 2)?.name, game.settings.get(M, "sessionChronicle_latest").number];
+
+    // ---- Markdown reports (a made-up one, in the reports' shape) ----
+    const md = [
+      "# Session 3 — Smoke at the Mill",
+      "",
+      "## Recap",
+      "",
+      "Ash and *Mira* followed the smoke to the mill, where Dr. Ana Vel was waiting.",
+      "",
+      "> *Notes: Ash rolled three ones in a row and blamed the dice tray.*",
+      "",
+      "\"Stay back,\" said Dr. Vel. Captain Rook arrived late.",
+      "",
+      "## What we learned",
+      "",
+      "- The mill burned **twice** [check: once or twice?].",
+      "",
+      "## Cliffhangers",
+      "",
+      "- Who lit the fire?",
+      "",
+      "## New NPCs",
+      "",
+      "- **Dr. Ana Vel** — the mill's healer. She knows more than she says.",
+      "- **Pim and Tor** — twin millers (mentioned only).",
+      "",
+      "Returning: **Captain Rooke**, who came too late, and **The Grey Hand**, who watched from the hill.",
+      "",
+      "---",
+      "*[check] notes for the GM:*",
+      "- *Spelling of Rook taken from the audio.*"
+    ].join("\n");
+    const file = `<!-- file: Mill_Campaign_4.md -->\n${md}`;
+    // Rook already has a journal (made before under another spelling).
+    await CONFIG.JournalEntry.documentClass.create({ name: "Captain Rook", folder: null, flags: { [M]: { key: "captain-rook", type: "npc" } } });
+    const dataJs = await import(`/modules/${M}/scripts/features/session-chronicle/data.js`);
+    const parsed = dataJs.parseInput(file)[0];
+    out.md = { session: parsed.session, title: parsed.title, warnings: parsed.warnings.map(w => w.key), table: parsed.tableNotes,
+      learned: parsed.learned, loose: parsed.looseEnds, headings: parsed.headings, checks: parsed.checks,
+      people: parsed.entities.map(e => `${e.name}|${e.note}|${e.aliases.join(",")}`) };
+
+    // With [check] notes left: refused, every note listed, the text kept in the box.
+    const prompts = [];
+    let reply = file;
+    foundry.applications.api.DialogV2.prompt = async opts => { prompts.push(opts.content); const r = reply; reply = null; return r; };
+    await api.openImporter();
+    await settle();
+    const blocked = prompts.at(-1) ?? "";
+    out.blocked = { journals: game.journal.filter(j => j.flags[M]?.session === 3 || j.flags[M]?.session === 4).length,
+      checks: (blocked.match(/<div class="lucd20-chron-errors checks">[\s\S]*?<\/div>/)?.[0] ?? "").replace(/<[^>]+>/g, "|").split("|").map(x => x.trim()).filter(Boolean),
+      kept: blocked.includes("Smoke at the Mill") };
+
+    // Resolved (the [check] lines fixed / deleted): the preview, then the import.
+    const fixed = file.replace(" [check: once or twice?]", "").replace(/\n---\n[\s\S]*$/, "");
+    reply = fixed;
+    await api.openImporter();
+    await settle();
+    const pv = window.__dialogContent;
+    out.mdPreview = {
+      number: pv.match(/name="num-0"[^>]*value="(\d+)"/)?.[1],
+      mismatch: /heading says session 3, the file name \(Mill_Campaign_4.md\) says 4/.test(pv),
+      rook: pv.match(/<select name="ent-0-3" class="([^"]*)">[\s\S]*?<option value="([^"]+)" selected>([^<]*)/)?.slice(1),
+      vel: pv.match(/<select name="ent-0-0"[^>]*>[\s\S]*?<option value="([^"]+)" selected/)?.[1],
+      tableCount: /1 note\(s\) from the table/.test(pv)
+    };
+    const s3 = game.journal.find(j => j.flags[M]?.session === 3);
+    const rook = game.journal.find(j => j.flags[M]?.key === "captain-rook");
+    const vel = game.journal.find(j => j.flags[M]?.key === "dr-ana-vel");
+    out.mdImport = {
+      name: s3?.name,
+      html: s3?.pages[0]?.text.content,
+      rook: [rook?.name, rook?.flags[M].aliases, rook?.pages.map(p => p.text.content)],
+      vel: [vel?.name, vel?.flags[M].aliases],
+      twins: ["pim", "tor"].map(k => !!game.journal.find(j => j.flags[M]?.key === k)),
+      rookeJournal: !!game.journal.find(j => j.flags[M]?.key === "captain-rooke")
+    };
 
     // Journal sidebar button and /chronicle.
     const dir = document.createElement("section");
@@ -164,7 +241,41 @@ const assert = require("assert");
   assert.ok(r.errors.some(e => e.startsWith('Entry 1, entity 1: "type" must be one of')), r.errors.join(" | "));
   assert.strictEqual(r.bad, "BadJson");
   assert.deepStrictEqual(r.sent, ["chronicleShow", true]);
-  assert.ok(r.preview.includes("All players will be able to read") && r.preview.includes("Session 2: The Bridge") && r.preview.includes("Characters, updated"), r.preview);
+  assert.ok(r.preview.includes("All players will be able to read") && r.preview.includes("Ash crossed."), r.preview);
+  assert.ok(r.previewAsh, "Ash preselected as the same journal");
+  // Markdown
+  assert.strictEqual(r.md.session, 3, "the heading's number wins");
+  assert.strictEqual(r.md.title, "Smoke at the Mill");
+  assert.deepStrictEqual(r.md.warnings, ["NumberMismatch"]);
+  assert.deepStrictEqual(r.md.table, ["Ash rolled three ones in a row and blamed the dice tray."]);
+  assert.deepStrictEqual(r.md.loose, ["Who lit the fire?"]);
+  assert.deepStrictEqual(r.md.headings, { learned: "What we learned", looseEnds: "Cliffhangers" });
+  assert.deepStrictEqual(r.md.checks, ["Spelling of Rook taken from the audio."]);
+  assert.deepStrictEqual(r.md.people, [
+    "Dr. Ana Vel|the mill's healer. She knows more than she says.|Ana Vel,Dr. Vel",
+    "Pim|twin millers (mentioned only).|", "Tor|twin millers (mentioned only).|",
+    "Captain Rooke|Captain Rooke, who came too late.|Rooke,Captain Rooke".replace(",Captain Rooke", ""),
+    "The Grey Hand|The Grey Hand, who watched from the hill.|"
+  ]);
+  assert.strictEqual(r.blocked.journals, 0, "nothing imported while [check] notes remain");
+  assert.deepStrictEqual(r.blocked.checks.slice(1), ["Spelling of Rook taken from the audio.", "…The mill burned twice [check: once or twice?]"]);
+  assert.ok(r.blocked.kept, "the text stays in the box to fix");
+  assert.strictEqual(r.mdPreview.number, "3");
+  assert.ok(r.mdPreview.mismatch, "number mismatch shown");
+  assert.deepStrictEqual(r.mdPreview.rook, ["similar", "captain-rook", "Same as Captain Rook (similar spelling)"]);
+  assert.strictEqual(r.mdPreview.vel, "new");
+  assert.ok(r.mdPreview.tableCount);
+  assert.strictEqual(r.mdImport.name, "Session 3: Smoke at the Mill");
+  assert.ok(r.mdImport.html.includes("<h2>At the table</h2>") && r.mdImport.html.includes("blamed the dice tray"), r.mdImport.html);
+  assert.ok(!r.mdImport.html.includes("&gt; ") && !r.mdImport.html.includes("[check"), "no quote marks or check notes");
+  assert.ok(r.mdImport.html.includes("<h2>Cliffhangers</h2>"), "the report's own heading");
+  assert.ok(/@UUID\[JournalEntry\.[^\]]+\]\{Dr\. Ana Vel\}/.test(r.mdImport.html), "Dr. Ana Vel linked in the recap");
+  assert.ok(r.mdImport.html.includes("<em>Mira</em>") && r.mdImport.html.includes("<strong>twice</strong>"), "inline Markdown");
+  assert.deepStrictEqual(r.mdImport.rook.slice(0, 2), ["Captain Rook", ["Captain Rooke", "Rooke"]], "merged: name kept, the other spelling remembered");
+  assert.deepStrictEqual(r.mdImport.rook[2], ["<p>Captain Rooke, who came too late.</p>"]);
+  assert.deepStrictEqual(r.mdImport.vel, ["Dr. Ana Vel", ["Ana Vel", "Dr. Vel"]]);
+  assert.deepStrictEqual(r.mdImport.twins, [true, true], "Pim and Tor: two journals");
+  assert.strictEqual(r.mdImport.rookeJournal, false, "no duplicate journal for the other spelling");
   assert.deepStrictEqual(r.s2, ["Session 2: The Bridge", 2]);
   assert.strictEqual(r.button, 1, "Import session button in the Journal sidebar");
   assert.deepStrictEqual(r.command, [false, 1], "/chronicle opens the importer and posts nothing");

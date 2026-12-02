@@ -260,7 +260,7 @@ const assert = require("assert");
   assert.deepStrictEqual(r.md.headings, { learned: "What we learned", looseEnds: "Cliffhangers" });
   assert.deepStrictEqual(r.md.checks, ["Spelling of Rook taken from the audio."]);
   assert.deepStrictEqual(r.md.people, [
-    "Dr. Ana Vel|the mill's healer. She knows more than she says.|Ana Vel,Dr. Vel",
+    "Dr. Ana Vel|the mill's healer. She knows more than she says.|Ana Vel,Dr. Vel,Doctor Vel,Doctor Ana Vel",
     "Pim|twin millers (mentioned only).|", "Tor|twin millers (mentioned only).|",
     "Captain Rooke|Captain Rooke, who came too late.|Rooke,Captain Rooke".replace(",Captain Rooke", ""),
     "The Grey Hand|The Grey Hand, who watched from the hill.|"
@@ -284,7 +284,7 @@ const assert = require("assert");
   assert.ok(r.mdImport.html.includes("<em>Mira</em>") && r.mdImport.html.includes("<strong>twice</strong>"), "inline Markdown");
   assert.deepStrictEqual(r.mdImport.rook.slice(0, 2), ["Captain Rook", ["Captain Rooke", "Rooke"]], "merged: name kept, the other spelling remembered");
   assert.deepStrictEqual(r.mdImport.rook[2], ["<p>Captain Rooke, who came too late.</p>"]);
-  assert.deepStrictEqual(r.mdImport.vel, ["Dr. Ana Vel", ["Ana Vel", "Dr. Vel"]]);
+  assert.deepStrictEqual(r.mdImport.vel, ["Dr. Ana Vel", ["Ana Vel", "Dr. Vel", "Doctor Vel", "Doctor Ana Vel"]]);
   assert.deepStrictEqual(r.mdImport.twins, [true, true], "Pim and Tor: two journals");
   assert.strictEqual(r.mdImport.rookeJournal, false, "no duplicate journal for the other spelling");
   assert.deepStrictEqual(r.s2, ["Session 2: The Bridge", 2]);

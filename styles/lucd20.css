@@ -3215,6 +3215,8 @@ html.lucd20-chat-trim-active .chat-log > .chat-message { content-visibility: aut
 .lucd20-chron-head input[type=number] { width: 4.5rem; }
 .lucd20-chron-head label.title { flex: 1; min-width: 14rem; }
 .lucd20-chron-head label.title input { flex: 1; }
+.lucd20-chron-panel { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.lucd20-chron-panel .hint { opacity: 0.75; font-size: 0.9em; flex-basis: 100%; }
 .lucd20-chron-brief-edit { display: grid; gap: 0.2rem; margin: 0.35rem 0; font-weight: bold; }
 .lucd20-chron-brief-edit textarea { font-weight: normal; min-height: 3.2rem; resize: vertical; }
 .lucd20-chron-warn { margin: 0.25rem 0; padding-left: 1.25rem; color: #c98a1a; }

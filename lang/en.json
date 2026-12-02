@@ -350,7 +350,7 @@
       },
       "sessionChronicle": {
         "Name": "Session Chronicle",
-        "Hint": "Import player-facing session reports (Markdown files, or the JSON format): a journal per session (recap, what was learned, cliffhangers, an \"At the table\" section for the table talk), and one per NPC with a page per session. The preview lets you fix the session number and title and say which known NPC a name belongs to (another spelling is remembered). Reports with [check] notes are refused until they are resolved. The newest recap opens once for each player when they join. GM: \"Import session\" in the Journal sidebar or the chat's Automations menu, or /chronicle (/chronicle show sends the latest recap again). Everything imported is readable by all players.",
+        "Hint": "Import player-facing session reports (Markdown files, or the JSON format): a journal per session (recap, what was learned, cliffhangers, an \"At the table\" section for the table talk), and one per NPC with a page per session. The preview lets you fix the session number and title and say which known NPC a name belongs to (another spelling is remembered). Reports with [check] notes are refused until they are resolved. When a new session is in, each player gets a \"Previously on…\" card the next time they join; Continue opens the Session Chronicle window (sessions, people, leads, what was learned, search), which anyone can open from the Journal sidebar or the chat's Automations menu. GM: \"Import session\" there too, or /chronicle (/chronicle show plays the latest card for everyone again). Everything imported is readable by all players, and the chronicle is also saved for the public website.",
         "Setting": {
           "rootFolder": {
             "Name": "Journal folder",
@@ -362,7 +362,15 @@
           },
           "showToGM": {
             "Name": "Show recaps to the GM too",
-            "Hint": "Also open the latest recap for GMs when they join. Handy for testing."
+            "Hint": "Also play the latest card for GMs when they join. Handy for testing."
+          },
+          "campaignName": {
+            "Name": "Campaign name",
+            "Hint": "Shown on the card, the window and the website. Empty: the world's title."
+          },
+          "publish": {
+            "Name": "Save for the website",
+            "Hint": "Keep Data/lucd20-chronicle/<world>.json up to date (player-facing content only); the website is built from it."
           }
         }
       },
@@ -3193,6 +3201,69 @@
       "TitleLabel": "Title",
       "AtTheTable": "At the table",
       "BriefLabel": "In brief:",
+      "OpenButton": "Session Chronicle",
+      "PublishButton": "Save for the website",
+      "PanelHint": "The website file is saved after each import, when a lead is resolved and when a portrait is set (option below).",
+      "TurnOnFirst": "Turn Session Chronicle on first.",
+      "Published": "Saved the chronicle for the website: {path}",
+      "PublishFailed": "Could not save the chronicle for the website. See the console (F12).",
+      "Site": {
+        "Index": "Campaigns",
+        "SessionsN": "{n} session(s)",
+        "Latest": "Latest: Session {n} · {title}",
+        "AllCampaigns": "All campaigns",
+        "Empty": "No campaigns yet.",
+        "NoScript": "The chronicle needs JavaScript."
+      },
+      "Viewer": {
+        "Title": "Session Chronicle",
+        "Search": "Search the chronicle…",
+        "Sessions": "Sessions",
+        "People": "People",
+        "Leads": "Leads",
+        "Learned": "Learned",
+        "Timeline": "Timeline",
+        "NewestFirst": "newest first",
+        "New": "new",
+        "SessionN": "Session {n}",
+        "SessionTitle": "Session {n} · {title}",
+        "OfN": "{n} of {m}",
+        "Prev": "Previous session",
+        "Next": "Next session",
+        "ReplayIntro": "Replay intro",
+        "Close": "Close",
+        "PeopleH": "People",
+        "LearnedH": "What we learned",
+        "LeadsH": "Open leads",
+        "TableTalk": "Table talk",
+        "AtTheTable": "At the table ({n})",
+        "PeopleCount": "{n} people · {m} sessions",
+        "All": "All",
+        "SeenRecently": "Seen recently",
+        "SeenIn": "Seen in {n} session(s)",
+        "LastSeen": "last seen",
+        "AlsoKnown": "also: {names}",
+        "SessionBySession": "Session by session",
+        "OpenN": "{n} open · {m} resolved",
+        "Open": "Open",
+        "Resolved": "Resolved",
+        "ResolvedIn": "resolved in Session {n}",
+        "FromSession": "from Session {n}",
+        "ResolvedBox": "Resolved",
+        "GM": "GM",
+        "LearnedCount": "{n} things learned",
+        "Results": "{n} results",
+        "Matches": "{n} matches",
+        "Everything": "Everything",
+        "NoResults": "Nothing found.",
+        "NothingYet": "No sessions yet.",
+        "PreviouslyOn": "Previously on…",
+        "Continue": "Continue",
+        "Skip": "Skip",
+        "KeyContinue": "continue",
+        "KeySkip": "skip",
+        "SetPortrait": "Choose a portrait (players see it too)"
+      },
       "BriefMissing": "No \"In brief\" section in the report: write two or three sentences here for the opening card, or leave it empty.",
       "Notice": {
         "NumberMismatch": "The heading says session {heading}, the file name ({name}) says {file}. Using {heading}: change it here if that is wrong.",

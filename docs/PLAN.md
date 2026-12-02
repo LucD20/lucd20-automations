@@ -4272,3 +4272,39 @@ Plan:
    adds the viewer, and deploys to GitHub Pages (Actions deployment: the
    campaign text is never committed to a repository). One page per campaign
    plus an index listing them.
+
+### 30.5 Built v0.95.0: the card, the window, the website (owner: style A, Cloudflare Pages)
+
+- **Import** stores each session's report as data on its journal (flag
+  `report`: number, title, subtitle, brief, recap, learned, looseEnds,
+  tableNotes, people, notes per person, the spellings used, date). Sessions
+  imported before 0.95.0 have none: re-import them (their journal still opens
+  on first join).
+- **Viewer** (`scripts/features/session-chronicle/viewer.js` +
+  `styles/chronicle.css`, plain DOM, no Foundry calls): the "Previously on…"
+  card (letterbox, In brief line by line, → / Esc) and the chronicle (rail:
+  Sessions / People / Leads / Learned + timeline; session view; people with
+  their session-by-session notes; leads open / resolved; learned by session;
+  search with `/`). Responsive: on a phone the rail is a top menu.
+- **Foundry** (`chronicle-data.js`): the window as an overlay. First join
+  plays the card; Continue opens the window on that session. Opened from the
+  Journal sidebar ("Session Chronicle", everyone; "Import session", GM), the
+  chat's Automations menu, `/chronicle open` (players: `/chronicle`). GM:
+  resolve a lead (world setting `sessionChronicle_leads`: id → the newest
+  session's number), click a person's portrait to set one (journal flag
+  `img`). Portraits: the journal's image, else an actor with the same name
+  that every player may see (default ownership ≥ Limited); never others.
+  Options: campaign name (default: the world's title), save for the website.
+- **Website file**: after an import, a resolved lead or a portrait, the GM's
+  client saves `Data/lucd20-chronicle/<world id>.json` (FilePicker upload);
+  also "Save for the website" on the card and `/chronicle publish`.
+- **Website** (`tools/chronicle-site/build.mjs`, `site.js`, `site.css`): one
+  page per campaign (`<slug>/`, data.json + portraits) and an index; a visitor
+  gets the card once per new session (this browser), the address follows the
+  view (`#view=people&person=…`); `noindex`. Workflow in lucd20-personal:
+  `.github/workflows/chronicle-site.yml` (daily 06:17 UTC and by hand): opens
+  the start-up URL, waits for WebDAV, downloads the JSON files and portraits,
+  builds with the latest lucd20-automations release, deploys to Cloudflare
+  Pages (`lucd20-chronicle.pages.dev`). Secrets it needs: listed in the file.
+- Test 85; checked with the four real reports (not committed) on desktop
+  and phone widths.

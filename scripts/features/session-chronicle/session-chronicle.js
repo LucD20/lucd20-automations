@@ -6,6 +6,8 @@ import { addChatControl } from "../../core/chat-controls.js";
 import {
   ENTITY_TYPES, buildSessionHtml, escapeHtml, linkify, matchExisting, normalizeName, parseInput, stripTags, validateAll
 } from "./data.js";
+import { LEADS, buildChronicle, flagOf, hasSessions, publishChronicle, sessionEntries, viewerLabels } from "./chronicle-data.js";
+import { createChronicleView, createIntroCard } from "./viewer.js";
 
 /**
  * Session Chronicle (unfinished; brought in from the owner's local `session-chronicle` module 1.0.0).
@@ -21,17 +23,17 @@ import {
  *   re-importing replaces instead of duplicating. Journals made by the old local module (flags under
  *   `session-chronicle`) are found too.
  * - Show once: the world setting `sessionChronicle_latest` holds { uuid, number, stamp }; each user
- *   keeps flag `chronicleSeen`. A newer stamp opens the session's journal for that user.
+ *   keeps flag `chronicleSeen`. A newer stamp plays the "Previously on…" card for that user; Continue
+ *   opens the Session Chronicle window (viewer.js, PLAN §30.2–30.3) on that session.
+ * - Each session journal keeps its report as data (flag `report`) for the window and the website;
+ *   the GM's client saves the player-facing chronicle as Data/lucd20-chronicle/<world>.json (§30.4).
  */
 
-const LEGACY = "session-chronicle";
 const LATEST = "sessionChronicle_latest";
 const SEEN = "chronicleSeen";
 const t = (key, data) => localize(`LUCD20.SessionChronicle.${key}`, data);
 const errorText = e => t(`Error.${e.key}`, e.data);
-const state = { feature: null };
-
-const flagOf = (doc, key) => doc?.flags?.[MODULE_ID]?.[key] ?? doc?.flags?.[LEGACY]?.[key];
+const state = { feature: null, view: null, overlay: null, intro: null, refresh: null, publish: null };
 const getLatest = () => game.settings.get(MODULE_ID, LATEST) ?? {};
 
 /* -------------------------------------------- */
@@ -46,8 +48,99 @@ async function showRecap(uuid, stamp, { force = false } = {}) {
   if (!uuid || (!force && !shouldShowToThisUser())) return;
   const entry = await fromUuid(uuid);
   if (!entry?.testUserPermission(game.user, "OBSERVER")) return;
-  entry.sheet.render({ force: true });
   if (stamp) await game.user.setFlag(MODULE_ID, SEEN, stamp);
+  // Imported before 0.95.0 (no report data): the journal, as before.
+  if (!flagOf(entry, "report")) return entry.sheet.render({ force: true });
+  openIntro(flagOf(entry, "session"));
+}
+
+/* -------------------------------------------- */
+/*  The "Previously on…" card and the window    */
+/* -------------------------------------------- */
+
+function openIntro(number) {
+  const data = buildChronicle(state.feature);
+  if (!data.sessions.length) return;
+  state.intro?.close();
+  state.intro = createIntroCard({
+    data,
+    session: number ?? data.sessions.at(-1).number,
+    labels: viewerLabels(),
+    onContinue: n => openChronicle({ view: "session", session: n }),
+    onSkip: () => {}
+  });
+}
+
+function openChronicle(start = {}) {
+  if (!hasSessions()) return ui.notifications.info(t("NothingYet"));
+  if (state.view) {
+    state.view.update(buildChronicle(state.feature));
+    if (start.view) state.view.show(start.view, start.session ?? start.person);
+    return;
+  }
+  const overlay = document.createElement("div");
+  overlay.className = "lcv-overlay";
+  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) closeChronicle(); });
+  document.body.append(overlay);
+  state.overlay = overlay;
+  state.view = createChronicleView({
+    root: overlay,
+    data: buildChronicle(state.feature),
+    labels: viewerLabels(),
+    isGM: game.user.isGM,
+    start,
+    onClose: closeChronicle,
+    onReplay: n => openIntro(n),
+    onResolve: game.user.isGM ? resolveLead : null,
+    onPortrait: game.user.isGM ? pickPortrait : null
+  });
+}
+
+function closeChronicle() {
+  state.view?.destroy();
+  state.overlay?.remove();
+  state.view = null;
+  state.overlay = null;
+}
+
+/** Redraw an open window (journals or resolved leads changed). */
+function refreshChronicle() {
+  if (!state.view) return;
+  clearTimeout(state.refresh);
+  state.refresh = setTimeout(() => state.view?.update(buildChronicle(state.feature)), 120);
+}
+
+/** GM: save the website's file a moment after the last change. */
+function schedulePublish() {
+  if (!game.user.isGM || !state.feature?.get("publish")) return;
+  clearTimeout(state.publish);
+  state.publish = setTimeout(() => publishChronicle(state.feature), 1500);
+}
+
+async function resolveLead(id, done) {
+  if (!game.user.isGM) return;
+  const map = { ...(game.settings.get(MODULE_ID, LEADS) ?? {}) };
+  const newest = sessionEntries().at(-1);
+  if (done) map[id] = newest ? flagOf(newest, "session") : true;
+  else delete map[id];
+  await game.settings.set(MODULE_ID, LEADS, map);
+  refreshChronicle();
+  schedulePublish();
+}
+
+function pickPortrait(key) {
+  const entry = findEntityEntry(key);
+  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+  if (!entry || !FP) return;
+  new FP({
+    type: "image",
+    current: flagOf(entry, "img") ?? "",
+    callback: async path => {
+      await entry.setFlag(MODULE_ID, "img", path);
+      refreshChronicle();
+      schedulePublish();
+    }
+  }).render(true);
 }
 
 /** Opens the latest recap if this user hasn't seen it since it was last sent. */
@@ -298,6 +391,8 @@ async function importSessions(sessions, { show = true, edits = null } = {}) {
     if (shouldShowToThisUser()) showRecap(newest.entry.uuid, stamp);
   }
   ui.notifications.info(t("Imported", { list: sessions.map(s => s.number).join(", ") }));
+  refreshChronicle();
+  if (game.user.isGM && state.feature?.get("publish")) await publishChronicle(state.feature);
   return newest?.entry;
 }
 
@@ -308,6 +403,7 @@ async function importSession(session) {
   const reportsFolder = await getFolder(t("ReportsFolder"), root, "m");
 
   const links = [];
+  const report = { people: [], notes: {}, names: {} };
   for (const entity of session.entities) {
     let entry = findEntityEntry(entity.key);
     if (!entry) {
@@ -344,6 +440,11 @@ async function importSession(session) {
     }
     const aliases = [entity.name, ...(entity.aliases ?? []), ...(flagOf(entry, "aliases") ?? [])].filter(a => a !== entry.name);
     if (!links.some(l => l.uuid === entry.uuid)) links.push({ name: entry.name, aliases: [...new Set(aliases)], uuid: entry.uuid });
+    const key = flagOf(entry, "key");
+    if (!report.people.includes(key)) report.people.push(key);
+    if (entity.note) report.notes[key] = entity.note;
+    const names = [entity.name, ...(entity.aliases ?? [])].filter(n => n !== entry.name);
+    if (names.length) report.names[key] = [...new Set([...(report.names[key] ?? []), ...names])];
   }
 
   const recap = state.feature.get("autoLink") ? linkify(session.recap, links, new DOMParser()) : session.recap;
@@ -353,13 +454,18 @@ async function importSession(session) {
   const name = t("SessionTitle", { number: session.number, title: session.title });
 
   let entry = findSessionEntry(session.number);
+  Object.assign(report, {
+    number: session.number, title: session.title, subtitle: session.subtitle ?? "", brief: session.brief ?? "",
+    recap: session.recap, learned: session.learned, looseEnds: session.looseEnds, tableNotes: session.tableNotes ?? [],
+    date: flagOf(entry, "report")?.date ?? new Date().toISOString()
+  });
   if (!entry) {
     entry = await JournalEntryClass.create({
       name,
       folder: reportsFolder.id,
       sort: session.number * 1000,
       ownership,
-      flags: { [MODULE_ID]: { session: session.number, brief: session.brief } }
+      flags: { [MODULE_ID]: { session: session.number, brief: session.brief, report } }
     });
   } else {
     const update = {};
@@ -367,6 +473,9 @@ async function importSession(session) {
     if (entry.flags?.[MODULE_ID]?.session === undefined) update[`flags.${MODULE_ID}.session`] = session.number;
     if (entry.flags?.[MODULE_ID]?.brief !== session.brief) update[`flags.${MODULE_ID}.brief`] = session.brief;
     if (Object.keys(update).length) await entry.update(update);
+    // Replace the stored report whole (an update would merge old notes into the new one).
+    if (entry.flags?.[MODULE_ID]?.report) await entry.update({ [`flags.${MODULE_ID}.-=report`]: null });
+    await entry.update({ [`flags.${MODULE_ID}.report`]: report });
   }
   await upsertPage(entry, { name: session.title, content, session: session.number, sort: 0 });
   return entry;
@@ -411,9 +520,19 @@ async function upsertPage(entry, { name, content, session, sort }) {
 /* -------------------------------------------- */
 
 function addJournalButton() {
-  if (!game.user.isGM) return;
   const header = document.querySelector("#journal .directory-header .action-buttons, #journal .header-actions");
-  if (!header || header.querySelector(".lucd20-chron-import")) return;
+  if (!header) return;
+  const sessions = hasSessions();
+  const open = header.querySelector(".lucd20-chron-open");
+  if (sessions && !open) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "lucd20-chron-open";
+    button.innerHTML = `<i class="fa-solid fa-book-open"></i> ${t("OpenButton")}`;
+    button.addEventListener("click", () => openChronicle());
+    header.prepend(button);
+  } else if (!sessions && open) open.remove();
+  if (!game.user.isGM || header.querySelector(".lucd20-chron-import")) return;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "lucd20-chron-import";
@@ -422,16 +541,22 @@ function addJournalButton() {
   header.append(button);
 }
 
-/** "/chronicle" opens the importer, "/chronicle show" sends the latest recap again. */
+/**
+ * "/chronicle": the GM's importer (players: the window); "/chronicle open": the window;
+ * "/chronicle show": the latest recap to everyone again (GM); "/chronicle publish": save the website file (GM).
+ */
 function onChatMessage(chatLog, message) {
   // V14's chat input sends HTML (e.g. "<p>/chronicle</p>"), so compare the plain text.
-  const command = stripTags(String(message).replace(/&nbsp;| /g, " ")).toLowerCase();
+  const command = stripTags(String(message).replace(/&nbsp;|\u00a0/g, " ")).toLowerCase();
   if (!/^\/chronicle\b/.test(command)) return true;
-  if (!game.user.isGM) {
-    ui.notifications.warn(t("GMOnly"));
+  const arg = command.replace(/^\/chronicle\s*/, "");
+  if (arg === "open" || !game.user.isGM) {
+    if (arg && arg !== "open") ui.notifications.warn(t("GMOnly"));
+    else openChronicle();
     return false;
   }
-  if (command === "/chronicle show") showLatestToAll();
+  if (arg === "show") showLatestToAll();
+  else if (arg === "publish") publishChronicle(state.feature, { notify: true });
   else openImporter();
   return false;
 }
@@ -444,8 +569,10 @@ defineFeature({
   defaultEnabled: false,
   settings: {
     rootFolder: { kind: "string", default: "Session Chronicle" },
+    campaignName: { kind: "string", default: "" },
     autoLink: { kind: "boolean", default: true },
-    showToGM: { kind: "boolean", default: false }
+    showToGM: { kind: "boolean", default: false },
+    publish: { kind: "boolean", default: true }
   },
 
   init() {
@@ -455,6 +582,7 @@ defineFeature({
       type: Object,
       default: { uuid: null, number: 0, stamp: 0 }
     });
+    game.settings.register(MODULE_ID, LEADS, { scope: "world", config: false, type: Object, default: {} });
     onBroadcast("chronicleShow", ({ uuid, stamp } = {}) => {
       if (state.feature?.active) showRecap(uuid, stamp);
     });
@@ -464,19 +592,35 @@ defineFeature({
     state.feature = feature;
     feature.on("chatMessage", onChatMessage);
     feature.onCleanup(watchDOM("session-chronicle-import", addJournalButton));
-    feature.onCleanup(() => document.querySelectorAll(".lucd20-chron-import").forEach(el => el.remove()));
+    feature.onCleanup(() => document.querySelectorAll(".lucd20-chron-import, .lucd20-chron-open").forEach(el => el.remove()));
     feature.onCleanup(addChatControl({
-      id: "sessionChronicle", icon: "fa-solid fa-scroll", tooltip: t("ImportButton"), order: 60,
+      id: "sessionChronicle", icon: "fa-solid fa-book-open", tooltip: t("OpenButton"), order: 59,
+      visible: () => hasSessions(),
+      onClick: () => openChronicle()
+    }));
+    feature.onCleanup(addChatControl({
+      id: "sessionChronicleImport", icon: "fa-solid fa-scroll", tooltip: t("ImportButton"), order: 60,
       visible: () => game.user.isGM,
       onClick: () => openImporter()
     }));
+    for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "updateJournalEntryPage"]) feature.on(hook, refreshChronicle);
+    feature.on("updateSetting", setting => { if (setting?.key === `${MODULE_ID}.${LEADS}`) refreshChronicle(); });
+    feature.onCleanup(() => {
+      closeChronicle();
+      state.intro?.close();
+      clearTimeout(state.publish);
+    });
     const module = game.modules.get(MODULE_ID);
     if (module?.api) {
       module.api.sessionChronicle = {
         openImporter,
         importFromText,
         showLatestToAll,
-        showLatest: () => showLatestIfUnseen({ force: true })
+        showLatest: () => showLatestIfUnseen({ force: true }),
+        open: start => openChronicle(start),
+        playIntro: number => openIntro(number),
+        publish: () => publishChronicle(state.feature, { notify: true }),
+        data: () => buildChronicle(state.feature)
       };
       feature.onCleanup(() => { delete module.api.sessionChronicle; });
     }
@@ -485,7 +629,23 @@ defineFeature({
 
   disable() {
     state.feature = null;
+  },
+
+  renderPanel() {
+    const b = (action, icon, label) => `<button type="button" data-action="featureAction" data-feature="sessionChronicle" data-feature-action="${action}">
+      <i class="${icon}"></i> ${t(label)}</button>`;
+    return `<div class="lucd20-chron-panel">${b("open", "fa-solid fa-book-open", "OpenButton")}${b("import", "fa-solid fa-scroll", "ImportButton")}
+      ${b("publish", "fa-solid fa-cloud-arrow-up", "PublishButton")}<span class="hint">${t("PanelHint")}</span></div>`;
+  },
+
+  hubActions: {
+    open: feature => { if (feature.active) openChronicle(); else ui.notifications.info(t("TurnOnFirst")); },
+    import: feature => { if (feature.active) openImporter(); else ui.notifications.info(t("TurnOnFirst")); },
+    publish: feature => { if (feature.active) publishChronicle(feature, { notify: true }); else ui.notifications.info(t("TurnOnFirst")); }
   }
 });
 
-export const _test = { ENTITY_TYPES, findEntityEntry, findSessionEntry, importFromText, showLatestToAll, showLatestIfUnseen, openImporter, prepare };
+export const _test = {
+  ENTITY_TYPES, findEntityEntry, findSessionEntry, importFromText, showLatestToAll, showLatestIfUnseen, openImporter, prepare,
+  openChronicle, closeChronicle, openIntro, resolveLead, state
+};

@@ -278,7 +278,12 @@ export function guessAliases(name) {
     const rest = name.slice(title.length).trim();
     aliases.add(rest);
     const parts = rest.split(/\s+/);
-    if (parts.length > 1) aliases.add(`${title.trim()} ${parts.at(-1)}`);
+    const t = title.trim();
+    const titles = /^(dr\.?|doctor)$/i.test(t) ? ["Dr.", "Doctor"] : [t];
+    for (const x of titles) {
+      if (parts.length > 1) aliases.add(`${x} ${parts.at(-1)}`);
+      if (x !== t) aliases.add(`${x} ${rest}`);
+    }
   }
   // Boban “Bob” Popovic → Bob, Boban Popovic
   const nick = name.match(/["“”']([^"“”']+)["“”']/);
@@ -506,10 +511,11 @@ export function validateAll(rawList) {
  * Links the first mention of each entity (or an alias) in an HTML string. Text already inside a
  * link is skipped; longer names match first ("Boban Popovic" before "Bob").
  * @param {string} html
- * @param {{name: string, aliases?: string[], uuid: string}[]} links
+ * @param {{name: string, aliases?: string[], uuid?: string, key?: string}[]} links
  * @param {DOMParser} parser
+ * @param {(link: object, text: string) => string} [format] the link's markup (default: a Foundry @UUID link)
  */
-export function linkify(html, links, parser) {
+export function linkify(html, links, parser, format = (link, text) => `@UUID[${link.uuid}]{${text}}`) {
   if (!links.length) return html;
   const doc = parser.parseFromString(`<div>${html}</div>`, "text/html");
   const root = doc.body.firstElementChild;
@@ -532,7 +538,7 @@ export function linkify(html, links, parser) {
       if (!match) continue;
       // A private-use placeholder keeps later, shorter names from matching inside this link.
       const token = `${tokens.length}`;
-      tokens.push(`@UUID[${links[index].uuid}]{${match[0]}}`);
+      tokens.push(format(links[index], match[0]));
       node.nodeValue = node.nodeValue.slice(0, match.index) + token + node.nodeValue.slice(match.index + match[0].length);
       linked.add(index);
       break;

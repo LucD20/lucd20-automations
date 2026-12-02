@@ -111,6 +111,7 @@ sets `game.system.id`.
 | `test72.js` | Encounter Report: the report from data (own damage, companions, % of enemy HP, on turn, friendly fire, taken, healed, missed), recording with hints before / after the HP change, the card at the end (v0.84.0) |
 | `test79.js` | Signature Spells: Such a Disgrace! (the feat's card, the ally from the failed Will save, the pick with several, the target with none, what the other clients are told, the spotlight, Less motion, `useSignature`) (v0.90.0) |
 | `test84.js` | Session Chronicle (JSON import, legacy flags, re-import replaces, validation text, preview, Journal button, `/chronicle`, off; v0.94.0: a made-up Markdown report: sections, table talk, refused while `[check]` notes remain, number from heading vs file name, merge with a similar spelling, aliases) and the Adventure Conversion DC converter; both Unfinished and off by default (v0.93.0) |
+| `test85.js` | Session Chronicle card and window (v0.95.0): the stored report, the website file (no hidden portraits), the card on first join, Continue → the window, people / search / learned / leads views, GM resolves a lead, Journal sidebar buttons, `/chronicle open`, Esc, off; screenshots `test85-*.png` |
 
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.

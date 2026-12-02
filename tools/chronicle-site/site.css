@@ -1,0 +1,26 @@
+/* The website around the chronicle viewer (chronicle.css holds the viewer itself). */
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #0d0e13; }
+body.lcv-site { background: radial-gradient(ellipse at 50% 0%, #1b1d26 0, #0d0e13 70%); color: #ece7dd; font-family: "Signika", "Segoe UI", sans-serif; }
+body.lcv-site #chronicle { height: 100vh; height: 100dvh; padding: 16px; box-sizing: border-box; display: flex; }
+body.lcv-site #chronicle > .lcv { max-width: 1480px; margin: 0 auto; }
+.site-back { display: block; font: 500 12px "Signika", sans-serif; color: #a39d92; text-decoration: none; margin-bottom: 2px; }
+.site-back:hover { color: #e2b266; }
+
+.site-index { max-width: 980px; margin: 0 auto; padding: 56px 20px; }
+.site-index h1 { margin: 6px 0 28px; font: 600 48px/1.05 "Cormorant Garamond", Georgia, serif; }
+.site-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.site-card { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border-radius: 12px; text-decoration: none; color: inherit; background: linear-gradient(180deg, rgba(26, 28, 36, .97), rgba(13, 14, 19, .98)); border: 1px solid rgba(255, 255, 255, .13); }
+.site-card:hover { border-color: rgba(226, 178, 102, .6); box-shadow: 0 0 24px rgba(226, 178, 102, .12); }
+.site-card .lcv-eyebrow { font-size: 11px; }
+.site-name { font: 600 30px/1.1 "Cormorant Garamond", Georgia, serif; color: #f3ede2; }
+.site-last { font: italic 15px "Spectral", serif; color: #d6cfc2; }
+.site-brief { font: 14px/1.45 "Spectral", serif; color: #a39d92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.site-empty { color: #a39d92; }
+.lcv-site .lcv-eyebrow { font: 600 12px "Signika", sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #e2b266; }
+
+@media (max-width: 760px) {
+  body.lcv-site #chronicle { padding: 0; }
+  .site-index { padding: 32px 16px; }
+  .site-index h1 { font-size: 38px; }
+}

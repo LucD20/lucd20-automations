@@ -4247,3 +4247,28 @@ in order, other spellings), Leads (open across sessions; the GM may mark one
 resolved), Learned (grouped by session), and Search over all of it. Opened
 from the chat's Automations menu, a Journal sidebar button (players too) and
 the pop-up's Continue. Mockup: `docs/mockups/session-chronicle.*`.
+
+### 30.4 The chronicle as a website (owner, 2026-12-02; planned)
+
+Owner: public, no login; one site per campaign (or one page to pick from);
+read-only; phones matter. The Molten server is not always up, and its
+WebDAV answers HTTP 500 while it is down; the start-up URL (owner's, kept
+out of this public repository) starts it. Tested 2026-12-02 from GitHub
+Actions: start URL → WebDAV answers 207 after ~80 s and lists Data/. (The
+lucd20-personal "Deploy to Molten" runs since 2026-11-27 failed for this
+reason: the server was down.)
+
+Plan:
+1. **One shared chronicle view** (plain HTML/JS/CSS, style A): the Foundry
+   window and the website use the same code; on a phone the rail becomes a
+   top menu.
+2. **Foundry writes the data:** after an import (and when the GM resolves a
+   lead) the module saves `lucd20-chronicle/<world-id>.json` in the Data
+   folder: the player-facing chronicle only (sessions, In brief, recap,
+   people with notes and portraits, learned, leads, table talk), with the
+   GM's merges and edits applied. Portraits are copied next to it.
+3. **A GitHub Action builds the site:** daily and by hand; it opens the
+   start-up URL, waits for WebDAV, downloads the JSON files and portraits,
+   adds the viewer, and deploys to GitHub Pages (Actions deployment: the
+   campaign text is never committed to a repository). One page per campaign
+   plus an index listing them.

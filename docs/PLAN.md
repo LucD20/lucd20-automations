@@ -3395,7 +3395,11 @@ Book text, dumps, `rolls.json`, `conv.py` and review pages **never go into
 the repository** (public). The working set of 2026-11-19 was given to the
 owner as `conversion-work-2026-11-19.zip` (book6 / book5 / rotr: rolls.json,
 conv.py, review.html, a README with the levels and compare folders); to
-continue, the owner uploads it with the PDFs and world zips. `conv.py` is
+continue, the owner uploads it with the PDFs and world zips. **Since
+2026-12-02 all of it (PDFs, world zips, DC sheets, each book's Markdown,
+rolls.json, conv.py, review pages) is in the private `LucD20/lucd20-personal`
+repository, folder `conversion/` (its README lists the files); attach that
+repository instead of uploading, and write new work back there.** `conv.py` is
 keyed by `rolls.json` indexes: keep that exact file (re-running
 `find_rolls.py` after a pattern change renumbers).
 

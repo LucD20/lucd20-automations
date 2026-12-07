@@ -141,6 +141,74 @@ const assert = require("assert");
     hero.effects = [{ statuses: new Set(["grabbed"]), origin: stirge.uuid, flags: {} }];
     o.grabbing = T.attackModifiers(melee, th, tst).map(m => m.value);
     o.grabbingWill = T.attackModifiers({ system: { attack: { def: "wil" } } }, th, tst).length;
+    // E11-13: made-up wording in the same shape.
+    const sp = (effect) => ({ type: "power", system: { effect: { detail: effect } } });
+    o.e11sp = [sp("The ogre makes a melee basic attack, shifts half its speed, and makes another melee basic attack."),
+      sp("The gnoll makes a melee basic attack against two different creatures, with a –1 penalty to the attack rolls. It can shift half its speed between the attacks."),
+      sp("Vesk uses vesk's dagger and targets his choice of Will or Reflex instead of AC."),
+      sp("Close burst 2 (enemies in burst). Each target is marked until the end of the captain's next turn."),
+      sp("Melee 1. The ogre pushes the target 2 squares, then shifts 2 squares into the space that the target left."),
+      sp("The sergeant makes a melee basic attack against one creature she hit with this power."),
+      sp("One ally in the sergeant's line of sight gains a +1 bonus to attack rolls and saving throws until the sergeant uses this power again or until she drops to 0 hit points.")].map(P.specialOf);
+    o.e11tr = [trait("The troll regains 5 hit points whenever it starts its turn and has at least 1 hit point."),
+      trait("If, on its turn, the kobold ends its move at least 3 squares away from its starting point, it deals 1d4 extra damage on its ranged attacks until the start of its next turn."),
+      trait("The captain gains a +2 bonus to AC while at least one orc or ogre ally is adjacent to her, and each orc ally adjacent to her gains a +1 bonus to AC."),
+      trait("While the lizard is bloodied, its rider gains a +1 bonus to attack rolls and damage rolls with melee attacks."),
+      trait("While bloodied, the gnoll takes a –3 penalty to AC."),
+      trait("When any enemy within the aura who is flanked by the captain's allies moves willingly, one of the flanking allies can make a melee basic attack against that enemy as an opportunity action.")].map(P.traitOf);
+    o.e11trig = ["The knight is hit by an attack while mounted.", "The gnoll is first bloodied.", "The ogre drops to 0 hit points."]
+      .map(t => P.monsterTriggersOf(trig(t, "free")).map(x => x.kind));
+    // Regeneration at the turn's start
+    foundry.utils.escapeHTML ??= (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    canvas.ready = true; canvas.tokens.controlled ??= [];
+    const users = [{ isGM: true, id: "gm" }]; users.activeGM = { isSelf: true }; game.users = users;
+    const troll = mkActor("troll");
+    troll.items = [trait("The troll regains 5 hit points whenever it starts its turn and has at least 1 hit point. If it takes fire damage, it doesn't regenerate on its next turn.")];
+    troll.update = async (d) => { o.regen = d["system.attributes.hp.value"]; };
+    const ttroll = tok(troll, "Troll", 9, 9, -1);
+    canvas.tokens.placeables = [ttroll];
+    chats.length = 0;
+    await T.onTurnStart({ started: true, combatant: { token: { object: ttroll } } });
+    o.regenNote = chats.length && /fire damage/.test(chats[0].content);
+    // Phalanx (AC), heedless (bloodied), raging mount (on the drake's token, drake bloodied)
+    const capt = mkActor("capt"), orc = mkActor("orc"), lizard = mkActor("lizard"), gnoll = mkActor("gnoll");
+    capt.name = "Ogre Captain"; orc.name = "Orc Grunt";
+    capt.items = [trait("The captain gains a +2 bonus to AC while at least one orc or ogre ally is adjacent to her, and each orc ally adjacent to her gains a +1 bonus to AC.")];
+    lizard.items = [trait("While the lizard is bloodied, its rider gains a +1 bonus to attack rolls and damage rolls with melee attacks.")];
+    gnoll.items = [trait("While bloodied, the gnoll takes a –3 penalty to AC.")];
+    const tc = tok(capt, "Captain", 3, 3, -1), to = tok(orc, "Orc", 4, 3, -1), tl = tok(lizard, "Lizard", 3, 3, -1), tg = tok(gnoll, "Gnoll", 8, 8, -1), th2 = tok(hero, "Hero", 3, 4, 1);
+    capt.getActiveTokens = () => [tc];
+    canvas.tokens.placeables = [tc, to, th2, tg];
+    const vsAc = { system: { rangeType: "melee", attack: { def: "ac" } } };
+    o.phalanx = [T.attackModifiers(vsAc, th2, tc).map(m => m.value), T.attackModifiers(vsAc, th2, to).map(m => m.value), T.attackModifiers({ system: { attack: { def: "wil" } } }, th2, tc).length];
+    o.heedless = [T.attackModifiers(vsAc, th2, tg).length];
+    gnoll.system.attributes.hp.value = 10;
+    o.heedless.push(T.attackModifiers(vsAc, th2, tg).map(m => m.value));
+    canvas.tokens.placeables = [tc, tl, th2];
+    o.mount = [T.attackModifiers(vsAc, tc, th2).length];
+    lizard.system.attributes.hp.value = 10;
+    o.mount.push(T.attackModifiers(vsAc, tc, th2).map(m => m.value), T.damageExtras({ actor: capt, item: vsAc, targets: [th2] }).map(e => e.formula));
+    // Skirmish: a box, not ticked when it hasn't moved; only on its kind of attack
+    const kob = mkActor("kob");
+    kob.items = [trait("If, on its turn, the kobold ends its move at least 3 squares away from its starting point, it deals 1d4 extra damage on its ranged attacks until the start of its next turn.")];
+    const tkob = tok(kob, "Kobold", 1, 9, -1);
+    kob.getActiveTokens = () => [tkob];
+    canvas.tokens.placeables = [tkob, th2];
+    o.skirmish = [T.damageExtras({ actor: kob, item: { system: { rangeType: "range" } }, targets: [th2] }).map(e => [e.formula, e.checked]),
+      T.damageExtras({ actor: kob, item: vsAc, targets: [th2] }).length];
+    // 0 hit points: a basic attack card
+    const ogre = mkActor("ogre");
+    ogre.items = [{ type: "power", name: "Club", system: { rangeType: "melee", attack: { isBasic: true, def: "ac" } } },
+      { type: "power", name: "Last Swing", system: { actionType: "none", trigger: "The ogre drops to 0 hit points.", effect: { detail: "The ogre makes a melee basic attack." } } }];
+    const togre = tok(ogre, "Ogre", 6, 6, -1);
+    ogre.getActiveTokens = () => [togre];
+    canvas.tokens.placeables = [togre, th2];
+    game.combat = { started: true, getFlag: () => null, setFlag: async () => {} };
+    chats.length = 0;
+    ogre.system.attributes.hp.value = 0;
+    await T.onUpdateActor(ogre, { system: { attributes: { hp: { value: 0 } } } });
+    await T.onUpdateActor(ogre, { system: { attributes: { hp: { value: -2 } } } });
+    o.down = chats.filter(c => c.flags?.["lucd20-automations"]?.monsterBasic).length;
     return o;
   });
   console.log(JSON.stringify(out));
@@ -178,6 +246,15 @@ const assert = require("assert");
   assert.deepStrictEqual(out.aura, ["3"], "an enemy starting its turn in the swarm's aura takes its damage");
   assert.deepStrictEqual(out.immune, [true, false, false], "a swarm: melee and ranged don't move it; close and area do");
   assert.deepStrictEqual([out.notGrabbing, out.grabbing, out.grabbingWill], [0, [-4], 0], "+4 AC while it grabs, not Will");
+  assert.deepStrictEqual(out.e11sp, ["basicShiftBasic", "basicShiftBasic", "altDefence", "markBurst", "shieldPush", "basicAfterHit", "allyBoost"]);
+  assert.deepStrictEqual(out.e11tr, ["regeneration", "skirmish", "phalanx", "ragingMount", "heedless", "mercenaryTrap"]);
+  assert.deepStrictEqual(out.e11trig, [["hitWhileMounted"], ["bloodied"], ["dropsToZero"]]);
+  assert.deepStrictEqual([out.regen, out.regenNote], [25, true], "regeneration at the turn's start, with its exception noted");
+  assert.deepStrictEqual(out.phalanx, [[-2], [-1], 0], "phalanx leader +2 AC, adjacent orc +1, not Will");
+  assert.deepStrictEqual(out.heedless, [0, [3]], "+3 to hit only while bloodied");
+  assert.deepStrictEqual(out.mount, [0, [1], ["1"]], "rider +1 attack and damage while the mount is bloodied");
+  assert.deepStrictEqual(out.skirmish, [[["1d4", false]], 0], "a box on ranged attacks, unticked when it hasn't moved");
+  assert.strictEqual(out.down, 1, "one basic attack card when it drops to 0");
   assert.deepStrictEqual(errors, []);
   console.log("PHASE 86 CHECKS PASSED");
   await browser.close();

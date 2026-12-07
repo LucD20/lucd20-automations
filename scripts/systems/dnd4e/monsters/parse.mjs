@@ -168,6 +168,18 @@ export const SPECIAL_PATTERNS = {
 	blockEscape: /the [\w\s]+? and one allied beast within (\d+) squares of the triggering enemy can each shift half (?:its|their) speed/i,
 	// E8 Wolf Packmate, Predator's Strafe; E12 Goblin Warrior, Mobile Ranged Attack
 	moveAndAttack: /(shifts|moves) (?:up to )?half its speed(?: and makes a melee basic attack at any point during that move|\. at any point during that movement, it makes one ranged attack)/i,
+	// E11 Kiris Hoyt, Wererat Waltz; E13 Orc Slasher, Two-Scar Step
+	basicShiftBasic: /makes a melee basic attack(?: against two different creatures, with a -(\d+) penalty to the attack rolls\. (?:it|he|she) can shift half (?:its|his|her) speed between the attacks|, shifts half (?:its|his|her) speed, and makes another melee basic attack)/i,
+	// E11 Triflik, Power of the Blade
+	altDefence: /uses ([^.]+?) and targets (?:his|her|its) choice of (Fortitude|Reflex|Will|AC) or (Fortitude|Reflex|Will|AC) instead of (?:AC|Fortitude|Reflex|Will)/i,
+	// E12 Hu-Jat, Commander's Call (no attack roll)
+	markBurst: /close burst (\d+) \((?:each )?enem(?:y|ies) in (?:the )?burst\)\.? each target is marked until the end of [^.]*? next turn/i,
+	// E13 Orc Bludgeoner, Shield Push
+	shieldPush: /pushes the target (\d+) squares?, then shifts (\d+) squares? into the space that the target left/i,
+	// E13 Vohx, Strike Fear (after the attack)
+	basicAfterHit: /makes a melee basic attack against one creature (?:he|she|it) hit with this power/i,
+	// E13 Vohx, Eye of Leadership
+	allyBoost: /one ally in [^.]*?line of sight gains a \+(\d+) bonus to attack rolls and saving throws until [^.]*? uses this power again or until (?:he|she|it) drops to 0 hit points/i,
 };
 
 const FACES = { "⚀": 1, "⚁": 2, "⚂": 3, "⚃": 4, "⚄": 5, "⚅": 6 };
@@ -217,6 +229,9 @@ export function monsterTriggersOf(item) {
 	if (/\ban? adjacent enemy attacks a creature guarded by\b/i.test(t)) out.push({ kind: "guardAttacked" });
 	if (/\bis missed by an attack\b/i.test(t)) out.push({ kind: "missed" });
 	if (/\ban? enemy hits [^.]*? with an opportunity attack\b/i.test(t)) out.push({ kind: "hitByOpportunity" });
+	if (/\bis hit by an attack while mounted\b/i.test(t)) out.push({ kind: "hitWhileMounted" });
+	if (/\bis (?:first )?bloodied\b/i.test(t)) out.push({ kind: "bloodied" });
+	if (/\bdrops to 0 hit points\b/i.test(t)) out.push({ kind: "dropsToZero" });
 	if (/\ban? adjacent enemy that is marked by [^.]*? makes an attack that does not include\b/i.test(t)) out.push({ kind: "markedAttacksOther" });
 	return out;
 }
@@ -240,6 +255,18 @@ export const TRAIT_PATTERNS = {
 	spikes: /whenever an enemy adjacent to (?:the [\w\s]+?|it) attacks it, that enemy takes (\d+)(?: (acid|cold|fire|force|lightning|necrotic|poison|psychic|radiant|thunder))? damage/i,
 	// E8 Goblin Beast Marshal, Last Instinct (an aura)
 	lastInstinct: /when any allied beast within the aura drops to 0 hit points, the beast can make a (?:melee )?basic attack/i,
+	// E11 Kiris Hoyt, Regeneration
+	regeneration: /\bregains (\d+) hit points whenever [^.]*? starts (?:its|his|her) turn and has at least 1 hit point/i,
+	// E11 Kiris Hoyt, Skirmish; E12 Goblin Warrior, Great Position
+	skirmish: /if, on (?:its|his|her) turn, [^.]*? ends (?:its|his|her) move at least (\d+) squares away from (?:its|his|her) starting point, (?:it|he|she) deals (\d+d\d+) extra damage on (?:its|his|her) (melee|ranged) attacks/i,
+	// E12 Hu-Jat, Goblin Phalanx Leader
+	phalanx: /gains a \+(\d+) bonus to AC while at least one ([\w\s]+?) ally is adjacent to (?:him|her|it)(?:, and each ([\w-]+) ally adjacent to (?:him|her|it) gains a \+(\d+) bonus to AC)?/i,
+	// E12 Rage Drake, Raging Mount
+	ragingMount: /while the [\w\s]+? is bloodied, its rider gains a \+(\d+) bonus to attack rolls and damage rolls with melee attacks/i,
+	// E13 Orc Bludgeoner, Heedless Blood
+	heedless: /while bloodied, (?:the [\w\s]+?|it|he|she) takes a -(\d+) penalty to (AC|all defen[cs]es|Fortitude|Reflex|Will)/i,
+	// E13 Vohx, Mercenary's Trap (an aura)
+	mercenaryTrap: /when any enemy within the aura who is flanked by [^.]*? allies moves willingly, one of the flanking allies can make a melee basic attack against that enemy/i,
 };
 
 /** The key of the trait a power is, or null. */

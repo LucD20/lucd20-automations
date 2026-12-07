@@ -307,7 +307,20 @@
       "MoveAndAttack": "{name} se move metade do seu deslocamento (escolhido no mapa) e ataca em qualquer ponto desse movimento.",
       "SpikesFlavor": "{power}: {target} atacou do lado dele",
       "LastInstinct": "{name} cai: pode fazer um ataque básico.",
-      "ReasonHitByOpportunity": "<strong>{enemy}</strong> acerta <strong>{actor}</strong> com um ataque de oportunidade."
+      "ReasonHitByOpportunity": "<strong>{enemy}</strong> acerta <strong>{actor}</strong> com um ataque de oportunidade.",
+      "PenaltyWhile": "{power}: −{value} na defesa (+{value} para acertar)",
+      "MountBonus": "{power}: +{value} (montaria sangrando)",
+      "Skirmish": "{power}: +{extra}",
+      "SkirmishHint": "Marcado quando terminou o movimento longe o bastante de onde começou neste turno.",
+      "Regenerates": "{name} recupera {n} pontos de vida ({power}).",
+      "BloodiedReason": "<strong>{name}</strong> está sangrando.",
+      "DownReason": "<strong>{name}</strong> cai a 0 pontos de vida.",
+      "TwoBasics": "<strong>{name}</strong> faz dois ataques básicos corpo a corpo; o ajuste (metade do deslocamento) é escolhido agora e pode ser pulado.",
+      "TwoBasicsPenalty": "<strong>{name}</strong> faz dois ataques básicos corpo a corpo contra duas criaturas diferentes (−{penalty} em cada ataque; informe na janela de ataque); o ajuste (metade do deslocamento) é escolhido agora e pode ser pulado.",
+      "ChooseDefence": "{power} contra qual defesa?",
+      "BasicAfterHit": "um ataque básico corpo a corpo contra uma criatura atingida ({targets}).",
+      "ReasonFlankedMoves": "<strong>{enemy}</strong> se moveu flanqueado: um aliado que flanqueia pode fazer um ataque básico corpo a corpo (ação de oportunidade).",
+      "ReasonHitMounted": "<strong>{actor}</strong> é atingido montado em <strong>{mount}</strong>."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",

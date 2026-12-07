@@ -1,7 +1,8 @@
 import { MODULE_ID } from "../constants.mjs";
-import { setting, log, footprint, areEnemies, isDefeated } from "../utils.mjs";
+import { F, setting, log, footprint, areEnemies, areAllies, isDefeated } from "../utils.mjs";
 import { postCard, canReact } from "../reactions/triggers.mjs";
-import { monsterTriggersOf } from "./parse.mjs";
+import { monsterTriggersOf, TRAIT_PATTERNS } from "./parse.mjs";
+import { trait, auraSize, mountOf } from "./traits.mjs";
 import { wasOpportunity } from "./powers.mjs";
 
 /*
@@ -13,6 +14,10 @@ import { wasOpportunity } from "./powers.mjs";
  *   enemyNearMoves     "an enemy within 5 squares of the goblin moves"
  *   missed             "the goblin is missed by an attack" (Goblin Tactics)
  *   hitByOpportunity   "an enemy hits Krayd with an opportunity attack" (Path of Blood)
+ *   hitWhileMounted    "Hu-Jat is hit by an attack while mounted": when its token sits on an ally's (mountOf)
+ *   Mercenary's Trap   (an aura trait) "any enemy within the aura who is flanked by Vohx's allies moves willingly":
+ *                      flanked where it started (allies adjacent on opposite sides); a card with the flankers'
+ *                      melee basic attacks (an opportunity action)
  *   markedAttacksOther "an adjacent enemy that is marked by the wolf makes an attack that does not include the wolf"
  *   guardAttacked      "an adjacent enemy attacks a creature guarded by the iron defender": any ally of the
  *                      defender counts as guarded (the GM decides on the card)
@@ -33,11 +38,12 @@ const isShift = (movement) => {
 };
 
 /** moveToken (active GM): enemies moving near monsters with movement triggers. */
-export async function onMoveToken(tokenDoc, movement) {
+export async function onMoveToken(tokenDoc, movement, operation) {
 	if (!setting("monsterTriggers") || !game.users.activeGM?.isSelf || !game.combat?.started) return;
 	const mover = tokenDoc.object;
 	const origin = movement?.origin, dest = movement?.destination ?? tokenDoc;
 	if (!mover || !origin) return;
+	if (!operation?.[MODULE_ID]?.forced) await mercenaryTrap(tokenDoc, mover, origin);
 	for (const t of canvas.tokens.placeables) {
 		const actor = t.actor;
 		if (!actor || actor.type !== "NPC" || t === mover || isDefeated(t) || !areEnemies(t, mover)) continue;
@@ -64,6 +70,35 @@ export async function onMoveToken(tokenDoc, movement) {
 	}
 }
 
+/** The tokens flanking a footprint placed at (x, y): pairs of `side` tokens adjacent to it on opposite sides. */
+function flankersAt(x, y, w, h, side) {
+	const s = canvas.grid.size;
+	const a = { x0: Math.round(x / s), y0: Math.round(y / s) };
+	a.x1 = a.x0 + Math.max(1, Math.round(w)) - 1; a.y1 = a.y0 + Math.max(1, Math.round(h)) - 1;
+	const dir = (t) => { const b = footprint(t); return [b.x1 < a.x0 ? -1 : b.x0 > a.x1 ? 1 : 0, b.y1 < a.y0 ? -1 : b.y0 > a.y1 ? 1 : 0]; };
+	const near = side.filter((t) => distanceAt(x, y, w, h, t) <= 1).map((t) => ({ t, d: dir(t) }));
+	const out = new Set();
+	for (const p of near) for (const q of near) {
+		if (p !== q && (p.d[0] || p.d[1]) && p.d[0] === -q.d[0] && p.d[1] === -q.d[1]) { out.add(p.t); out.add(q.t); }
+	}
+	return [...out];
+}
+
+/** Mercenary's Trap: an enemy in the aura, flanked by the leader's allies where it started, moves willingly. */
+async function mercenaryTrap(tokenDoc, mover, origin) {
+	for (const t of canvas.tokens.placeables) {
+		if (!t.actor || t === mover || isDefeated(t) || !areEnemies(t, mover)) continue;
+		const mt = trait(t.actor, TRAIT_PATTERNS.mercenaryTrap);
+		if (!mt || distanceAt(origin.x, origin.y, tokenDoc.width, tokenDoc.height, t) > auraSize(mt.item)) continue;
+		const allies = canvas.tokens.placeables.filter((o) => o !== t && o !== mover && o.actor && !isDefeated(o) && areAllies(o, t));
+		const flankers = flankersAt(origin.x, origin.y, tokenDoc.width, tokenDoc.height, allies);
+		if (!flankers.length) continue;
+		const { basicAttackCard } = await import("./specials.mjs");
+		await basicAttackCard({ actor: t.actor, power: mt.item.name, tokens: flankers, reason: F("Monster.ReasonFlankedMoves", { enemy: tokenDoc.name }) });
+		log("mercenary's trap", t.name, tokenDoc.name);
+	}
+}
+
 /** dnd4e.rollAttack (attacker's client): attacks that trigger monster powers. */
 export async function onAttackRolled(itemData, targetData, attackerActor) {
 	if (!setting("monsterTriggers") || !game.combat?.started || !attackerActor) return;
@@ -83,6 +118,12 @@ export async function onAttackRolled(itemData, targetData, attackerActor) {
 			const powers = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) => x.kind === "hitByOpportunity"));
 			if (powers.length) await postCard({ actor, token: t, powers, reasonKey: "Monster.ReasonHitByOpportunity", reasonData: { enemy: attacker.name, actor: t.name }, targetToken: attacker });
 		}
+	}
+	for (const t of targetData?.targetHit ?? []) {
+		const actor = t.actor;
+		if (!actor || actor.type !== "NPC" || t === attacker || isDefeated(t) || !mountOf(t)) continue;
+		const powers = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) => x.kind === "hitWhileMounted"));
+		if (powers.length) await postCard({ actor, token: t, powers, reasonKey: "Monster.ReasonHitMounted", reasonData: { actor: t.name, mount: mountOf(t).name }, targetToken: attacker });
 	}
 	for (const t of canvas.tokens.placeables) {
 		const actor = t.actor;

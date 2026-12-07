@@ -3663,7 +3663,20 @@
       "MoveAndAttack": "{name} moves half its speed (picked on the map) and attacks at any point of that move.",
       "SpikesFlavor": "{power}: {target} attacked from next to it",
       "LastInstinct": "{name} drops: it can make a basic attack.",
-      "ReasonHitByOpportunity": "<strong>{enemy}</strong> hits <strong>{actor}</strong> with an opportunity attack."
+      "ReasonHitByOpportunity": "<strong>{enemy}</strong> hits <strong>{actor}</strong> with an opportunity attack.",
+      "PenaltyWhile": "{power}: −{value} to its defence (+{value} to hit)",
+      "MountBonus": "{power}: +{value} (mount bloodied)",
+      "Skirmish": "{power}: +{extra}",
+      "SkirmishHint": "Ticked when it ended its move far enough from where it started this turn.",
+      "Regenerates": "{name} regains {n} hit points ({power}).",
+      "BloodiedReason": "<strong>{name}</strong> is bloodied.",
+      "DownReason": "<strong>{name}</strong> drops to 0 hit points.",
+      "TwoBasics": "<strong>{name}</strong> makes two melee basic attacks; the shift (half its speed) is picked now and can be skipped.",
+      "TwoBasicsPenalty": "<strong>{name}</strong> makes two melee basic attacks against two different creatures (−{penalty} to each attack roll; enter it in the attack window); the shift (half its speed) is picked now and can be skipped.",
+      "ChooseDefence": "{power} against which defence?",
+      "BasicAfterHit": "a melee basic attack against one creature hit ({targets}).",
+      "ReasonFlankedMoves": "<strong>{enemy}</strong> moved while flanked: one flanking ally can make a melee basic attack (an opportunity action).",
+      "ReasonHitMounted": "<strong>{actor}</strong> is hit while mounted on <strong>{mount}</strong>."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

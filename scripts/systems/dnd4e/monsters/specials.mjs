@@ -5,7 +5,9 @@ import { specialOf, SPECIAL_PATTERNS, rolledFaces, perEncounterLimit } from "./p
 import { findFreeSpot } from "../../../core/placement.js";
 import { meleeBasicAttack, skipNextProvoke } from "../reactions/opportunity.mjs";
 import { markFreeUse } from "../actions/hooks.mjs";
-import { isDefeated, areAllies } from "../utils.mjs";
+import { isDefeated, areAllies, areEnemies } from "../utils.mjs";
+import { applyMark } from "../features/mark.mjs";
+import { createEffects, deleteEffects, showIconAlways } from "../effects.mjs";
 import { chooseToken } from "../targeting.mjs";
 
 /*
@@ -28,6 +30,14 @@ import { chooseToken } from "../targeting.mjs";
  *   E8 Wolf Packmate, Predator's Strafe; E12 Goblin Warrior, Mobile Ranged Attack: a card with the basic attack
  *      (melee / ranged; used at any point) and the half-speed move picked (a shift, or a move that provokes
  *      nothing for the goblin: the attack is the part that doesn't provoke, the move is a normal move).
+ *   E11 Wererat Waltz, E13 Two-Scar Step: a card with two basic attack buttons, and the half-speed shift picked.
+ *   E11 Triflik, Power of the Blade: the defence (Fortitude or Reflex) is asked, the named power is used against
+ *      it, and its defence goes back to AC after its attack roll.
+ *   E12 Hu-Jat, Commander's Call: the enemies in the burst are marked until the end of his next turn.
+ *   E13 Orc Bludgeoner, Shield Push: the adjacent enemy (targeted, else chosen) is pushed 1 square (picked), then
+ *      the orc shifts into the square it left.
+ *   E13 Vohx, Strike Fear: after a hit, a card with his melee basic attack; Eye of Leadership: +2 to attack rolls
+ *      and saving throws on the ally (targeted, else chosen), ending when he uses it again or drops to 0 HP.
  *   E7 Rort, Page of Summoning: "A gray ooze appears in a square adjacent to Rort. Roll initiative for the ooze":
  *      the creature (a world actor of that name, else from a compendium) is placed in the nearest free square,
  *      added to the combat with its initiative rolled; "no more than three … per encounter" is counted.
@@ -73,13 +83,71 @@ const SPECIALS = {
 		await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name });
 		const pick = actor.items.find((i) => i.type === "power" && i !== item && rolledFaces(i.system?.requirement, item.name)?.includes(roll.total));
 		if (!pick) return;
-		await ChatMessage.create({
-			speaker: ChatMessage.getSpeaker({ actor }),
-			whisper: game.users.filter((u) => u.isGM || actor.testUserPermission?.(u, "OWNER")).map((u) => u.id),
-			content: `<div class="d4ea-move-card"><p><strong>${foundry.utils.escapeHTML(item.name)}</strong>: ${foundry.utils.escapeHTML(F("Monster.Rolled", { total: roll.total, power: pick.name }))}</p>
-				<button type="button" class="d4ea-monster-use" data-actor="${actor.uuid}" data-item="${pick.id}"><i class="fa-solid fa-book-open"></i> ${foundry.utils.escapeHTML(F("Monster.UseButton", { power: pick.name }))}</button></div>`,
-			flags: { [MODULE_ID]: { monsterUse: true } },
-		});
+		await useCard(actor, item.name, pick, foundry.utils.escapeHTML(F("Monster.Rolled", { total: roll.total, power: pick.name })));
+	},
+	basicShiftBasic: async (item, actor, me) => {
+		const penalty = Number(SPECIAL_PATTERNS.basicShiftBasic.exec(effectOf(item))?.[1]) || 0;
+		const reason = F(penalty ? "Monster.TwoBasicsPenalty" : "Monster.TwoBasics", { name: me.name, penalty });
+		await basicAttackCard({ actor, power: item.name, tokens: [me, me], reason });
+		await pickMovement({ token: me, mode: "shift", squares: halfSpeed(actor), power: item.name, moveOptions: { countMovement: false } });
+	},
+	altDefence: async (item, actor) => {
+		const m = SPECIAL_PATTERNS.altDefence.exec(effectOf(item));
+		const norm = (s) => String(s).toLowerCase().replace(/[’']/g, "'").trim();
+		const base = actor.items.find((i) => i.type === "power" && i !== item && norm(i.name) === norm(m?.[1] ?? ""));
+		if (!base) return;
+		const choices = [m[2], m[3]];
+		const DialogV2 = foundry.applications.api.DialogV2;
+		const choice = await DialogV2.wait({
+			window: { title: item.name },
+			content: `<p>${foundry.utils.escapeHTML(F("Monster.ChooseDefence", { power: base.name }))}</p>`,
+			buttons: choices.map((c, i) => ({ action: DEF_KEYS[c.toLowerCase()], label: c, default: i === 0 })),
+			rejectClose: false,
+		}).catch(() => null);
+		if (!choice || !Object.values(DEF_KEYS).includes(choice)) return;
+		restoreDef.set(base.uuid, { def: base.system.attack?.def ?? "ac", time: Date.now() });
+		await base.update({ "system.attack.def": choice });
+		markFreeUse(actor); // Power of the Blade took the action
+		if (typeof actor.usePower === "function") await actor.usePower(base, { configureDialog: true, fastForward: false });
+		else await base.roll();
+	},
+	markBurst: async (item, actor, me) => {
+		const size = Number(SPECIAL_PATTERNS.markBurst.exec(effectOf(item))?.[1]) || 1;
+		const targets = canvas.tokens.placeables.filter((t) => t !== me && t.actor && !isDefeated(t) && areEnemies(me, t) && gridDistance(me, t) <= size);
+		if (targets.length) await applyMark({ marker: actor, targets, durationType: "endOfUserTurn", powerName: item.name });
+	},
+	shieldPush: async (item, actor, me) => {
+		const m = SPECIAL_PATTERNS.shieldPush.exec(effectOf(item));
+		const adjacent = canvas.tokens.placeables.filter((t) => t !== me && t.actor && !isDefeated(t) && areEnemies(me, t) && gridDistance(me, t) <= 1);
+		const targeted = Array.from(game.user.targets).filter((t) => adjacent.includes(t));
+		const target = targeted[0] ?? (adjacent.length <= 1 ? adjacent[0] : await chooseToken(adjacent, item.name, ""));
+		if (!target) return;
+		const f = footprint(target);
+		const pushed = await pickMovement({ token: target, mode: "push", squares: Number(m?.[1]) || 1, source: me, power: item.name, moveOptions: { forced: true } });
+		if (pushed?.moved) await moveTokenAlong(me.document, [{ i: f.y0, j: f.x0 }], { countMovement: false }, "shift");
+	},
+	allyBoost: async (item, actor, me) => {
+		const value = Number(SPECIAL_PATTERNS.allyBoost.exec(effectOf(item))?.[1]) || 2;
+		const allies = canvas.tokens.placeables.filter((t) => t !== me && t.actor && !isDefeated(t) && areAllies(me, t));
+		const targeted = Array.from(game.user.targets).filter((t) => allies.includes(t));
+		const ally = targeted[0] ?? (allies.length <= 1 ? allies[0] : await chooseToken(allies, item.name, ""));
+		if (!ally) return;
+		// "until he uses this power again": the earlier one ends
+		for (const t of canvas.tokens.placeables) {
+			const ids = (t.actor?.effects ?? []).filter((e) => e.flags?.[MODULE_ID]?.kind === "allyBoost" && e.flags[MODULE_ID].source === actor.uuid).map((e) => e.id);
+			if (ids.length) await deleteEffects(t.actor, ids);
+		}
+		const effect = {
+			name: `${item.name} (+${value})`, img: item.img || "icons/svg/upgrade.svg", origin: actor.uuid, disabled: false,
+			system: { durationType: "endOfEncounter", changes: [
+				{ key: "system.modifiers.attack.untyped", type: "add", value: String(value), priority: null },
+				{ key: "system.details.saves.untyped", type: "add", value: String(value), priority: null },
+			] },
+			flags: { [MODULE_ID]: { kind: "allyBoost", source: actor.uuid } },
+		};
+		const showIcon = showIconAlways();
+		if (showIcon !== undefined) effect.showIcon = showIcon;
+		await createEffects(ally.actor, [effect]);
 	},
 	commandBeast: async (item, actor, me) => {
 		const range = Number(SPECIAL_PATTERNS.commandBeast.exec(effectOf(item))?.[1]) || 10;
@@ -129,6 +197,20 @@ const SPECIALS = {
 		ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p>${F("Monster.Summoned", { name: token?.name ?? name, power: item.name, n: count + 1, limit: limit ?? "∞" })}</p>` });
 	},
 };
+
+const DEF_KEYS = { ac: "ac", fortitude: "fort", reflex: "ref", will: "wil" };
+const restoreDef = new Map(); // power uuid -> { def, time }: Power of the Blade's defence, put back after the roll
+
+/** A whispered card with a button that uses `item` (its action already spent by `power`). */
+export async function useCard(actor, power, item, reasonHtml) {
+	await ChatMessage.create({
+		speaker: ChatMessage.getSpeaker({ actor }),
+		whisper: game.users.filter((u) => u.isGM || actor.testUserPermission?.(u, "OWNER")).map((u) => u.id),
+		content: `<div class="d4ea-move-card"><p><strong>${foundry.utils.escapeHTML(power)}</strong>: ${reasonHtml}</p>
+			<button type="button" class="d4ea-monster-use" data-actor="${actor.uuid}" data-item="${item.id}"><i class="fa-solid fa-book-open"></i> ${foundry.utils.escapeHTML(F("Monster.UseButton", { power: item.name }))}</button></div>`,
+		flags: { [MODULE_ID]: { monsterUse: true } },
+	});
+}
 
 function effectOf(item) {
 	return `${item.system?.effect?.detail ?? ""} ${item.system?.description?.value ?? ""}`.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -214,8 +296,9 @@ function lastArea() {
 
 /** dnd4e.rollAttack (attacker's client): the parts of a special that come after the roll. */
 export async function onAttackRolled(itemData, targetData, actor) {
-	if (actor?.type !== "NPC" || !setting("monsterTraits")) return;
 	const item = (itemData?.uuid ? fromUuidSync(itemData.uuid) : null) ?? itemData;
+	await putDefenceBack(item);
+	if (actor?.type !== "NPC" || !setting("monsterTraits")) return;
 	const key = specialOf(item);
 	const me = tokenForActor(actor);
 	if (!key || !me) return;
@@ -235,6 +318,19 @@ export async function onAttackRolled(itemData, targetData, actor) {
 		};
 		const allies = canvas.tokens.placeables.filter((t) => t !== me && areAllies(me, t) && inArea(t));
 		await basicAttackCard({ actor, power: item.name, tokens: allies, reason: F("Monster.AllyInBurst", { name: actor.name }) });
+	}
+	if (key === "basicAfterHit" && (targetData?.targetHit ?? []).length) {
+		await basicAttackCard({ actor, power: item.name, tokens: [me], reason: F("Monster.BasicAfterHit", { targets: targetData.targetHit.map((t) => t.name).join(", ") }) });
+	}
+}
+
+/** Power of the Blade: the borrowed power's defence back to what it was, after its roll (or 10 minutes). */
+async function putDefenceBack(item) {
+	for (const [uuid, rec] of restoreDef) {
+		if (uuid !== item?.uuid && Date.now() - rec.time < 10 * 60 * 1000) continue;
+		restoreDef.delete(uuid);
+		const power = fromUuidSync(uuid);
+		if (power?.isOwner) await power.update({ "system.attack.def": rec.def });
 	}
 }
 

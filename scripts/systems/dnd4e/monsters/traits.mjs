@@ -1,10 +1,11 @@
 import { MODULE_ID } from "../constants.mjs";
-import { F, L, setting, log, tokenForActor, gridDistance, areAllies, areEnemies, isDefeated, isAreaPower, isCloseAttack } from "../utils.mjs";
+import { F, L, setting, log, tokenForActor, gridDistance, areAllies, areEnemies, isDefeated, isAreaPower, isCloseAttack, isMeleePower, isRangedPower, footprint } from "../utils.mjs";
 import { rollDamageCard } from "../damage-apply.mjs";
 import { pickMovement } from "../movement/picker.mjs";
 import { isOpportunityAttack } from "../reactions/opportunity.mjs";
-import { createEffects, showIconAlways } from "../effects.mjs";
-import { TRAIT_PATTERNS } from "./parse.mjs";
+import { createEffects, deleteEffects, showIconAlways } from "../effects.mjs";
+import { TRAIT_PATTERNS, monsterTriggersOf } from "./parse.mjs";
+import { movedThisTurn } from "./powers.mjs";
 
 /*
  * Monster traits (PLAN §31): powers with no action that change numbers or act by themselves, read from their
@@ -23,6 +24,19 @@ import { TRAIT_PATTERNS } from "./parse.mjs";
  *                        card on the attacker (hit or miss)
  *   E8 Last Instinct     (aura) "When any allied beast within the aura drops to 0 hit points, the beast can make a
  *                        basic attack": a card with that beast's free melee basic attack
+ *   E11 Regeneration     "regains 10 hit points whenever he starts his turn and has at least 1 hit point": healed
+ *                        at that turn's start, with the power's own exception (silvered weapons) in the GM's note
+ *   E11 Skirmish, E12 Great Position  "ends his move at least 4 squares away from his starting point … 1d8 extra
+ *                        damage on his melee attacks": a damage-window box, ticked when it has (this turn)
+ *   E12 Goblin Phalanx Leader  "+2 bonus to AC while at least one goblin or hobgoblin ally is adjacent to him, and
+ *                        each goblin ally adjacent to him gains a +1 bonus to AC": −2 / −1 to attacks against AC
+ *   E12 Raging Mount     "While the drake is bloodied, its rider gains a +2 bonus to attack rolls and damage rolls
+ *                        with melee attacks": the rider is an ally whose token overlaps the drake's
+ *   E13 Heedless Blood   "While bloodied, the orc takes a –2 penalty to AC": +2 to attacks against its AC
+ *   E13 First bloodied   (Trigger lines) "+5 bonus to all defenses until the end of his next turn": the effect;
+ *                        "makes a melee basic attack and shifts its speed": a basic attack card and the shift;
+ *                        "vengeful wolf spirit recharges, and the orc uses it": the power regained, a card to use it
+ *   E13 Savage Demise    "The orc drops to 0 hit points … makes a melee basic attack": a card with it
  *   E6 Requirements      "cannot be grabbing a creature" (Mandible Grab), "one creature grabbed by the ankheg"
  *                        (Gnaw and Scuttle): a warning when they don't hold
  */
@@ -60,6 +74,17 @@ export function attackModifiers(item, attacker, target) {
 	if (held && def && defencesIn(held.m[2]).includes(def) && isGrabbing(target.actor)) {
 		mods.push({ key: "monsterGrabbingDefence", label: F("Monster.DefenceWhile", { power: held.item.name, value: held.m[1] }), value: -Number(held.m[1]) });
 	}
+	// Goblin Phalanx Leader (AC), Heedless Blood (the target's), Raging Mount (the attacker's mount)
+	if (target?.actor && def === "ac") {
+		const ph = phalanxBonus(target);
+		if (ph) mods.push({ key: "monsterPhalanx", label: F("Monster.DefenceWhile", { power: ph.power, value: ph.value }), value: -ph.value });
+	}
+	const hb = target ? trait(target.actor, TRAIT_PATTERNS.heedless) : null;
+	if (hb && def && defencesIn(hb.m[2]).includes(def) && isBloodied(target.actor)) {
+		mods.push({ key: "monsterHeedless", label: F("Monster.PenaltyWhile", { power: hb.item.name, value: hb.m[1] }), value: Number(hb.m[1]) });
+	}
+	const rm = ragingMount(attacker, item, target);
+	if (rm) mods.push({ key: "monsterRagingMount", label: F("Monster.MountBonus", { power: rm.item.name, value: rm.m[1] }), value: Number(rm.m[1]) });
 	const mob = trait(attacker.actor, MOB);
 	if (mob && target) {
 		const kind = nameRe(mob.m[2]);
@@ -68,6 +93,60 @@ export function attackModifiers(item, attacker, target) {
 		if (n) mods.push({ key: "monsterMob", label: F("Monster.Mob", { power: mob.item.name, n }), value: Number(mob.m[1]) * n });
 	}
 	return mods;
+}
+
+export const isBloodied = (actor) => { const hp = actor?.system?.attributes?.hp; return Number(hp?.max) > 0 && Number(hp?.value) <= Number(hp.max) / 2; };
+
+/** The mount a rider sits on: an ally whose token overlaps the rider's (the rider placed on the mount). */
+export function mountOf(token) {
+	if (!token?.document) return null;
+	const a = footprint(token);
+	return canvas.tokens.placeables.find((t) => t !== token && t.actor && !isDefeated(t) && areAllies(token, t)
+		&& (() => { const b = footprint(t); return a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1; })()) ?? null;
+}
+
+/** Raging Mount: the attacker's mount is bloodied and this is a melee attack → { item, m }. */
+function ragingMount(attacker, item, target) {
+	if (!isMeleePower(item, target ? [target] : [], attacker)) return null;
+	const mount = mountOf(attacker);
+	const rm = mount ? trait(mount.actor, TRAIT_PATTERNS.ragingMount) : null;
+	return rm && isBloodied(mount.actor) ? rm : null;
+}
+
+/** "goblin or hobgoblin" → a test on a token's name, actor name or race. */
+function kindTest(words) {
+	const list = String(words).split(/\s*(?:,|\bor\b|\band\b)\s*/i).map((w) => w.trim().replace(/s$/i, "")).filter(Boolean);
+	const re = new RegExp(`\\b(?:${list.join("|")})s?\\b`, "i");
+	return (t) => re.test(t.name) || re.test(t.actor?.name ?? "") || re.test(String(t.actor?.system?.details?.race ?? ""));
+}
+
+/** Goblin Phalanx Leader: the AC bonus this target has now → { power, value } or null. */
+function phalanxBonus(target) {
+	const adjacentAllies = canvas.tokens.placeables.filter((t) => t !== target && t.actor && !isDefeated(t) && areAllies(target, t) && gridDistance(t, target) <= 1);
+	const own = trait(target.actor, TRAIT_PATTERNS.phalanx);
+	if (own && adjacentAllies.some(kindTest(own.m[2]))) return { power: own.item.name, value: Number(own.m[1]) };
+	for (const leader of adjacentAllies) {
+		const ph = trait(leader.actor, TRAIT_PATTERNS.phalanx);
+		if (ph?.m[3] && kindTest(ph.m[3])(target)) return { power: ph.item.name, value: Number(ph.m[4]) };
+	}
+	return null;
+}
+
+/** Damage-window boxes: Skirmish / Great Position, Raging Mount. */
+export function damageExtras({ actor, item, targets = [] }) {
+	if (!on() || actor?.type !== "NPC") return [];
+	const me = tokenForActor(actor);
+	const out = [];
+	const sk = trait(actor, TRAIT_PATTERNS.skirmish);
+	if (sk && me) {
+		const melee = /melee/i.test(sk.m[3]);
+		const fits = melee ? isMeleePower(item, targets, me) : isRangedPower(item, targets[0] ?? null, me);
+		if (fits) out.push({ id: "monsterSkirmish", label: F("Monster.Skirmish", { power: sk.item.name, extra: sk.m[2] }), hint: L("Monster.SkirmishHint"),
+			formula: sk.m[2], checked: movedThisTurn(me).away >= Number(sk.m[1]), requiresHit: true });
+	}
+	const rm = me ? ragingMount(me, item, targets[0]) : null;
+	if (rm) out.push({ id: "monsterRagingMount", label: F("Monster.MountBonus", { power: rm.item.name, value: rm.m[1] }), formula: rm.m[1], checked: true, requiresHit: true });
+	return out;
 }
 
 const DEF_WORDS = { ac: "ac", "armor class": "ac", fortitude: "fort", reflex: "ref", will: "wil" };
@@ -127,13 +206,14 @@ export function forcedImmune(target, item) {
 /*  Start of a turn                                */
 /* -------------------------------------------- */
 
-const auraSize = (item) => Number(item.system?.auraSize) || Number(String(item.system?.description?.value ?? "").match(/aura (\d+)/i)?.[1]) || 1;
+export const auraSize = (item) => Number(item.system?.auraSize) || Number(String(item.system?.description?.value ?? "").match(/aura (\d+)/i)?.[1]) || 1;
 
 /** combatTurnChange (active GM): auras that hurt an enemy starting its turn in them. */
 export async function onTurnStart(combat) {
 	if (!on() || !game.users.activeGM?.isSelf || !combat?.started) return;
 	const victim = combat.combatant?.token?.object;
 	if (!victim?.actor || isDefeated(victim)) return;
+	await regenerate(victim);
 	for (const t of canvas.tokens.placeables) {
 		if (t === victim || !t.actor || isDefeated(t) || !areEnemies(t, victim)) continue;
 		const aura = trait(t.actor, TRAIT_PATTERNS.startAura);
@@ -146,6 +226,23 @@ export async function onTurnStart(combat) {
 		}
 		log("start aura", t.name, victim.name);
 	}
+}
+
+/** Regeneration: hit points back at the start of the creature's own turn, if it has at least 1. */
+async function regenerate(token) {
+	const actor = token.actor;
+	const rg = trait(actor, TRAIT_PATTERNS.regeneration);
+	const hp = actor?.system?.attributes?.hp;
+	if (!rg || !hp || Number(hp.value) < 1 || Number(hp.value) >= Number(hp.max)) return;
+	const value = Math.min(Number(hp.max), Number(hp.value) + Number(rg.m[1]));
+	await actor.update({ "system.attributes.hp.value": value });
+	const exception = effectText(rg.item).match(/[^.]*\b(?:doesn['’]t|does not|cannot|can['’]t) (?:function|work|regenerate)[^.]*\./i)?.[0]?.trim();
+	ChatMessage.create({
+		speaker: ChatMessage.getSpeaker({ actor }),
+		whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
+		content: `<p>${F("Monster.Regenerates", { name: token.name, power: rg.item.name, n: value - Number(hp.value) })}</p>${exception ? `<p><em>${foundry.utils.escapeHTML(exception)}</em></p>` : ""}`,
+	});
+	log("regeneration", token.name, value);
 }
 
 /* -------------------------------------------- */
@@ -201,7 +298,12 @@ export const _test = { MOB, RAMSHACKLE };
 export async function onUpdateActor(actor, changes) {
 	if (!on() || !game.users.activeGM?.isSelf) return;
 	const hp = foundry.utils.getProperty(changes ?? {}, "system.attributes.hp.value");
-	if (hp === undefined || Number(hp) > 0 || !/\bbeast\b/i.test(String(actor?.system?.details?.type ?? ""))) return;
+	if (hp === undefined) return;
+	if (actor?.type === "NPC") {
+		await onBloodied(actor);
+		await onDown(actor, Number(hp));
+	}
+	if (Number(hp) > 0 || !/\bbeast\b/i.test(String(actor?.system?.details?.type ?? ""))) return;
 	const fallen = tokenForActor(actor);
 	if (!fallen) return;
 	for (const t of canvas.tokens.placeables) {
@@ -211,5 +313,68 @@ export async function onUpdateActor(actor, changes) {
 		const { basicAttackCard } = await import("./specials.mjs");
 		await basicAttackCard({ actor: t.actor, power: li.item.name, tokens: [fallen], allowDown: true, reason: F("Monster.LastInstinct", { name: fallen.name }) });
 		return;
+	}
+}
+
+/* -------------------------------------------- */
+/*  First bloodied, 0 hit points (Trigger lines)   */
+/* -------------------------------------------- */
+
+const powersWith = (actor, kind) => actor.items.filter((p) => monsterTriggersOf(p).some((x) => x.kind === kind));
+
+/** The first time this creature is bloodied in this combat: its "is (first) bloodied" powers. */
+async function onBloodied(actor) {
+	const combat = game.combat;
+	const me = tokenForActor(actor);
+	if (!combat?.started || !me || !isBloodied(actor) || Number(actor.system.attributes.hp.value) <= 0) return;
+	const powers = powersWith(actor, "bloodied");
+	if (!powers.length || combat.getFlag(MODULE_ID, `bloodied.${me.document.id}`)) return;
+	await combat.setFlag(MODULE_ID, `bloodied.${me.document.id}`, true);
+	const { basicAttackCard, useCard } = await import("./specials.mjs");
+	for (const power of powers) {
+		const text = effectText(power);
+		const boost = text.match(/gains a \+(\d+) bonus to (all defen[cs]es|AC|Fortitude|Reflex|Will)[^.]*? until the end of (?:his|her|its) next turn/i);
+		if (boost) {
+			const effect = {
+				name: `${power.name} (+${boost[1]})`, img: power.img || "icons/svg/upgrade.svg", origin: actor.uuid, disabled: false,
+				system: { durationType: "endOfUserTurn", changes: defencesIn(boost[2]).map((d) => ({ key: `system.defences.${d}.untyped`, type: "add", value: boost[1], priority: null })) },
+				flags: { [MODULE_ID]: { kind: "monsterBloodied", source: actor.uuid } },
+			};
+			const showIcon = showIconAlways();
+			if (showIcon !== undefined) effect.showIcon = showIcon;
+			await createEffects(actor, [effect]);
+			continue;
+		}
+		const reason = F("Monster.BloodiedReason", { name: me.name });
+		const recharge = text.match(/([\w\s’'-]+?) recharges, and (?:the [\w\s]+?|it|he|she) uses it/i);
+		const again = recharge ? actor.items.find((i) => i.type === "power" && i.name.toLowerCase() === recharge[1].trim().toLowerCase()) : null;
+		if (again) {
+			const max = Number(again.system.uses?.max) || 1;
+			await again.update({ "system.uses.value": max });
+			await useCard(actor, power.name, again, reason);
+		}
+		if (/makes a melee basic attack/i.test(text)) await basicAttackCard({ actor, power: power.name, tokens: [me], reason });
+		if (/shifts (?:its|his|her) speed/i.test(text)) await pickMovement({ token: me, mode: "shift", squares: Number(actor.system?.movement?.walk?.value) || Number(actor.system?.movement?.base?.value) || 6, power: power.name, moveOptions: { countMovement: false } });
+		log("first bloodied", me.name, power.name);
+	}
+}
+
+const down = new Set(); // token ids at 0 HP whose Savage Demise was offered
+
+/** 0 hit points: "drops to 0 hit points" powers (a basic attack card); Eye of Leadership ends. */
+async function onDown(actor, hp) {
+	const me = tokenForActor(actor);
+	if (!me) return;
+	if (hp > 0) { down.delete(me.document.id); return; }
+	if (down.has(me.document.id)) return;
+	down.add(me.document.id);
+	for (const t of canvas.tokens.placeables) {
+		const ids = (t.actor?.effects ?? []).filter((e) => e.flags?.[MODULE_ID]?.kind === "allyBoost" && e.flags[MODULE_ID].source === actor.uuid).map((e) => e.id);
+		if (ids.length) await deleteEffects(t.actor, ids);
+	}
+	if (!game.combat?.started) return;
+	const { basicAttackCard } = await import("./specials.mjs");
+	for (const power of powersWith(actor, "dropsToZero")) {
+		if (/makes a melee basic attack/i.test(effectText(power))) await basicAttackCard({ actor, power: power.name, tokens: [me], allowDown: true, reason: F("Monster.DownReason", { name: me.name }) });
 	}
 }

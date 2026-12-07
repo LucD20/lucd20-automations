@@ -163,9 +163,9 @@ Hooks.on("dnd4e.evaluateCommonAttackBonuses", (item, attacker, target, config) =
 });
 
 /* Monster powers: movement this turn; "until the grab ends". */
-Hooks.on("moveToken", (doc, movement) => {
+Hooks.on("moveToken", (doc, movement, operation) => {
 	try { monsters.onMoveToken(doc, movement); } catch (err) { console.error(`${MODULE_ID} | monster movement`, err); }
-	monsterTriggers.onMoveToken(doc, movement).catch((err) => console.error(`${MODULE_ID} | monster trigger`, err));
+	monsterTriggers.onMoveToken(doc, movement, operation).catch((err) => console.error(`${MODULE_ID} | monster trigger`, err));
 });
 Hooks.on("deleteActiveEffect", (effect) => {
 	monsters.onDeleteEffect(effect).catch((err) => console.error(`${MODULE_ID} | monster grab`, err));

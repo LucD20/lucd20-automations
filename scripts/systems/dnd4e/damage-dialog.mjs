@@ -6,6 +6,7 @@ import * as rage from "./features/rage.mjs";
 import * as furiousAssault from "./features/furious-assault.mjs";
 import * as onHit from "./features/on-hit.mjs";
 import * as monsters from "./monsters/powers.mjs";
+import * as monsterTraits from "./monsters/traits.mjs";
 
 /*
  * The dnd4e damage dialog doesn't receive the power being rolled, so we remember it from the
@@ -28,6 +29,7 @@ function collectExtras(ctx) {
 		if (e) extras.push(e);
 	}
 	extras.push(...rage.damageExtras(ctx));
+	extras.push(...monsterTraits.damageExtras(ctx));
 	return extras;
 }
 

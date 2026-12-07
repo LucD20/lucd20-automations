@@ -38,6 +38,8 @@ import * as opportunity from "./reactions/opportunity.mjs";
 import * as triggers from "./reactions/triggers.mjs";
 import * as damageApply from "./damage-apply.mjs";
 import * as chatExpression from "./chat-expression.mjs";
+import * as monsters from "./monsters/powers.mjs";
+import * as monsterSpecials from "./monsters/specials.mjs";
 import * as skillRolls from "./skill-rolls.mjs";
 import * as textOverrides from "./features/text-overrides.mjs";
 
@@ -94,6 +96,7 @@ Hooks.on("dnd4e.usePower", async (item) => {
 		}
 		await forcedMove.onUsePower(item, actor);
 		await charge.onUsePower(item, actor);
+		await monsterSpecials.onUsePower(item, actor);
 	} catch (err) {
 		console.error(`${MODULE_ID} | usePower`, err);
 	}
@@ -114,6 +117,7 @@ Hooks.on("dnd4e.rollAttack", async (itemData, targetData, speaker) => {
 		await conditional.onAttackRolled(itemData, targetData, actor);
 		await forcedMove.onAttackRolled(itemData, targetData, actor);
 		await classFeatures.onAttackRolled(itemData, targetData, actor);
+		await monsters.onAttackRolled(itemData, targetData, actor);
 	} catch (err) {
 		console.error(`${MODULE_ID} | rollAttack`, err);
 	}
@@ -134,6 +138,7 @@ Hooks.on("renderRollDialog", (app, element) => {
 /* Attack rolls: Prime Shot and penalties from module effects. */
 Hooks.on("dnd4e.preAttackRoll", (item, attacker, target, config) => {
 	try {
+		monsters.onPreAttackRoll(item, attacker, target, config);
 		onHit.onPreAttackRoll(item, attacker, target, config);
 	} catch (err) {
 		console.error(`${MODULE_ID} | preAttackRoll`, err);
@@ -147,6 +152,14 @@ Hooks.on("dnd4e.evaluateCommonAttackBonuses", (item, attacker, target, config) =
 	} catch (err) {
 		console.error(`${MODULE_ID} | cover`, err);
 	}
+});
+
+/* Monster powers: movement this turn; "until the grab ends". */
+Hooks.on("moveToken", (doc, movement) => {
+	try { monsters.onMoveToken(doc, movement); } catch (err) { console.error(`${MODULE_ID} | monster movement`, err); }
+});
+Hooks.on("deleteActiveEffect", (effect) => {
+	monsters.onDeleteEffect(effect).catch((err) => console.error(`${MODULE_ID} | monster grab`, err));
 });
 
 /* Quarry/curse end when the creature drops to 0 HP. */

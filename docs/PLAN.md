@@ -4327,3 +4327,58 @@ also automate all creatures from Slaying Stone adventure, one by one."
   Majestic Word, Blunder, Vicious Mockery, Stirring Shout). New setting keys
   (`marks`, `rangerPowers`, …), so a value saved under the old class keys does
   not turn the suggestions back on. Test 56.
+
+### 31.2 Monster powers: how (v0.97.0)
+The creatures are in `LucD20/lucd20-personal` (pack `slaying-stone-creatures`,
+built by hand, powers as text, no system effects). The automation reads the
+power's text, so the same wording in any monster (the 4e compendium's too)
+works; book text stays out of this repository (tests use made-up wording).
+New card **Monster powers** (`dnd4eMonsterPowers`, GM, Classes page), NPCs
+only, four switches:
+- **Hit riders** (`monsters/parse.mjs` `hitRidersFor`, `monsters/powers.mjs`):
+  dazed / stunned / slowed / immobilized / weakened / blinded / deafened /
+  restrained / dominated, ongoing N [type] damage (system `dots`, so the
+  system's own ongoing damage and save reminders run them), "−N penalty to
+  Fortitude" (a change on the defence; cumulative effects stack), with the
+  duration the sentence gives (save ends [both] → one effect; until the end
+  of the attacker's / target's next turn; until the grab ends: removed with
+  the Grabbed status). "The target is marked …" → the module's mark; "the
+  target marks the ankheg" → the nearest creature of that name marks it.
+  "If the target is in the origin square of the burst" → the newest area
+  (Region) placed in the last 2 minutes gives the square; none found → a GM
+  note. Skipped when the power carries its own hit effects. Prone and grabbed
+  stay with the existing riders.
+- **Conditional damage and attacks**: "X damage, or Y against a prone target /
+  if it has combat advantage against the target / while bloodied / if it
+  moved at least N squares this turn" → a box with Y − X in the damage
+  window, ticked when it holds for every target (prone and combat advantage
+  as they were when the attack was rolled: `onPreAttackRoll` snapshot;
+  squares moved this turn from `moveToken`). "+10 vs. AC, or +12 while
+  bloodied" → +2 in the attack window. "One creature within N squares of the
+  target takes N damage" → pick it, damage card.
+- **Traits, auras and special powers** (`monsters/specials.mjs`, patterns in
+  `parse.mjs` `SPECIAL_PATTERNS`): powers with their own code.
+- **More triggered powers**: reaction cards for monster triggers (from E4 on).
+- Power symbols (◆) count these as automated.
+
+### 31.3 Creature by creature
+Encounter order. ✅ done · ◐ partly (what is left) · ☐ to do.
+
+| Enc. | Creature | Status |
+|---|---|---|
+| 1 | Ravenous Wolf | ✅ Bite grabs (v0.65.0); Drag Away: pick the wolf's squares (a shift), the grabbed creature follows into the square it left |
+| 1 | Gray Wolf | ✅ Bite: +1d6 vs a prone target (prone before the attack), prone with combat advantage (existing), shift 4 after (existing) |
+| 1 | Treona | ✅ Flash Powder: blinded until the end of her next turn |
+| 4 | Kobold Dragonshield | ☐ mark on hit (riders ✅), Mob Attack, Dragonshield Tactics trigger |
+| 4 | Kobold Guttersnipe | ◐ Sack of Junk ongoing in the origin square ✅; Ramshackle Armor ☐ |
+| 5 | Scurrying Rat Swarm | ◐ +5 after moving 2 ✅; Swarm Attack aura, no forced movement ☐ |
+| 5 | Stirge | ◐ ongoing until the grab ends ✅; Bloodsucker ☐ |
+| 6 | Iron Defender, Speelock, Ankheg | ◐ Icy Wand, Animus Rays, Acid Spray, Gnaw and Scuttle ongoing, Splash of Ankheg Oil mark ✅; Guard Creature, Pursue and Attack, Animus Rays' ally attack, Gnaw and Scuttle's shift and pull ☐ |
+| 7 | Gray Ooze, Rort, Goblin Cutter | ◐ Bone Melt, Black Bolt, +1 with combat advantage ✅; Chaotic Tome roll, Page of Summoning, Goblin Tactics ☐ |
+| 8 | Goblin Beast Marshal, Bloodmonger Wolf, Wolf Packmate | ◐ Bite mark, +3 vs prone ✅; Jagged Spikes, Subduing Jaws, Last Instinct, Command the Predator, Block the Escape ☐ |
+| 9 | Krayd the Butcher | ◐ Gratuitous Violence dazed ✅; Path of Blood ☐ |
+| 11 | Kiris Hoyt, Goblin Grunt, Triflik | ◐ Bite ongoing, Triflik's +1d6 with combat advantage ✅; Regeneration, Skirmish, Wererat Waltz, Power of the Blade ☐ |
+| 12 | Hu-Jat, Goblin Warrior, Rage Drake | ◐ Drake's bloodied bonuses ✅; Phalanx Leader, Commander's Call, Great Position, Raging Mount, Mount's Sacrifice ☐ |
+| 13 | Severed Eyes (Bludgeoner, Slasher, Shaman, Vohx) | ◐ Morningstar bloodied, Lightning Strike splash, Entangling Chain, Strike Fear ✅; Heedless Blood, Savage Demise, Bloodied Swing / Defense, Skull of the Wolf, Eye of Leadership, Mercenary's Trap ☐ |
+
+Test 86.

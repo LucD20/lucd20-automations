@@ -4,6 +4,7 @@ import { buildEffect, createEffects } from "../effects.mjs";
 import { conditionalModifiers, markApplied } from "./conditional.mjs";
 import { bloodhuntModifier } from "./class-features.mjs";
 import { proneRiderFor, grabRiderFor } from "../movement/parse.mjs";
+import * as monsters from "../monsters/powers.mjs";
 
 /*
  * Power riders applied automatically to the targets a power hits, plus attack-roll modifiers:
@@ -217,6 +218,7 @@ export function attackModifiers(item, attacker, target) {
 	const bloodhunt = bloodhuntModifier(attacker, target);
 	if (bloodhunt) mods.push(bloodhunt);
 	mods.push(...conditionalModifiers(item, attacker));
+	mods.push(...monsters.attackModifiers(item, attacker, target));
 	return mods;
 }
 

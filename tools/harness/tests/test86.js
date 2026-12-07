@@ -1,0 +1,109 @@
+const { chromium } = require("playwright");
+const assert = require("assert");
+
+/** Phase 86: 4e monster powers (PLAN §31): hit riders, conditional damage / attacks, splash, specials. */
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const page = await browser.newPage();
+  page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
+  page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
+  await page.goto("http://localhost:8765/index.html?gm=1&system=dnd4e");
+  await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
+  const out = await page.evaluate(async () => {
+    const P = await import("/modules/lucd20-automations/scripts/systems/dnd4e/monsters/parse.mjs");
+    const M = await import("/modules/lucd20-automations/scripts/systems/dnd4e/monsters/powers.mjs");
+    const o = {};
+    // Made-up wording in the style of 4e stat blocks (no book text in the repository).
+    const pw = (hit, extra = {}) => ({ name: "Test Power", img: "x.svg", system: { hit: { detail: hit }, attack: { detail: extra.attack ?? "" }, effect: { detail: extra.effect ?? "" } }, effects: [] });
+    const strip = r => r.map(x => { const { text, ...rest } = x; return rest; });
+    o.both = strip(P.hitRidersFor(pw("1d6 + 2 cold damage, and the target is immobilized and takes ongoing 3 cold damage (save ends both).")));
+    o.userTurn = strip(P.hitRidersFor(pw("2d4 damage, and the target is weakened until the end of the troll’s next turn.")));
+    o.targetTurn = strip(P.hitRidersFor(pw("The target is deafened until the end of its next turn.")))[0]?.duration;
+    o.two = strip(P.hitRidersFor(pw("1d8 damage, the target takes ongoing 2 damage (save ends), and the target is slowed until the end of the imp's next turn.")));
+    o.penalty = strip(P.hitRidersFor(pw("1d4 acid damage, and the target takes a –1 penalty to Will (save ends).")));
+    o.notRider = P.hitRidersFor(pw("1d6 + 3 damage, or 2d6 + 3 against a dazed target."));
+    o.mark = strip(P.hitRidersFor(pw("1d6 damage, and the target is marked until the end of the guard's next turn.")));
+    o.marksOther = strip(P.hitRidersFor(pw("1d4 poison damage, and the target marks the owlbear (save ends).")));
+    o.grab = strip(P.hitRidersFor(pw("1d4 damage, and the target is grabbed (escape DC 10). The target takes ongoing 3 damage until the grab ends.")));
+    o.origin = strip(P.hitRidersFor(pw("1d4 damage, and if the target is in the origin square of the burst, it takes ongoing 2 damage (save ends).")))[0]?.originSquare;
+    o.alt = [
+      "1d8 + 2 damage, or 2d8 + 2 against a prone target.",
+      "3 damage, or 4 if the kobold has combat advantage against the target.",
+      "1d10 + 4 fire damage, or 1d10 + 9 fire damage while bloodied.",
+      "1d6 + 1 damage, or 1d6 + 4 if the rat moved at least 3 squares this turn.",
+      "1d6 damage, or 1d8 against a prone target."
+    ].map(t => P.damageAltFor(pw(t)));
+    o.attackAlt = P.attackAltFor(pw("", { attack: "Melee 1 (one creature); +7 vs. AC, or +9 while the beast is bloodied" }));
+    o.splash = P.splashFor(pw("1d6 + 2 thunder damage, and one enemy within 3 squares of the target takes 4 thunder damage."));
+    o.special = P.specialOf(pw("", { effect: "The hound moves half its speed and pulls a creature it has grabbed with it." }));
+    o.diff = [P.formulaDiff("1d6 + 5", "2d6 + 5"), P.formulaDiff("4", "6"), P.formulaDiff("1d6", "1d8")];
+
+    // Riders applied on a hit (GM: effects created directly on the target).
+    const created = [];
+    const mkActor = (id, type = "NPC") => ({ id, uuid: `Actor.${id}`, name: id, type, isOwner: true, statuses: new Set(), effects: [], items: [],
+      system: { attributes: { hp: { value: 20, max: 30 } }, movement: { walk: { value: 6 } } },
+      async createEmbeddedDocuments(kind, data) { created.push(...data.map(d => ({ on: id, ...d }))); return data; },
+      getActiveTokens() { return []; } });
+    const actors = {};
+    window.fromUuidSync = () => null;
+    window.fromUuid = async (u) => actors[u] ?? null;
+    CONFIG.statusEffects = [{ id: "immobilized", name: "Immobilized", img: "immo.svg" }, { id: "slowed", name: "Slowed", img: "slow.svg" }];
+    const ankheg = mkActor("ankheg"), pc = mkActor("pc", "Player Character");
+    actors[ankheg.uuid] = ankheg; actors[pc.uuid] = pc;
+    const pcTok = { id: "tpc", name: "Hero", actor: pc, document: { x: 100, y: 0, width: 1, height: 1, hidden: false, disposition: 1 } };
+    canvas.grid = { size: 100 }; canvas.tokens = { placeables: [pcTok], controlled: [] };
+    await M.onAttackRolled(pw("1d6 damage, and the target is slowed and takes ongoing 5 acid damage (save ends both)."), { targetHit: [pcTok], targets: [pcTok] }, ankheg);
+    o.created = created.map(e => ({ on: e.on, name: e.name, statuses: e.statuses, dur: e.system.durationType, dots: e.system.dots, origin: e.origin }));
+    created.length = 0;
+    // Not for player characters' powers, not when the power has its own hit effects.
+    await M.onAttackRolled(pw("The target is slowed (save ends)."), { targetHit: [pcTok] }, pc);
+    const own = pw("The target is slowed (save ends)."); own.effects = [{ system: { powerEffectType: "hit" } }];
+    await M.onAttackRolled(own, { targetHit: [pcTok] }, ankheg);
+    o.skipped = created.length;
+
+    // Damage window: "or 2d6 + 5 against a prone target", prone before the attack.
+    const wolfTok = { id: "tw", name: "Wolf", actor: ankheg, document: { x: 0, y: 0, width: 1, height: 1, disposition: -1 } };
+    ankheg.getActiveTokens = () => [wolfTok];
+    pc.statuses = new Set(["prone"]);
+    M.onPreAttackRoll({ id: "bite" }, wolfTok, pcTok, { commonAttackBonuses: { comAdv: { shouldApply: true } } });
+    pc.statuses = new Set(); // knocked prone by this very hit wouldn't count; here it stood up after
+    const bite = pw("1d6 + 5 damage, or 2d6 + 5 against a prone target.");
+    o.extraProne = M.damageExtra({ actor: ankheg, item: bite, targets: [pcTok] });
+    M._test.snapshots.clear();
+    o.extraStanding = M.damageExtra({ actor: ankheg, item: bite, targets: [pcTok] })?.checked;
+    o.extraPc = M.damageExtra({ actor: pc, item: bite, targets: [wolfTok] });
+    // Bloodied: the attack bonus.
+    const drake = pw("", { attack: "Melee 1; +10 vs. AC, or +12 while the drake is bloodied" });
+    o.atkHealthy = M.attackModifiers(drake, wolfTok, pcTok).length;
+    ankheg.system.attributes.hp.value = 10;
+    o.atkBloodied = M.attackModifiers(drake, wolfTok, pcTok).map(m => m.value);
+    return o;
+  });
+  console.log(JSON.stringify(out));
+  const S = (statuses, dots = [], changes = [], duration = "saveEnd") => ({ statuses, dots, changes, duration, originSquare: false, cumulative: false });
+  assert.deepStrictEqual(out.both, [S(["immobilized"], [{ amount: "3", types: ["cold"] }])], "one effect for 'save ends both'");
+  assert.deepStrictEqual(out.userTurn, [S(["weakened"], [], [], "endOfUserTurn")], "until the end of the attacker's next turn");
+  assert.strictEqual(out.targetTurn, "endOfTargetTurn");
+  assert.deepStrictEqual(out.two, [S([], [{ amount: "2", types: [] }]), S(["slowed"], [], [], "endOfUserTurn")], "two parts, two durations");
+  assert.deepStrictEqual(out.penalty, [S([], [], [{ defence: "wil", value: -1 }])], "a defence penalty");
+  assert.deepStrictEqual(out.notRider, [], "'against a dazed target' is not a rider");
+  assert.deepStrictEqual(out.mark, [{ mark: "endOfUserTurn" }]);
+  assert.deepStrictEqual(out.marksOther, [{ marksOther: { name: "owlbear", duration: "saveEnd" } }]);
+  assert.deepStrictEqual(out.grab, [S([], [{ amount: "3", types: [] }], [], "grab")], "ongoing damage until the grab ends");
+  assert.strictEqual(out.origin, true, "only in the origin square");
+  assert.deepStrictEqual(out.alt.map(a => a && [a.extra, a.when.kind]), [["1d8", "prone"], ["1", "combatAdvantage"], ["5", "bloodied"], ["3", "moved"], null]);
+  assert.deepStrictEqual(out.attackAlt, { bonus: 2, when: { kind: "bloodied" } });
+  assert.deepStrictEqual(out.splash, { who: "enemy", range: 3, amount: "4", type: "thunder" });
+  assert.strictEqual(out.special, "dragAway");
+  assert.deepStrictEqual(out.diff, ["1d6", "2", null]);
+  assert.deepStrictEqual(out.created, [{ on: "pc", name: "Test Power: Slowed, ongoing 5 acid", statuses: ["slowed"], dur: "saveEnd", dots: [{ amount: "5", types: ["acid"] }], origin: "Actor.ankheg" }]);
+  assert.strictEqual(out.skipped, 0, "not for player characters, not when the power has its own effects");
+  assert.deepStrictEqual([out.extraProne?.formula, out.extraProne?.checked], ["1d6", true], "prone before the attack: ticked");
+  assert.strictEqual(out.extraStanding, false, "standing: not ticked");
+  assert.strictEqual(out.extraPc, null, "not for player characters");
+  assert.deepStrictEqual([out.atkHealthy, out.atkBloodied], [0, [2]], "+2 while bloodied");
+  assert.deepStrictEqual(errors, []);
+  console.log("PHASE 86 CHECKS PASSED");
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

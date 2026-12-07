@@ -38,7 +38,11 @@ export const SETTING_MAP = {
   sheetModHighlights: ["dnd4eSheetHighlights"],
   powerLevels: ["dnd4ePowerSymbols"],
   tokenBadges: ["dnd4eTokenBadges"],
-  textOverrides: ["dnd4eMonsterTexts"]
+  textOverrides: ["dnd4eMonsterTexts"],
+  monsterRiders: ["dnd4eMonsterPowers", "riders"],
+  monsterConditional: ["dnd4eMonsterPowers", "conditional"],
+  monsterTraits: ["dnd4eMonsterPowers", "traits"],
+  monsterTriggers: ["dnd4eMonsterPowers", "triggers"]
 };
 
 /** The old module's setting(key), now read from the cards. */
@@ -130,6 +134,20 @@ card({
   enable: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {}),
   disable: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {}),
   onSettingChange: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {})
+});
+
+// Monster powers (owner, 2026-12-07: the Slaying Stone's creatures, PLAN §31): read from the power's text.
+card({
+  id: "dnd4eMonsterPowers",
+  gmOnly: true,
+  settings: {
+    riders: { kind: "boolean", default: true },
+    conditional: { kind: "boolean", default: true },
+    traits: { kind: "boolean", default: true },
+    triggers: { kind: "boolean", default: true }
+  },
+  enable: noop,
+  onSettingChange: noop
 });
 
 card({ id: "dnd4eOpportunity", enable: noop });

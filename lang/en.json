@@ -837,6 +837,16 @@
         "Name": "Monster texts",
         "Hint": "File with replacement text for monsters (name, powers, description). Import it in a new world to bring them all at once. Text only: numbers stay the compendium's."
       },
+      "dnd4eMonsterPowers": {
+        "Name": "Monster powers",
+        "Hint": "What a monster's power text says, done when it is rolled: conditions, ongoing damage, penalties and marks on a hit; extra damage \"against a prone target\", \"with combat advantage\" or \"while bloodied\"; traits and triggered powers. For NPCs.",
+        "Setting": {
+          "riders": { "Name": "Hit riders", "Hint": "Dazed, slowed, immobilized, blinded…, ongoing damage and defence penalties with their duration (save ends, until the end of the attacker's or the target's next turn, until the grab ends); marks. Not when the power carries its own effects." },
+          "conditional": { "Name": "Conditional damage and attacks", "Hint": "\"1d6 + 5 damage, or 2d6 + 5 against a prone target\": the extra damage as a box in the damage window, ticked when it holds. \"+12 while bloodied\": the bonus in the attack window." },
+          "traits": { "Name": "Traits, auras and special powers", "Hint": "Powers that move or work in their own way (Drag Away…), regeneration, damaging auras, armour that changes, bonuses that depend on allies or on being bloodied." },
+          "triggers": { "Name": "More triggered powers", "Hint": "Reaction cards for monster triggers: missed by an attack, dropped to 0 hit points, bloodied, an enemy moving nearby." }
+        }
+      },
       "dnd4eTips": {
         "Name": "New Player Tips",
         "Hint": "Suggestions on top of the 4e HUD, with the power they point to blinking (up to 3 at once): during your turn, and after a roll when a power is worth using (not against minions or creatures more than 2 levels below). Marks are on by default; the power suggestions for each class are off. Needs the 4e HUD.",
@@ -3610,6 +3620,20 @@
       "NoTargets": "This card has no targets. Target tokens and use Retarget.",
       "NoSelection": "Select at least one token.",
       "NoCurrentTargets": "Target at least one token first."
+    },
+    "Monster": {
+      "Ongoing": "ongoing {amount} {type}",
+      "Penalty": "{value} {defence}",
+      "Def": { "ac": "AC", "fort": "Fortitude", "ref": "Reflex", "wil": "Will" },
+      "OriginUnknown": "{power}: couldn't find the burst's area on the map; if {target} is in its origin square, it takes the ongoing damage (apply it by hand).",
+      "NoMarker": "{power}: no {name} on this scene to be marked.",
+      "SplashTitle": "{power}: who takes the damage?",
+      "SplashHint": "One creature within {range} squares of {target} takes {amount} damage.",
+      "SplashFlavor": "{power} (on {target})",
+      "AltDamage": "+{extra} ({when})",
+      "AltDamageHint": "The power deals more damage in that case. Ticked when it holds for every target.",
+      "AltAttack": "{power} (bloodied)",
+      "NothingGrabbed": "{power}: {name} isn't grabbing anyone."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

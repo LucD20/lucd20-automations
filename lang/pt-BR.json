@@ -265,6 +265,20 @@
       "NoSelection": "Selecione pelo menos um token.",
       "NoCurrentTargets": "Mire pelo menos um token primeiro."
     },
+    "Monster": {
+      "Ongoing": "{amount} contínuo {type}",
+      "Penalty": "{value} {defence}",
+      "Def": { "ac": "CA", "fort": "Fortitude", "ref": "Reflexos", "wil": "Vontade" },
+      "OriginUnknown": "{power}: a área da explosão não foi encontrada no mapa; se {target} está no quadrado de origem, sofre o dano contínuo (aplique à mão).",
+      "NoMarker": "{power}: nenhum(a) {name} nesta cena para ser marcado.",
+      "SplashTitle": "{power}: quem sofre o dano?",
+      "SplashHint": "Uma criatura a até {range} quadrados de {target} sofre {amount} de dano.",
+      "SplashFlavor": "{power} (em {target})",
+      "AltDamage": "+{extra} ({when})",
+      "AltDamageHint": "O poder causa mais dano nesse caso. Marcado quando vale para todos os alvos.",
+      "AltAttack": "{power} (sangrando)",
+      "NothingGrabbed": "{power}: {name} não está agarrando ninguém."
+    },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",
       "MockeryDesc": "−2 nas jogadas de ataque até o fim do próximo turno do bardo.",
@@ -567,6 +581,16 @@
             "Name": "Jogadores veem o progresso por padrão",
             "Hint": "Para desafios que não definem isso: ligado = o resultado de cada teste e a contagem vão para o chat de todos; desligado = secreto, os resultados são sussurrados ao Mestre. Pode ser trocado por desafio na janela dele."
           }
+        }
+      },
+      "dnd4eMonsterPowers": {
+        "Name": "Poderes de monstros",
+        "Hint": "O que o texto do poder de um monstro diz, feito quando ele é rolado: condições, dano contínuo, penalidades e marcas num acerto; dano extra \"contra um alvo derrubado\", \"com vantagem de combate\" ou \"sangrando\"; características e poderes desencadeados. Para PdMs.",
+        "Setting": {
+          "riders": { "Name": "Efeitos no acerto", "Hint": "Pasmo, lento, imobilizado, cego…, dano contínuo e penalidades em defesas com a duração (termina com um TR, até o fim do próximo turno do atacante ou do alvo, até o agarrão terminar); marcas. Não quando o poder tem efeitos próprios." },
+          "conditional": { "Name": "Dano e ataques condicionais", "Hint": "\"1d6 + 5 de dano, ou 2d6 + 5 contra um alvo derrubado\": o dano extra como uma caixa na janela de dano, marcada quando vale. \"+12 sangrando\": o bônus na janela de ataque." },
+          "traits": { "Name": "Características, auras e poderes especiais", "Hint": "Poderes que movem ou funcionam do seu jeito (Arrastar…), regeneração, auras que causam dano, armaduras que mudam, bônus que dependem de aliados ou de estar sangrando." },
+          "triggers": { "Name": "Mais poderes desencadeados", "Hint": "Cartões de reação para gatilhos de monstros: errado por um ataque, reduzido a 0 pontos de vida, sangrando, um inimigo se movendo perto." }
         }
       },
       "dnd4eTips": {

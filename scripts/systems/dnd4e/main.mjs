@@ -142,6 +142,7 @@ Hooks.on("renderRollDialog", (app, element) => {
 Hooks.on("dnd4e.preAttackRoll", (item, attacker, target, config) => {
 	try {
 		monsters.onPreAttackRoll(item, attacker, target, config);
+		monsterTraits.onPreAttackRoll(item, attacker);
 		onHit.onPreAttackRoll(item, attacker, target, config);
 	} catch (err) {
 		console.error(`${MODULE_ID} | preAttackRoll`, err);
@@ -164,6 +165,10 @@ Hooks.on("moveToken", (doc, movement) => {
 });
 Hooks.on("deleteActiveEffect", (effect) => {
 	monsters.onDeleteEffect(effect).catch((err) => console.error(`${MODULE_ID} | monster grab`, err));
+});
+
+Hooks.on("combatTurnChange", (combat) => {
+	monsterTraits.onTurnStart(combat).catch((err) => console.error(`${MODULE_ID} | monster turn start`, err));
 });
 
 /* Quarry/curse end when the creature drops to 0 HP. */

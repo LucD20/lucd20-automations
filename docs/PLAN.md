@@ -4375,8 +4375,8 @@ Encounter order. ✅ done · ◐ partly (what is left) · ☐ to do.
 | 1 | Treona | ✅ Flash Powder: blinded until the end of her next turn |
 | 4 | Kobold Dragonshield | ✅ Short Sword marks (riders); Mob Attack: +1 per kobold ally adjacent to the target (attack window); Dragonshield Tactics: a reaction card when an adjacent enemy shifts away or an enemy moves next to it (its shift then picked as usual); Shifty: free shift (existing); Trap Sense: no traps automated |
 | 4 | Kobold Guttersnipe | ✅ Sack of Junk: ongoing 5 only for a target in the burst's origin square; Ramshackle Armor: −4 AC until the end of the encounter on the first hit, with a chat line |
-| 5 | Scurrying Rat Swarm | ◐ +5 after moving 2 ✅; Swarm Attack aura, no forced movement ☐ |
-| 5 | Stirge | ◐ ongoing until the grab ends ✅; Bloodsucker ☐ |
+| 5 | Scurrying Rat Swarm | ✅ Swarm of Teeth: +5 after moving 2 squares this turn, shift 1 (existing); Swarm Attack: an enemy starting its turn in the aura (the power's aura size, else 1) gets a damage card and its slide picked; Swarm: melee / ranged forced movement skips it (a notice), close and area still move it. Sharing squares / difficult terrain: by hand |
+| 5 | Stirge | ✅ Bite grabs (existing) with ongoing 5 until the grab ends (removed with Grabbed); Bloodsucker: −5 to attacks vs its AC / Reflex while it grabs, a warning if it attacks while grabbing |
 | 6 | Iron Defender, Speelock, Ankheg | ◐ Icy Wand, Animus Rays, Acid Spray, Gnaw and Scuttle ongoing, Splash of Ankheg Oil mark ✅; Guard Creature, Pursue and Attack, Animus Rays' ally attack, Gnaw and Scuttle's shift and pull ☐ |
 | 7 | Gray Ooze, Rort, Goblin Cutter | ◐ Bone Melt, Black Bolt, +1 with combat advantage ✅; Chaotic Tome roll, Page of Summoning, Goblin Tactics ☐ |
 | 8 | Goblin Beast Marshal, Bloodmonger Wolf, Wolf Packmate | ◐ Bite mark, +3 vs prone ✅; Jagged Spikes, Subduing Jaws, Last Instinct, Command the Predator, Block the Escape ☐ |

@@ -188,6 +188,12 @@ export const TRAIT_PATTERNS = {
 	mob: /\+(\d+) bonus to attack rolls per ([\w-]+) ally adjacent to (?:its|the) target/i,
 	// E4 Kobold Guttersnipe, Ramshackle Armor
 	ramshackle: /first time (?:the [\w\s]+?|it|he|she) is hit during an encounter[^.]*?\.?[^.]*?-(\d+) penalty to AC until the end of the encounter/i,
+	// E5 Scurrying Rat Swarm, Swarm Attack (an aura)
+	startAura: /enemy that starts its turn within the aura takes (\d+)(?: (acid|cold|fire|force|lightning|necrotic|poison|psychic|radiant|thunder))? damage(?:,? and the [\w\s]+? (slides|pushes|pulls) it (\d+) squares?)?/i,
+	// E5 Scurrying Rat Swarm, Swarm
+	forcedImmune: /cannot be pulled, pushed, or slid by melee or ranged attacks/i,
+	// E5 Stirge, Bloodsucker
+	whileGrabbing: /while grabbing a target, [^.]*?can(?:not|['’]t) attack and gains a \+(\d+) bonus to ([A-Za-z ,]+?)(?:\.|$)/i,
 };
 
 /** The key of the trait a power is, or null. */

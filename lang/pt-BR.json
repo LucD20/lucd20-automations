@@ -283,7 +283,11 @@
       "Ramshackle": "<strong>{name}</strong> é atingido pela primeira vez: {power}, −{value} CA até o fim do encontro.",
       "ReasonShiftsAway": "<strong>{enemy}</strong> se ajusta para longe de <strong>{actor}</strong>.",
       "ReasonAdjacent": "<strong>{enemy}</strong> se move para o lado de <strong>{actor}</strong>.",
-      "ReasonNearMoves": "<strong>{enemy}</strong> se move perto de <strong>{actor}</strong>."
+      "ReasonNearMoves": "<strong>{enemy}</strong> se move perto de <strong>{actor}</strong>.",
+      "DefenceWhile": "{power} (+{value} de defesa)",
+      "CantAttackGrabbing": "{name} não pode atacar enquanto agarra ({power}).",
+      "ForcedImmune": "{name} não pode ser movido por {power} (ataques corpo a corpo ou à distância não o empurram, puxam ou conduzem).",
+      "AuraFlavor": "{power}: {target} começa o turno na aura"
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",

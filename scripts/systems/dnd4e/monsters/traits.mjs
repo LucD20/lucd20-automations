@@ -1,5 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
-import { F, setting, log, tokenForActor, gridDistance, areAllies, isDefeated } from "../utils.mjs";
+import { F, L, setting, log, tokenForActor, gridDistance, areAllies, areEnemies, isDefeated, isAreaPower, isCloseAttack } from "../utils.mjs";
+import { rollDamageCard } from "../damage-apply.mjs";
+import { pickMovement } from "../movement/picker.mjs";
 import { createEffects, showIconAlways } from "../effects.mjs";
 import { TRAIT_PATTERNS } from "./parse.mjs";
 
@@ -9,6 +11,11 @@ import { TRAIT_PATTERNS } from "./parse.mjs";
  *   E4 Mob Attack        "+1 bonus to attack rolls per kobold ally adjacent to its target" (attack window)
  *   E4 Ramshackle Armor  "The first time the kobold is hit during an encounter … –4 penalty to AC until the end
  *                        of the encounter": the effect, on that first hit
+ *   E5 Swarm Attack      "Any enemy that starts its turn within the aura takes 4 damage, and the swarm slides it
+ *                        1 square": at that turn's start (active GM), a damage card on it and the slide picked
+ *   E5 Swarm             "cannot be pulled, pushed, or slid by melee or ranged attacks": forced.mjs skips it
+ *   E5 Bloodsucker       "While grabbing a target, the stirge can't attack and gains a +5 bonus to AC and
+ *                        Reflex": −5 to attacks against its AC / Reflex while it grabs; a warning if it attacks
  */
 
 const plain = (t) => String(t ?? "").replace(/<[^>]+>/g, " ").replace(/[–—−]/g, "-").replace(/\s+/g, " ");
@@ -38,6 +45,12 @@ const MOB = TRAIT_PATTERNS.mob;
 export function attackModifiers(item, attacker, target) {
 	if (!on() || !attacker?.actor) return [];
 	const mods = [];
+	// The target's: Bloodsucker (+N to some defences while it grabs someone)
+	const def = item?.system?.attack?.def;
+	const held = target ? trait(target.actor, TRAIT_PATTERNS.whileGrabbing) : null;
+	if (held && def && defencesIn(held.m[2]).includes(def) && isGrabbing(target.actor)) {
+		mods.push({ key: "monsterGrabbingDefence", label: F("Monster.DefenceWhile", { power: held.item.name, value: held.m[1] }), value: -Number(held.m[1]) });
+	}
 	const mob = trait(attacker.actor, MOB);
 	if (mob && target) {
 		const kind = nameRe(mob.m[2]);
@@ -46,6 +59,58 @@ export function attackModifiers(item, attacker, target) {
 		if (n) mods.push({ key: "monsterMob", label: F("Monster.Mob", { power: mob.item.name, n }), value: Number(mob.m[1]) * n });
 	}
 	return mods;
+}
+
+const DEF_WORDS = { ac: "ac", "armor class": "ac", fortitude: "fort", reflex: "ref", will: "wil" };
+/** "AC and Reflex", "all defenses" → ["ac", "ref"]. */
+export function defencesIn(text) {
+	const t = String(text).toLowerCase();
+	if (/all defen[cs]es/.test(t)) return ["ac", "fort", "ref", "wil"];
+	return Object.entries(DEF_WORDS).filter(([w]) => new RegExp(`\\b${w}\\b`).test(t)).map(([, k]) => k);
+}
+
+/** Is this actor grabbing someone (a Grabbed effect from it on a token of the scene)? */
+export function isGrabbing(actor) {
+	return canvas.tokens.placeables.some((t) => t.actor?.effects?.some((e) => e.statuses?.has?.("grabbed") && !e.disabled
+		&& (e.origin === actor.uuid || e.flags?.[MODULE_ID]?.source === actor.uuid)));
+}
+
+/** dnd4e.preAttackRoll: a monster that can't attack while it grabs is attacking. */
+export function onPreAttackRoll(item, attacker) {
+	if (!on() || !attacker?.actor) return;
+	const held = trait(attacker.actor, TRAIT_PATTERNS.whileGrabbing);
+	if (held && isGrabbing(attacker.actor)) ui.notifications.warn(F("Monster.CantAttackGrabbing", { name: attacker.name, power: held.item.name }));
+}
+
+/** Forced movement from this power can't move this target (Swarm). */
+export function forcedImmune(target, item) {
+	if (!on() || !trait(target?.actor, TRAIT_PATTERNS.forcedImmune)) return false;
+	return !isAreaPower(item) && !isCloseAttack(item);
+}
+
+/* -------------------------------------------- */
+/*  Start of a turn                                */
+/* -------------------------------------------- */
+
+const auraSize = (item) => Number(item.system?.auraSize) || Number(String(item.system?.description?.value ?? "").match(/aura (\d+)/i)?.[1]) || 1;
+
+/** combatTurnChange (active GM): auras that hurt an enemy starting its turn in them. */
+export async function onTurnStart(combat) {
+	if (!on() || !game.users.activeGM?.isSelf || !combat?.started) return;
+	const victim = combat.combatant?.token?.object;
+	if (!victim?.actor || isDefeated(victim)) return;
+	for (const t of canvas.tokens.placeables) {
+		if (t === victim || !t.actor || isDefeated(t) || !areEnemies(t, victim)) continue;
+		const aura = trait(t.actor, TRAIT_PATTERNS.startAura);
+		if (!aura || gridDistance(t, victim) > auraSize(aura.item)) continue;
+		const [, amount, type, mode, squares] = aura.m;
+		await rollDamageCard({ actor: t.actor, formula: amount, type: type ?? "", flavor: F("Monster.AuraFlavor", { power: aura.item.name, target: victim.name }), targets: [victim] });
+		if (mode && setting("clickMovement")) {
+			const kind = /slide/i.test(mode) ? "slide" : /push/i.test(mode) ? "push" : "pull";
+			await pickMovement({ token: victim, mode: kind, squares: Number(squares), source: t, power: aura.item.name, moveOptions: { forced: true } });
+		}
+		log("start aura", t.name, victim.name);
+	}
 }
 
 /* -------------------------------------------- */

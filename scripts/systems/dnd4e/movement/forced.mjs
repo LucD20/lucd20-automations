@@ -7,6 +7,7 @@ import { meleeBasicAttack } from "../reactions/opportunity.mjs";
 import { addPendingAttackMod } from "../features/conditional.mjs";
 import { markFreeUse } from "../actions/hooks.mjs";
 import { forcedMovesFor, allyShiftsFor } from "./parse.mjs";
+import { forcedImmune } from "../monsters/traits.mjs";
 
 /*
  * Movement chosen on the map (see picker.mjs):
@@ -35,7 +36,10 @@ export async function onAttackRolled(itemData, targetData, actor) {
 	const later = shiftAfter.get(actor.uuid);
 	shiftAfter.delete(actor.uuid);
 	for (const move of forcedMovesFor(item)) {
-		for (const target of groups[move.when]) await offerForced({ power: item.name, attacker, target, move });
+		for (const target of groups[move.when]) {
+			if (forcedImmune(target, item)) { ui.notifications.info(F("Monster.ForcedImmune", { name: target.name, power: item.name })); continue; }
+			await offerForced({ power: item.name, attacker, target, move });
+		}
 	}
 	for (const shift of allyShiftsFor(item)) {
 		for (const target of groups[shift.when]) if (target !== attacker && areAllies(attacker, target)) requestShift(target, shift.squares, item.name);

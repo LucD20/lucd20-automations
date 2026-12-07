@@ -3639,7 +3639,11 @@
       "Ramshackle": "<strong>{name}</strong> is hit for the first time: {power}, −{value} AC until the end of the encounter.",
       "ReasonShiftsAway": "<strong>{enemy}</strong> shifts away from <strong>{actor}</strong>.",
       "ReasonAdjacent": "<strong>{enemy}</strong> moves next to <strong>{actor}</strong>.",
-      "ReasonNearMoves": "<strong>{enemy}</strong> moves near <strong>{actor}</strong>."
+      "ReasonNearMoves": "<strong>{enemy}</strong> moves near <strong>{actor}</strong>.",
+      "DefenceWhile": "{power} (+{value} defence)",
+      "CantAttackGrabbing": "{name} can't attack while grabbing ({power}).",
+      "ForcedImmune": "{name} can't be moved by {power} (melee or ranged attacks don't push, pull or slide it).",
+      "AuraFlavor": "{power}: {target} starts its turn in the aura"
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

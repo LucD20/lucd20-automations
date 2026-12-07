@@ -287,7 +287,12 @@
       "DefenceWhile": "{power} (+{value} de defesa)",
       "CantAttackGrabbing": "{name} não pode atacar enquanto agarra ({power}).",
       "ForcedImmune": "{name} não pode ser movido por {power} (ataques corpo a corpo ou à distância não o empurram, puxam ou conduzem).",
-      "AuraFlavor": "{power}: {target} começa o turno na aura"
+      "AuraFlavor": "{power}: {target} começa o turno na aura",
+      "Requirement": "{power}: {text}",
+      "NotGrabbedTarget": "{power}: {target} não está agarrado por esta criatura.",
+      "BasicButton": "{name}: ataque básico corpo a corpo (ação livre)",
+      "AllyInBurst": "um aliado de {name} na explosão pode fazer um ataque básico corpo a corpo como ação livre.",
+      "ReasonGuard": "<strong>{enemy}</strong>, ao lado de <strong>{actor}</strong>, ataca {guarded}."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",

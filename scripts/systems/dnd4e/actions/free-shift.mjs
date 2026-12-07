@@ -1,3 +1,5 @@
+import { specialOf } from "../monsters/parse.mjs";
+
 /*
  * Powers that let *you* shift as part of them ("Shift 1 square before or after you attack",
  * "O bárbaro ajusta 2 quadrados antes de atacar") grant a free shift that doesn't cost a move action.
@@ -18,6 +20,7 @@ function plain(html) {
 export function freeShiftFor(item) {
 	const sys = item?.system;
 	if (item?.type !== "power" || !sys) return 0;
+	if (specialOf(item) === "shiftPull") return 0; // a monster's shift-and-pull: monsters/specials.mjs picks both
 	const texts = [sys.special, sys.effect?.detail, sys.hit?.detail, plain(sys.description?.value)];
 	let best = 0;
 	for (const text of texts) {

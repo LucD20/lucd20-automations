@@ -3643,7 +3643,12 @@
       "DefenceWhile": "{power} (+{value} defence)",
       "CantAttackGrabbing": "{name} can't attack while grabbing ({power}).",
       "ForcedImmune": "{name} can't be moved by {power} (melee or ranged attacks don't push, pull or slide it).",
-      "AuraFlavor": "{power}: {target} starts its turn in the aura"
+      "AuraFlavor": "{power}: {target} starts its turn in the aura",
+      "Requirement": "{power}: {text}",
+      "NotGrabbedTarget": "{power}: {target} isn't grabbed by this creature.",
+      "BasicButton": "{name}: melee basic attack (free action)",
+      "AllyInBurst": "one ally of {name} in the burst can make a melee basic attack as a free action.",
+      "ReasonGuard": "<strong>{enemy}</strong>, next to <strong>{actor}</strong>, attacks {guarded}."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

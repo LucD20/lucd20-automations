@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { F, L, setting, log, tokenForActor, gridDistance, areAllies, areEnemies, isDefeated, isAreaPower, isCloseAttack } from "../utils.mjs";
 import { rollDamageCard } from "../damage-apply.mjs";
 import { pickMovement } from "../movement/picker.mjs";
+import { isOpportunityAttack } from "../reactions/opportunity.mjs";
 import { createEffects, showIconAlways } from "../effects.mjs";
 import { TRAIT_PATTERNS } from "./parse.mjs";
 
@@ -16,6 +17,10 @@ import { TRAIT_PATTERNS } from "./parse.mjs";
  *   E5 Swarm             "cannot be pulled, pushed, or slid by melee or ranged attacks": forced.mjs skips it
  *   E5 Bloodsucker       "While grabbing a target, the stirge can't attack and gains a +5 bonus to AC and
  *                        Reflex": −5 to attacks against its AC / Reflex while it grabs; a warning if it attacks
+ *   E6 Pursue and Attack "When the iron defender makes an opportunity attack, it shifts 1 square before and
+ *                        after the attack": a shift picked when the opportunity attack is used, another after it
+ *   E6 Requirements      "cannot be grabbing a creature" (Mandible Grab), "one creature grabbed by the ankheg"
+ *                        (Gnaw and Scuttle): a warning when they don't hold
  */
 
 const plain = (t) => String(t ?? "").replace(/<[^>]+>/g, " ").replace(/[–—−]/g, "-").replace(/\s+/g, " ");
@@ -75,11 +80,37 @@ export function isGrabbing(actor) {
 		&& (e.origin === actor.uuid || e.flags?.[MODULE_ID]?.source === actor.uuid)));
 }
 
-/** dnd4e.preAttackRoll: a monster that can't attack while it grabs is attacking. */
-export function onPreAttackRoll(item, attacker) {
-	if (!on() || !attacker?.actor) return;
-	const held = trait(attacker.actor, TRAIT_PATTERNS.whileGrabbing);
-	if (held && isGrabbing(attacker.actor)) ui.notifications.warn(F("Monster.CantAttackGrabbing", { name: attacker.name, power: held.item.name }));
+const grabbedByActor = (target, actor) => !!target?.actor?.effects?.some((e) => e.statuses?.has?.("grabbed") && !e.disabled
+	&& (e.origin === actor.uuid || e.flags?.[MODULE_ID]?.source === actor.uuid));
+
+/** dnd4e.preAttackRoll: warnings when a monster's power can't be used like this. */
+export function onPreAttackRoll(item, attacker, target) {
+	if (!on() || attacker?.actor?.type !== "NPC") return;
+	const actor = attacker.actor;
+	const held = trait(actor, TRAIT_PATTERNS.whileGrabbing);
+	if (held && isGrabbing(actor)) ui.notifications.warn(F("Monster.CantAttackGrabbing", { name: attacker.name, power: held.item.name }));
+	const req = String(item?.system?.requirement ?? "");
+	if (/cannot be grabbing/i.test(req) && isGrabbing(actor)) ui.notifications.warn(F("Monster.Requirement", { power: item.name, text: req }));
+	if (target && /grabbed by (?:the|it|him|her)\b/i.test(String(item?.system?.attack?.detail ?? "")) && !grabbedByActor(target, actor)) {
+		ui.notifications.warn(F("Monster.NotGrabbedTarget", { power: item.name, target: target.name }));
+	}
+}
+
+/* -------------------------------------------- */
+/*  Opportunity attacks with a shift (Pursue and Attack) */
+/* -------------------------------------------- */
+
+const pursuing = new Map(); // actor uuid -> { squares, time }
+
+/** dnd4e.usePower: an opportunity attack by a monster that shifts before and after it. */
+export async function onUsePower(item, actor) {
+	if (!on() || actor?.type !== "NPC" || !isOpportunityAttack(actor)) return;
+	const p = trait(actor, TRAIT_PATTERNS.pursue);
+	const me = tokenForActor(actor);
+	if (!p || !me) return;
+	const squares = Number(p.m[1]) || 1;
+	pursuing.set(actor.uuid, { squares, time: Date.now() });
+	await pickMovement({ token: me, mode: "shift", squares, power: p.item.name, moveOptions: { countMovement: false } });
 }
 
 /** Forced movement from this power can't move this target (Swarm). */
@@ -122,6 +153,12 @@ const RAMSHACKLE = TRAIT_PATTERNS.ramshackle;
 /** dnd4e.rollAttack (attacker's client), any attacker: traits of the creatures hit. */
 export async function onAttackRolled(itemData, targetData, attackerActor) {
 	if (!on()) return;
+	const pursue = pursuing.get(attackerActor?.uuid);
+	if (pursue) {
+		pursuing.delete(attackerActor.uuid);
+		const me = tokenForActor(attackerActor);
+		if (me && Date.now() - pursue.time < 5 * 60 * 1000) await pickMovement({ token: me, mode: "shift", squares: pursue.squares, power: trait(attackerActor, TRAIT_PATTERNS.pursue)?.item.name ?? "", moveOptions: { countMovement: false } });
+	}
 	for (const target of targetData?.targetHit ?? []) {
 		const actor = target.actor;
 		const ram = trait(actor, RAMSHACKLE);

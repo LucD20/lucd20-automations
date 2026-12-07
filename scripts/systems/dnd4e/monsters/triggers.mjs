@@ -9,6 +9,8 @@ import { monsterTriggersOf } from "./parse.mjs";
  *   enemyAdjacent      "an enemy moves adjacent to the kobold"
  *   shiftsAway         "an adjacent enemy shifts away from the kobold"
  *   enemyNearMoves     "an enemy within 5 squares of the goblin moves"
+ *   guardAttacked      "an adjacent enemy attacks a creature guarded by the iron defender": any ally of the
+ *                      defender counts as guarded (the GM decides on the card)
  */
 
 /** Squares between a footprint placed at (x, y) and a token. */
@@ -56,3 +58,25 @@ export async function onMoveToken(tokenDoc, movement) {
 		log("monster movement trigger", t.name, reason, tokenDoc.name);
 	}
 }
+
+/** dnd4e.rollAttack (attacker's client): attacks that trigger monster powers. */
+export async function onAttackRolled(itemData, targetData, attackerActor) {
+	if (!setting("monsterTriggers") || !game.combat?.started || !attackerActor) return;
+	const attacker = canvas.tokens.placeables.find((t) => t.actor === attackerActor) ?? null;
+	if (!attacker) return;
+	const targets = targetData?.targets ?? [];
+	for (const t of canvas.tokens.placeables) {
+		const actor = t.actor;
+		if (!actor || actor.type !== "NPC" || t === attacker || isDefeated(t) || !areEnemies(t, attacker)) continue;
+		const powers = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) =>
+			x.kind === "guardAttacked" && footDistance(t, attacker) <= 1 && targets.some((v) => v !== t && v.document?.disposition === t.document.disposition)));
+		if (!powers.length) continue;
+		const guarded = targets.filter((v) => v !== t && v.document?.disposition === t.document.disposition).map((v) => v.name).join(", ");
+		await postCard({ actor, token: t, powers, reasonKey: "Monster.ReasonGuard", reasonData: { enemy: attacker.name, actor: t.name, guarded }, targetToken: attacker });
+	}
+}
+
+const footDistance = (a, b) => {
+	const A = footprint(a), B = footprint(b);
+	return Math.max(Math.max(0, B.x0 - A.x1, A.x0 - B.x1), Math.max(0, B.y0 - A.y1, A.y0 - B.y1));
+};

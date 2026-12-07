@@ -69,6 +69,7 @@ Hooks.once("lucd20-automations.init", () => {
 	conditional.registerConditionalHooks();
 	forcedMove.registerMovementHooks();
 	textOverrides.registerTextOverrideHooks();
+	monsterSpecials.registerSpecialHooks();
 	const api = game.modules.get(MODULE_ID).api ?? (game.modules.get(MODULE_ID).api = {});
 	api.dnd4e = {
 		applyMark: mark.applyMark,
@@ -98,6 +99,7 @@ Hooks.on("dnd4e.usePower", async (item) => {
 		}
 		await forcedMove.onUsePower(item, actor);
 		await charge.onUsePower(item, actor);
+		await monsterTraits.onUsePower(item, actor);
 		await monsterSpecials.onUsePower(item, actor);
 	} catch (err) {
 		console.error(`${MODULE_ID} | usePower`, err);
@@ -121,6 +123,8 @@ Hooks.on("dnd4e.rollAttack", async (itemData, targetData, speaker) => {
 		await classFeatures.onAttackRolled(itemData, targetData, actor);
 		await monsters.onAttackRolled(itemData, targetData, actor);
 		await monsterTraits.onAttackRolled(itemData, targetData, actor);
+		await monsterSpecials.onAttackRolled(itemData, targetData, actor);
+		await monsterTriggers.onAttackRolled(itemData, targetData, actor);
 	} catch (err) {
 		console.error(`${MODULE_ID} | rollAttack`, err);
 	}
@@ -142,7 +146,7 @@ Hooks.on("renderRollDialog", (app, element) => {
 Hooks.on("dnd4e.preAttackRoll", (item, attacker, target, config) => {
 	try {
 		monsters.onPreAttackRoll(item, attacker, target, config);
-		monsterTraits.onPreAttackRoll(item, attacker);
+		monsterTraits.onPreAttackRoll(item, attacker, target);
 		onHit.onPreAttackRoll(item, attacker, target, config);
 	} catch (err) {
 		console.error(`${MODULE_ID} | preAttackRoll`, err);

@@ -154,6 +154,10 @@ const powerText = (item) => clean([item?.system?.effect?.detail, item?.system?.h
 export const SPECIAL_PATTERNS = {
 	// E1 Ravenous Wolf, Drag Away
 	dragAway: /moves? (?:up to )?half (?:its|his|her) speed and pulls? (?:a|the) creature (?:it|he|she) (?:has grabbed|is grabbing) with (?:it|him|her)/i,
+	// E6 Ankheg, Gnaw and Scuttle (after the hit)
+	shiftPull: /then shifts (\d+) squares? and pulls the target to a square adjacent to its new (?:location|position|space)/i,
+	// E6 Speelock, Animus Rays (after the attack)
+	allyBasicInBurst: /one ally in the (?:burst|blast|area) can make a (?:melee )?basic attack as a free action/i,
 };
 
 /** The key of the special a power is, or null. */
@@ -178,6 +182,7 @@ export function monsterTriggersOf(item) {
 	if (/\ban? enemy moves adjacent to\b/i.test(t)) out.push({ kind: "enemyAdjacent" });
 	const near = t.match(/\ban? enemy within (\d+) squares? of [^.]*? moves\b/i);
 	if (near) out.push({ kind: "enemyNearMoves", range: Number(near[1]) });
+	if (/\ban? adjacent enemy attacks a creature guarded by\b/i.test(t)) out.push({ kind: "guardAttacked" });
 	return out;
 }
 
@@ -194,6 +199,8 @@ export const TRAIT_PATTERNS = {
 	forcedImmune: /cannot be pulled, pushed, or slid by melee or ranged attacks/i,
 	// E5 Stirge, Bloodsucker
 	whileGrabbing: /while grabbing a target, [^.]*?can(?:not|['’]t) attack and gains a \+(\d+) bonus to ([A-Za-z ,]+?)(?:\.|$)/i,
+	// E6 Iron Defender, Pursue and Attack
+	pursue: /when (?:the [\w\s]+?|it) makes an opportunity attack, it shifts (\d+) squares? before and after the attack/i,
 };
 
 /** The key of the trait a power is, or null. */

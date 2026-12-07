@@ -37,6 +37,10 @@ const assert = require("assert");
     o.attackAlt = P.attackAltFor(pw("", { attack: "Melee 1 (one creature); +7 vs. AC, or +9 while the beast is bloodied" }));
     o.splash = P.splashFor(pw("1d6 + 2 thunder damage, and one enemy within 3 squares of the target takes 4 thunder damage."));
     o.special = P.specialOf(pw("", { effect: "The hound moves half its speed and pulls a creature it has grabbed with it." }));
+    o.specials6 = [P.specialOf(pw("1d6 damage. The beetle then shifts 3 squares and pulls the target to a square adjacent to its new location.")),
+      P.specialOf(pw("", { effect: "One ally in the burst can make a melee basic attack as a free action." }))];
+    o.guard = P.monsterTriggersOf({ type: "power", system: { actionType: "reaction", trigger: "An adjacent enemy attacks a creature guarded by the golem." } }).map(x => x.kind);
+    o.pursue = P.traitOf({ system: { effect: { detail: "When the hound makes an opportunity attack, it shifts 1 square before and after the attack." } } });
     o.diff = [P.formulaDiff("1d6 + 5", "2d6 + 5"), P.formulaDiff("4", "6"), P.formulaDiff("1d6", "1d8")];
 
     // Riders applied on a hit (GM: effects created directly on the target).
@@ -143,6 +147,8 @@ const assert = require("assert");
   assert.deepStrictEqual(out.attackAlt, { bonus: 2, when: { kind: "bloodied" } });
   assert.deepStrictEqual(out.splash, { who: "enemy", range: 3, amount: "4", type: "thunder" });
   assert.strictEqual(out.special, "dragAway");
+  assert.deepStrictEqual(out.specials6, ["shiftPull", "allyBasicInBurst"]);
+  assert.deepStrictEqual([out.guard, out.pursue], [["guardAttacked"], "pursue"]);
   assert.deepStrictEqual(out.diff, ["1d6", "2", null]);
   assert.deepStrictEqual(out.created, [{ on: "pc", name: "Test Power: Slowed, ongoing 5 acid", statuses: ["slowed"], dur: "saveEnd", dots: [{ amount: "5", types: ["acid"] }], origin: "Actor.ankheg" }]);
   assert.strictEqual(out.skipped, 0, "not for player characters, not when the power has its own effects");

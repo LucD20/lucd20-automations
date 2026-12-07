@@ -3648,7 +3648,13 @@
       "NotGrabbedTarget": "{power}: {target} isn't grabbed by this creature.",
       "BasicButton": "{name}: melee basic attack (free action)",
       "AllyInBurst": "one ally of {name} in the burst can make a melee basic attack as a free action.",
-      "ReasonGuard": "<strong>{enemy}</strong>, next to <strong>{actor}</strong>, attacks {guarded}."
+      "ReasonGuard": "<strong>{enemy}</strong>, next to <strong>{actor}</strong>, attacks {guarded}.",
+      "ReasonMissed": "<strong>{enemy}</strong> missed <strong>{actor}</strong>.",
+      "Rolled": "rolled {total}: {power}.",
+      "UseButton": "Use {power}",
+      "SummonLimit": "{power}: already used {limit} times this encounter.",
+      "SummonMissing": "No actor named {name} in the world or the compendiums.",
+      "Summoned": "{power}: {name} appears ({n} of {limit} this encounter)."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

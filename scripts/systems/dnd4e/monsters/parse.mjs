@@ -158,7 +158,33 @@ export const SPECIAL_PATTERNS = {
 	shiftPull: /then shifts (\d+) squares? and pulls the target to a square adjacent to its new (?:location|position|space)/i,
 	// E6 Speelock, Animus Rays (after the attack)
 	allyBasicInBurst: /one ally in the (?:burst|blast|area) can make a (?:melee )?basic attack as a free action/i,
+	// E7 Rort, Chaotic Tome
+	rollTable: /roll a d(\d+) to determine which of the following powers/i,
+	// E7 Rort, Page of Summoning
+	summon: /\ban? ([a-z][\w\s-]*?) appears in a square adjacent to [^.]*\.\s*roll initiative for/i,
 };
+
+const FACES = { "⚀": 1, "⚁": 2, "⚂": 3, "⚃": 4, "⚄": 5, "⚅": 6 };
+/** "Chaotic Tome rolled ⚂ ⚃." → [3, 4] when the requirement names this parent power, else null. */
+export function rolledFaces(requirement, parentName) {
+	const t = String(requirement ?? "");
+	const i = t.toLowerCase().indexOf(String(parentName).toLowerCase());
+	if (i < 0 || !/\brolled\b/i.test(t)) return null;
+	const rest = t.slice(i + parentName.length);
+	const faces = [...rest].map((c) => FACES[c]).filter(Boolean);
+	for (const m of rest.matchAll(/\b([1-9])(?:\s*[-–]\s*([1-9]))?\b/g)) {
+		const a = Number(m[1]), b = Number(m[2] ?? m[1]);
+		for (let n = a; n <= b; n++) faces.push(n);
+	}
+	return faces.length ? [...new Set(faces)] : null;
+}
+
+const NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+/** "can summon no more than three oozes per encounter" → 3 (null when the power says nothing). */
+export function perEncounterLimit(text) {
+	const m = String(text ?? "").match(/no more than (\w+) [\w\s-]*? per encounter/i);
+	return m ? (NUMBERS[m[1].toLowerCase()] ?? (Number(m[1]) || null)) : null;
+}
 
 /** The key of the special a power is, or null. */
 export function specialOf(item) {
@@ -183,6 +209,7 @@ export function monsterTriggersOf(item) {
 	const near = t.match(/\ban? enemy within (\d+) squares? of [^.]*? moves\b/i);
 	if (near) out.push({ kind: "enemyNearMoves", range: Number(near[1]) });
 	if (/\ban? adjacent enemy attacks a creature guarded by\b/i.test(t)) out.push({ kind: "guardAttacked" });
+	if (/\bis missed by an attack\b/i.test(t)) out.push({ kind: "missed" });
 	return out;
 }
 

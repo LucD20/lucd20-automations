@@ -292,7 +292,13 @@
       "NotGrabbedTarget": "{power}: {target} não está agarrado por esta criatura.",
       "BasicButton": "{name}: ataque básico corpo a corpo (ação livre)",
       "AllyInBurst": "um aliado de {name} na explosão pode fazer um ataque básico corpo a corpo como ação livre.",
-      "ReasonGuard": "<strong>{enemy}</strong>, ao lado de <strong>{actor}</strong>, ataca {guarded}."
+      "ReasonGuard": "<strong>{enemy}</strong>, ao lado de <strong>{actor}</strong>, ataca {guarded}.",
+      "ReasonMissed": "<strong>{enemy}</strong> errou <strong>{actor}</strong>.",
+      "Rolled": "rolou {total}: {power}.",
+      "UseButton": "Usar {power}",
+      "SummonLimit": "{power}: já usado {limit} vezes neste encontro.",
+      "SummonMissing": "Nenhum ator chamado {name} no mundo ou nos compêndios.",
+      "Summoned": "{power}: {name} aparece ({n} de {limit} neste encontro)."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",

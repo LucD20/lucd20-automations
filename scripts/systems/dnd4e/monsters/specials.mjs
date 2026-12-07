@@ -1,7 +1,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { F, setting, log, tokenForActor, footprint, gridDistance } from "../utils.mjs";
 import { pickMovement, moveTokenAlong } from "../movement/picker.mjs";
-import { specialOf, SPECIAL_PATTERNS } from "./parse.mjs";
+import { specialOf, SPECIAL_PATTERNS, rolledFaces, perEncounterLimit } from "./parse.mjs";
+import { findFreeSpot } from "../../../core/placement.js";
 import { meleeBasicAttack } from "../reactions/opportunity.mjs";
 import { markFreeUse } from "../actions/hooks.mjs";
 import { isDefeated, areAllies } from "../utils.mjs";
@@ -17,6 +18,11 @@ import { isDefeated, areAllies } from "../utils.mjs";
  *      new location": the shift is picked, the target follows (the general free shift leaves this one alone).
  *   E6 Speelock, Animus Rays: "one ally in the burst can make a melee basic attack as a free action": a card with
  *      a button for each ally in the area (the newest area placed, else the targets' squares).
+ *   E7 Rort, Chaotic Tome: "Roll a d6 to determine which of the following powers Rort uses": the d6 is rolled
+ *      and a card offers the power whose requirement names that result ("Chaotic Tome rolled ⚂ ⚃").
+ *   E7 Rort, Page of Summoning: "A gray ooze appears in a square adjacent to Rort. Roll initiative for the ooze":
+ *      the creature (a world actor of that name, else from a compendium) is placed in the nearest free square,
+ *      added to the combat with its initiative rolled; "no more than three … per encounter" is counted.
  */
 
 /** Creatures this actor is grabbing (Grabbed effects whose source or origin is it). */
@@ -43,7 +49,57 @@ const SPECIALS = {
 		await moveTokenAlong(prey.document, trail, { forced: true });
 		log("drag away", actor.name, prey.name, trail);
 	},
+	rollTable: async (item, actor) => {
+		const m = SPECIAL_PATTERNS.rollTable.exec(String(item.system?.effect?.detail ?? "") + " " + String(item.system?.description?.value ?? ""));
+		const die = Number(m?.[1]) || 6;
+		const roll = await new Roll(`1d${die}`).evaluate();
+		await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name });
+		const pick = actor.items.find((i) => i.type === "power" && i !== item && rolledFaces(i.system?.requirement, item.name)?.includes(roll.total));
+		if (!pick) return;
+		await ChatMessage.create({
+			speaker: ChatMessage.getSpeaker({ actor }),
+			whisper: game.users.filter((u) => u.isGM || actor.testUserPermission?.(u, "OWNER")).map((u) => u.id),
+			content: `<div class="d4ea-move-card"><p><strong>${foundry.utils.escapeHTML(item.name)}</strong>: ${foundry.utils.escapeHTML(F("Monster.Rolled", { total: roll.total, power: pick.name }))}</p>
+				<button type="button" class="d4ea-monster-use" data-actor="${actor.uuid}" data-item="${pick.id}"><i class="fa-solid fa-book-open"></i> ${foundry.utils.escapeHTML(F("Monster.UseButton", { power: pick.name }))}</button></div>`,
+			flags: { [MODULE_ID]: { monsterUse: true } },
+		});
+	},
+	summon: async (item, actor, me) => {
+		const text = `${item.system?.effect?.detail ?? ""} ${item.system?.description?.value ?? ""}`.replace(/<[^>]+>/g, " ");
+		const name = SPECIAL_PATTERNS.summon.exec(text)?.[1]?.trim();
+		if (!name) return;
+		const combat = game.combat;
+		const limit = perEncounterLimit(`${item.system?.special ?? ""} ${text}`);
+		const key = `${me.document.id}.${item.id}`;
+		const count = Number(combat?.getFlag?.(MODULE_ID, `summons.${key}`)) || 0;
+		if (limit && count >= limit) return ui.notifications.warn(F("Monster.SummonLimit", { power: item.name, limit }));
+		const source = await summonSource(name);
+		if (!source) return ui.notifications.warn(F("Monster.SummonMissing", { name }));
+		const proto = await source.getTokenDocument();
+		const w = Math.max(1, Math.round(proto.width)), h = Math.max(1, Math.round(proto.height));
+		const spot = findFreeSpot(me.center, w, h);
+		if (!spot) return;
+		const [token] = await canvas.scene.createEmbeddedDocuments("Token", [{ ...proto.toObject(), x: spot.x, y: spot.y, disposition: me.document.disposition }]);
+		if (combat && token) {
+			const [c] = await combat.createEmbeddedDocuments("Combatant", [{ tokenId: token.id, sceneId: canvas.scene.id, actorId: source.id }]);
+			if (c) await combat.rollInitiative([c.id]);
+			await combat.setFlag(MODULE_ID, `summons.${key}`, count + 1);
+		}
+		ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p>${F("Monster.Summoned", { name: token?.name ?? name, power: item.name, n: count + 1, limit: limit ?? "∞" })}</p>` });
+	},
 };
+
+/** A world actor with this name (singular or plural), else one imported from an Actor compendium. */
+async function summonSource(name) {
+	const re = new RegExp(`^${name.replace(/s$/i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?$`, "i");
+	const world = game.actors.find((a) => re.test(a.name));
+	if (world) return world;
+	for (const pack of game.packs.filter((p) => p.documentName === "Actor")) {
+		const entry = (await pack.getIndex()).find((e) => re.test(e.name));
+		if (entry) return game.actors.importFromCompendium(pack, entry._id);
+	}
+	return null;
+}
 
 /** Pick the actor's shift, then move `follower` along behind it (it ends adjacent, in the square before the end). */
 async function shiftAndDrag(item, me, follower, squares) {
@@ -81,10 +137,20 @@ async function onBasicButton(ev) {
 	else await power.roll();
 }
 
+async function onUseButton(ev) {
+	const actor = fromUuidSync(ev.currentTarget.dataset.actor);
+	const item = actor?.items?.get(ev.currentTarget.dataset.item);
+	if (!actor?.isOwner || !item) return;
+	markFreeUse(actor); // the roll's power already took the action
+	ev.currentTarget.disabled = true;
+	if (typeof actor.usePower === "function") await actor.usePower(item, { configureDialog: true, fastForward: false });
+	else await item.roll();
+}
+
 export function registerSpecialHooks() {
 	Hooks.on("renderChatMessageHTML", (message, html) => {
-		if (!message.flags?.[MODULE_ID]?.monsterBasic) return;
-		html.querySelectorAll(".d4ea-monster-basic").forEach((b) => b.addEventListener("click", onBasicButton));
+		if (message.flags?.[MODULE_ID]?.monsterBasic) html.querySelectorAll(".d4ea-monster-basic").forEach((b) => b.addEventListener("click", onBasicButton));
+		if (message.flags?.[MODULE_ID]?.monsterUse) html.querySelectorAll(".d4ea-monster-use").forEach((b) => b.addEventListener("click", onUseButton));
 	});
 }
 

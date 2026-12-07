@@ -9,6 +9,7 @@ import { monsterTriggersOf } from "./parse.mjs";
  *   enemyAdjacent      "an enemy moves adjacent to the kobold"
  *   shiftsAway         "an adjacent enemy shifts away from the kobold"
  *   enemyNearMoves     "an enemy within 5 squares of the goblin moves"
+ *   missed             "the goblin is missed by an attack" (Goblin Tactics)
  *   guardAttacked      "an adjacent enemy attacks a creature guarded by the iron defender": any ally of the
  *                      defender counts as guarded (the GM decides on the card)
  */
@@ -65,6 +66,12 @@ export async function onAttackRolled(itemData, targetData, attackerActor) {
 	const attacker = canvas.tokens.placeables.find((t) => t.actor === attackerActor) ?? null;
 	if (!attacker) return;
 	const targets = targetData?.targets ?? [];
+	for (const t of targetData?.targetMissed ?? []) {
+		const actor = t.actor;
+		if (!actor || actor.type !== "NPC" || t === attacker || isDefeated(t)) continue;
+		const powers = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) => x.kind === "missed"));
+		if (powers.length) await postCard({ actor, token: t, powers, reasonKey: "Monster.ReasonMissed", reasonData: { enemy: attacker.name, actor: t.name }, targetToken: attacker });
+	}
 	for (const t of canvas.tokens.placeables) {
 		const actor = t.actor;
 		if (!actor || actor.type !== "NPC" || t === attacker || isDefeated(t) || !areEnemies(t, attacker)) continue;

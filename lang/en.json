@@ -3654,7 +3654,15 @@
       "UseButton": "Use {power}",
       "SummonLimit": "{power}: already used {limit} times this encounter.",
       "SummonMissing": "No actor named {name} in the world or the compendiums.",
-      "Summoned": "{power}: {name} appears ({n} of {limit} this encounter)."
+      "Summoned": "{power}: {name} appears ({n} of {limit} this encounter).",
+      "ReasonMarkedOther": "<strong>{enemy}</strong>, marked by <strong>{actor}</strong>, attacks someone else.",
+      "RangedButton": "{name}: ranged basic attack (free action)",
+      "ChooseBeast": "{power}: which beast?",
+      "NoBeast": "{power}: no allied beast within {range} squares.",
+      "CommandBeast": "{name} shifts half its speed (picked on the map) and makes a melee attack, in either order.",
+      "MoveAndAttack": "{name} moves half its speed (picked on the map) and attacks at any point of that move.",
+      "SpikesFlavor": "{power}: {target} attacked from next to it",
+      "LastInstinct": "{name} drops: it can make a basic attack."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

@@ -162,6 +162,12 @@ export const SPECIAL_PATTERNS = {
 	rollTable: /roll a d(\d+) to determine which of the following powers/i,
 	// E7 Rort, Page of Summoning
 	summon: /\ban? ([a-z][\w\s-]*?) appears in a square adjacent to [^.]*\.\s*roll initiative for/i,
+	// E8 Goblin Beast Marshal, Command the Predator
+	commandBeast: /one allied beast within (\d+) squares of [^.]*? can (?:use a free action to )?shift half its speed and make a melee (?:basic )?attack/i,
+	// E8 Goblin Beast Marshal, Block the Escape
+	blockEscape: /the [\w\s]+? and one allied beast within (\d+) squares of the triggering enemy can each shift half (?:its|their) speed/i,
+	// E8 Wolf Packmate, Predator's Strafe; E12 Goblin Warrior, Mobile Ranged Attack
+	moveAndAttack: /(shifts|moves) (?:up to )?half its speed(?: and makes a melee basic attack at any point during that move|\. at any point during that movement, it makes one ranged attack)/i,
 };
 
 const FACES = { "⚀": 1, "⚁": 2, "⚂": 3, "⚃": 4, "⚄": 5, "⚅": 6 };
@@ -210,6 +216,7 @@ export function monsterTriggersOf(item) {
 	if (near) out.push({ kind: "enemyNearMoves", range: Number(near[1]) });
 	if (/\ban? adjacent enemy attacks a creature guarded by\b/i.test(t)) out.push({ kind: "guardAttacked" });
 	if (/\bis missed by an attack\b/i.test(t)) out.push({ kind: "missed" });
+	if (/\ban? adjacent enemy that is marked by [^.]*? makes an attack that does not include\b/i.test(t)) out.push({ kind: "markedAttacksOther" });
 	return out;
 }
 
@@ -228,6 +235,10 @@ export const TRAIT_PATTERNS = {
 	whileGrabbing: /while grabbing a target, [^.]*?can(?:not|['’]t) attack and gains a \+(\d+) bonus to ([A-Za-z ,]+?)(?:\.|$)/i,
 	// E6 Iron Defender, Pursue and Attack
 	pursue: /when (?:the [\w\s]+?|it) makes an opportunity attack, it shifts (\d+) squares? before and after the attack/i,
+	// E8 Bloodmonger Wolf, Jagged Spikes
+	spikes: /whenever an enemy adjacent to (?:the [\w\s]+?|it) attacks it, that enemy takes (\d+)(?: (acid|cold|fire|force|lightning|necrotic|poison|psychic|radiant|thunder))? damage/i,
+	// E8 Goblin Beast Marshal, Last Instinct (an aura)
+	lastInstinct: /when any allied beast within the aura drops to 0 hit points, the beast can make a (?:melee )?basic attack/i,
 };
 
 /** The key of the trait a power is, or null. */

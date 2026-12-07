@@ -156,9 +156,21 @@ export function onMoveToken(tokenDoc, movement, operation) {
 	}
 }
 
+const noProvoke = new Map(); // actor uuid -> timestamp: its next ranged / area attack doesn't provoke
+
+/** The actor's next ranged or area attack doesn't provoke (a monster's "ranged attack without provoking"). */
+export function skipNextProvoke(actor) {
+	if (actor) noProvoke.set(actor.uuid, Date.now());
+}
+
 /** dnd4e.usePower hook (attacker's client): ranged and area attacks provoke from adjacent enemies. */
 export function onUsePower(item) {
 	if (!setting("opportunityAttacks") || !game.combat?.started) return;
+	const skip = noProvoke.get(item?.actor?.uuid);
+	if (skip) {
+		noProvoke.delete(item.actor.uuid);
+		if (Date.now() - skip < 5 * 60 * 1000) return;
+	}
 	const sys = item?.system;
 	if (!sys?.attack?.isAttack) return;
 	const attacker = tokenForActor(item.actor);

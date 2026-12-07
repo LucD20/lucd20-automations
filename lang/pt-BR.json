@@ -298,7 +298,15 @@
       "UseButton": "Usar {power}",
       "SummonLimit": "{power}: já usado {limit} vezes neste encontro.",
       "SummonMissing": "Nenhum ator chamado {name} no mundo ou nos compêndios.",
-      "Summoned": "{power}: {name} aparece ({n} de {limit} neste encontro)."
+      "Summoned": "{power}: {name} aparece ({n} de {limit} neste encontro).",
+      "ReasonMarkedOther": "<strong>{enemy}</strong>, marcado por <strong>{actor}</strong>, ataca outra criatura.",
+      "RangedButton": "{name}: ataque básico à distância (ação livre)",
+      "ChooseBeast": "{power}: qual fera?",
+      "NoBeast": "{power}: nenhuma fera aliada a até {range} quadrados.",
+      "CommandBeast": "{name} se ajusta metade do seu deslocamento (escolhido no mapa) e faz um ataque corpo a corpo, em qualquer ordem.",
+      "MoveAndAttack": "{name} se move metade do seu deslocamento (escolhido no mapa) e ataca em qualquer ponto desse movimento.",
+      "SpikesFlavor": "{power}: {target} atacou do lado dele",
+      "LastInstinct": "{name} cai: pode fazer um ataque básico."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",

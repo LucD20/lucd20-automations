@@ -43,6 +43,13 @@ const assert = require("assert");
       P.specialOf(pw("", { effect: "A fire beetle appears in a square adjacent to the imp. Roll initiative for the beetle." })),
       P.rolledFaces("Wild Book rolled ⚄ ⚅.", "Wild Book"), P.rolledFaces("Other Book rolled ⚄.", "Wild Book"), P.perEncounterLimit("no more than two beetles per encounter"),
       P.monsterTriggersOf({ type: "power", system: { actionType: "reaction", trigger: "The imp is missed by an attack." } }).map(x => x.kind)];
+    o.e8 = [P.specialOf(pw("", { effect: "One allied beast within 8 squares of the gnoll can use a free action to shift half its speed and make a melee attack in either order." })),
+      P.specialOf(pw("", { effect: "The gnoll and one allied beast within 4 squares of the triggering enemy can each shift half its speed." })),
+      P.specialOf(pw("", { effect: "The hyena shifts half its speed and makes a melee basic attack at any point during that move." })),
+      P.specialOf(pw("", { effect: "The archer moves up to half its speed. At any point during that movement, it makes one ranged attack without provoking opportunity attacks." })),
+      P.traitOf({ system: { effect: { detail: "Whenever an enemy adjacent to the porcupine attacks it, that enemy takes 2 damage." } } }),
+      P.traitOf({ system: { effect: { detail: "When any allied beast within the aura drops to 0 hit points, the beast can make a basic attack." } } }),
+      P.monsterTriggersOf({ type: "power", system: { actionType: "reaction", trigger: "An adjacent enemy that is marked by the boar makes an attack that does not include the boar." } }).map(x => x.kind)];
     o.guard = P.monsterTriggersOf({ type: "power", system: { actionType: "reaction", trigger: "An adjacent enemy attacks a creature guarded by the golem." } }).map(x => x.kind);
     o.pursue = P.traitOf({ system: { effect: { detail: "When the hound makes an opportunity attack, it shifts 1 square before and after the attack." } } });
     o.diff = [P.formulaDiff("1d6 + 5", "2d6 + 5"), P.formulaDiff("4", "6"), P.formulaDiff("1d6", "1d8")];
@@ -153,6 +160,7 @@ const assert = require("assert");
   assert.strictEqual(out.special, "dragAway");
   assert.deepStrictEqual(out.specials6, ["shiftPull", "allyBasicInBurst"]);
   assert.deepStrictEqual([out.guard, out.pursue], [["guardAttacked"], "pursue"]);
+  assert.deepStrictEqual(out.e8, ["commandBeast", "blockEscape", "moveAndAttack", "moveAndAttack", "spikes", "lastInstinct", ["markedAttacksOther"]]);
   assert.deepStrictEqual(out.e7, ["rollTable", "summon", [5, 6], null, 2, ["missed"]]);
   assert.deepStrictEqual(out.diff, ["1d6", "2", null]);
   assert.deepStrictEqual(out.created, [{ on: "pc", name: "Test Power: Slowed, ongoing 5 acid", statuses: ["slowed"], dur: "saveEnd", dots: [{ amount: "5", types: ["acid"] }], origin: "Actor.ankheg" }]);

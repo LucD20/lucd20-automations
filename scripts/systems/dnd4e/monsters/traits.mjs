@@ -19,6 +19,10 @@ import { TRAIT_PATTERNS } from "./parse.mjs";
  *                        Reflex": −5 to attacks against its AC / Reflex while it grabs; a warning if it attacks
  *   E6 Pursue and Attack "When the iron defender makes an opportunity attack, it shifts 1 square before and
  *                        after the attack": a shift picked when the opportunity attack is used, another after it
+ *   E8 Jagged Spikes     "Whenever an enemy adjacent to the wolf attacks it, that enemy takes 3 damage": a damage
+ *                        card on the attacker (hit or miss)
+ *   E8 Last Instinct     (aura) "When any allied beast within the aura drops to 0 hit points, the beast can make a
+ *                        basic attack": a card with that beast's free melee basic attack
  *   E6 Requirements      "cannot be grabbing a creature" (Mandible Grab), "one creature grabbed by the ankheg"
  *                        (Gnaw and Scuttle): a warning when they don't hold
  */
@@ -153,6 +157,13 @@ const RAMSHACKLE = TRAIT_PATTERNS.ramshackle;
 /** dnd4e.rollAttack (attacker's client), any attacker: traits of the creatures hit. */
 export async function onAttackRolled(itemData, targetData, attackerActor) {
 	if (!on()) return;
+	// Jagged Spikes: an adjacent enemy attacking the creature takes damage (once per attack).
+	const attacker = tokenForActor(attackerActor);
+	for (const target of targetData?.targets ?? []) {
+		const spikes = trait(target.actor, TRAIT_PATTERNS.spikes);
+		if (!spikes || !attacker || attacker === target || !areEnemies(attacker, target) || gridDistance(attacker, target) > 1) continue;
+		await rollDamageCard({ actor: target.actor, formula: spikes.m[1], type: spikes.m[2] ?? "", flavor: F("Monster.SpikesFlavor", { power: spikes.item.name, target: attacker.name }), targets: [attacker] });
+	}
 	const pursue = pursuing.get(attackerActor?.uuid);
 	if (pursue) {
 		pursuing.delete(attackerActor.uuid);
@@ -181,3 +192,24 @@ export async function onAttackRolled(itemData, targetData, attackerActor) {
 }
 
 export const _test = { MOB, RAMSHACKLE };
+
+/* -------------------------------------------- */
+/*  0 hit points                                   */
+/* -------------------------------------------- */
+
+/** updateActor (active GM): an allied beast in a Last Instinct aura dropped to 0 hit points. */
+export async function onUpdateActor(actor, changes) {
+	if (!on() || !game.users.activeGM?.isSelf) return;
+	const hp = foundry.utils.getProperty(changes ?? {}, "system.attributes.hp.value");
+	if (hp === undefined || Number(hp) > 0 || !/\bbeast\b/i.test(String(actor?.system?.details?.type ?? ""))) return;
+	const fallen = tokenForActor(actor);
+	if (!fallen) return;
+	for (const t of canvas.tokens.placeables) {
+		if (t === fallen || !areAllies(t, fallen) || isDefeated(t)) continue;
+		const li = trait(t.actor, TRAIT_PATTERNS.lastInstinct);
+		if (!li || gridDistance(t, fallen) > auraSize(li.item)) continue;
+		const { basicAttackCard } = await import("./specials.mjs");
+		await basicAttackCard({ actor: t.actor, power: li.item.name, tokens: [fallen], allowDown: true, reason: F("Monster.LastInstinct", { name: fallen.name }) });
+		return;
+	}
+}

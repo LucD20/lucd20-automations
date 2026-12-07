@@ -3,9 +3,10 @@ import { F, setting, log, tokenForActor, footprint, gridDistance } from "../util
 import { pickMovement, moveTokenAlong } from "../movement/picker.mjs";
 import { specialOf, SPECIAL_PATTERNS, rolledFaces, perEncounterLimit } from "./parse.mjs";
 import { findFreeSpot } from "../../../core/placement.js";
-import { meleeBasicAttack } from "../reactions/opportunity.mjs";
+import { meleeBasicAttack, skipNextProvoke } from "../reactions/opportunity.mjs";
 import { markFreeUse } from "../actions/hooks.mjs";
 import { isDefeated, areAllies } from "../utils.mjs";
+import { chooseToken } from "../targeting.mjs";
 
 /*
  * Monster powers that need more than a rider (PLAN §31), recognised by their text so other monsters with
@@ -20,6 +21,13 @@ import { isDefeated, areAllies } from "../utils.mjs";
  *      a button for each ally in the area (the newest area placed, else the targets' squares).
  *   E7 Rort, Chaotic Tome: "Roll a d6 to determine which of the following powers Rort uses": the d6 is rolled
  *      and a card offers the power whose requirement names that result ("Chaotic Tome rolled ⚂ ⚃").
+ *   E8 Beast Marshal, Command the Predator: an allied beast within 10 squares (chosen if several) shifts half its
+ *      speed (picked), then a card with its free melee basic attack ("either order": attack first by skipping).
+ *   E8 Beast Marshal, Block the Escape: the goblin's half-speed shift, then one allied beast within 5 squares of
+ *      the triggering enemy (the card targets it) shifts half its speed.
+ *   E8 Wolf Packmate, Predator's Strafe; E12 Goblin Warrior, Mobile Ranged Attack: a card with the basic attack
+ *      (melee / ranged; used at any point) and the half-speed move picked (a shift, or a move that provokes
+ *      nothing for the goblin: the attack is the part that doesn't provoke, the move is a normal move).
  *   E7 Rort, Page of Summoning: "A gray ooze appears in a square adjacent to Rort. Roll initiative for the ooze":
  *      the creature (a world actor of that name, else from a compendium) is placed in the nearest free square,
  *      added to the combat with its initiative rolled; "no more than three … per encounter" is counted.
@@ -31,7 +39,16 @@ export function grabbedBy(actor) {
 		&& (e.origin === actor.uuid || e.flags?.[MODULE_ID]?.source === actor.uuid)));
 }
 
-const halfSpeed = (actor) => Math.floor((Number(actor?.system?.movement?.walk?.value) || 6) / 2);
+const speedOf = (actor) => { const mv = actor?.system?.movement ?? {}; return Number(mv.walk?.value) || Number(mv.base?.value) || 6; };
+const halfSpeed = (actor) => Math.floor(speedOf(actor) / 2);
+const isBeast = (actor) => /\bbeast\b/i.test(String(actor?.system?.details?.type ?? ""));
+
+/** A basic attack of this kind ("melee" | "ranged"). */
+function basicAttack(actor, kind = "melee") {
+	if (kind === "melee") return meleeBasicAttack(actor);
+	const powers = actor.items.filter((i) => i.type === "power" && i.system.attack?.isBasic);
+	return powers.find((i) => i.system.rangeType === "range" || (i.system.rangeType === "weapon" && i.system.weaponType === "ranged")) ?? null;
+}
 
 /** key (as in parse.mjs SPECIAL_PATTERNS) → use(item, actor, token). */
 const SPECIALS = {
@@ -64,6 +81,30 @@ const SPECIALS = {
 			flags: { [MODULE_ID]: { monsterUse: true } },
 		});
 	},
+	commandBeast: async (item, actor, me) => {
+		const range = Number(SPECIAL_PATTERNS.commandBeast.exec(effectOf(item))?.[1]) || 10;
+		const beasts = canvas.tokens.placeables.filter((t) => t !== me && areAllies(me, t) && isBeast(t.actor) && !isDefeated(t) && gridDistance(me, t) <= range);
+		const beast = beasts.length <= 1 ? beasts[0] : await chooseToken(beasts, F("Monster.ChooseBeast", { power: item.name }), "");
+		if (!beast) return ui.notifications.warn(F("Monster.NoBeast", { power: item.name, range }));
+		await pickMovement({ token: beast, mode: "shift", squares: halfSpeed(beast.actor), power: item.name, moveOptions: { countMovement: false } });
+		await basicAttackCard({ actor, power: item.name, tokens: [beast], reason: F("Monster.CommandBeast", { name: beast.name }) });
+	},
+	blockEscape: async (item, actor, me) => {
+		const range = Number(SPECIAL_PATTERNS.blockEscape.exec(effectOf(item))?.[1]) || 5;
+		const enemy = Array.from(game.user.targets)[0];
+		await pickMovement({ token: me, mode: "shift", squares: halfSpeed(actor), power: item.name, moveOptions: { countMovement: false } });
+		const beasts = canvas.tokens.placeables.filter((t) => t !== me && areAllies(me, t) && isBeast(t.actor) && !isDefeated(t) && (!enemy || gridDistance(enemy, t) <= range));
+		const beast = beasts.length <= 1 ? beasts[0] : await chooseToken(beasts, F("Monster.ChooseBeast", { power: item.name }), "");
+		if (beast) await pickMovement({ token: beast, mode: "shift", squares: halfSpeed(beast.actor), power: item.name, moveOptions: { countMovement: false } });
+	},
+	moveAndAttack: async (item, actor, me) => {
+		const m = SPECIAL_PATTERNS.moveAndAttack.exec(effectOf(item));
+		const shift = /shift/i.test(m?.[1] ?? "");
+		const kind = /ranged attack/i.test(m?.[0] ?? "") ? "ranged" : "melee";
+		const noProvoke = /without provoking/i.test(effectOf(item));
+		await basicAttackCard({ actor, power: item.name, tokens: [me], kind, noProvoke, reason: F("Monster.MoveAndAttack", { name: me.name }) });
+		await pickMovement({ token: me, mode: "shift", action: shift ? "shift" : "walk", squares: halfSpeed(actor), power: item.name, moveOptions: { countMovement: false } });
+	},
 	summon: async (item, actor, me) => {
 		const text = `${item.system?.effect?.detail ?? ""} ${item.system?.description?.value ?? ""}`.replace(/<[^>]+>/g, " ");
 		const name = SPECIAL_PATTERNS.summon.exec(text)?.[1]?.trim();
@@ -89,6 +130,10 @@ const SPECIALS = {
 	},
 };
 
+function effectOf(item) {
+	return `${item.system?.effect?.detail ?? ""} ${item.system?.description?.value ?? ""}`.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+}
+
 /** A world actor with this name (singular or plural), else one imported from an Actor compendium. */
 async function summonSource(name) {
 	const re = new RegExp(`^${name.replace(/s$/i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?$`, "i");
@@ -111,12 +156,13 @@ async function shiftAndDrag(item, me, follower, squares) {
 	await moveTokenAlong(follower.document, [start, ...path.slice(0, -1)], { forced: true });
 }
 
-/** A card with a free melee basic attack for each of these creatures. */
-export async function basicAttackCard({ actor, power, tokens, reason }) {
-	const able = tokens.filter((t) => t.actor && !isDefeated(t) && meleeBasicAttack(t.actor));
+/** A card with a free basic attack (melee, or ranged) for each of these creatures; `allowDown` for one at 0 HP. */
+export async function basicAttackCard({ actor, power, tokens, reason, kind = "melee", allowDown = false, noProvoke = false }) {
+	const able = tokens.filter((t) => t.actor && (allowDown || !isDefeated(t)) && basicAttack(t.actor, kind));
 	if (!able.length) return;
-	const buttons = able.map((t) => `<button type="button" class="d4ea-monster-basic" data-token="${t.document.uuid}">
-		<i class="fa-solid fa-hand-fist"></i> ${foundry.utils.escapeHTML(F("Monster.BasicButton", { name: t.name }))}</button>`).join("");
+	const buttons = able.map((t) => `<button type="button" class="d4ea-monster-basic" data-token="${t.document.uuid}" data-kind="${kind}">
+		<i class="fa-solid fa-hand-fist"></i> ${foundry.utils.escapeHTML(F(kind === "ranged" ? "Monster.RangedButton" : "Monster.BasicButton", { name: t.name }))}</button>`).join("")
+		.replaceAll(`data-kind="${kind}"`, `data-kind="${kind}"${noProvoke ? " data-noprovoke=\"1\"" : ""}`);
 	await ChatMessage.create({
 		speaker: ChatMessage.getSpeaker({ actor }),
 		whisper: game.users.filter((u) => u.isGM || able.some((t) => t.actor.testUserPermission?.(u, "OWNER"))).map((u) => u.id),
@@ -129,8 +175,9 @@ async function onBasicButton(ev) {
 	const tokenDoc = fromUuidSync(ev.currentTarget.dataset.token);
 	const actor = tokenDoc?.actor;
 	if (!actor?.isOwner) return;
-	const power = meleeBasicAttack(actor);
+	const power = basicAttack(actor, ev.currentTarget.dataset.kind || "melee");
 	if (!power) return;
+	if (ev.currentTarget.dataset.noprovoke) skipNextProvoke(actor);
 	markFreeUse(actor);
 	ev.currentTarget.disabled = true;
 	if (typeof actor.usePower === "function") await actor.usePower(power, { configureDialog: true, fastForward: false });

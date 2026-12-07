@@ -175,6 +175,10 @@ Hooks.on("combatTurnChange", (combat) => {
 	monsterTraits.onTurnStart(combat).catch((err) => console.error(`${MODULE_ID} | monster turn start`, err));
 });
 
+Hooks.on("updateActor", (actor, changes) => {
+	monsterTraits.onUpdateActor(actor, changes).catch((err) => console.error(`${MODULE_ID} | monster 0 HP`, err));
+});
+
 /* Quarry/curse end when the creature drops to 0 HP. */
 Hooks.on("updateActor", (actor, changes) => {
 	defeat.onUpdateActor(actor, changes).catch((err) => console.error(`${MODULE_ID} | updateActor`, err));

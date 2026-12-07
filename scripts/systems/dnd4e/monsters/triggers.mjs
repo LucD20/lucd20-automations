@@ -1,3 +1,4 @@
+import { MODULE_ID } from "../constants.mjs";
 import { setting, log, footprint, areEnemies, isDefeated } from "../utils.mjs";
 import { postCard, canReact } from "../reactions/triggers.mjs";
 import { monsterTriggersOf } from "./parse.mjs";
@@ -10,6 +11,7 @@ import { monsterTriggersOf } from "./parse.mjs";
  *   shiftsAway         "an adjacent enemy shifts away from the kobold"
  *   enemyNearMoves     "an enemy within 5 squares of the goblin moves"
  *   missed             "the goblin is missed by an attack" (Goblin Tactics)
+ *   markedAttacksOther "an adjacent enemy that is marked by the wolf makes an attack that does not include the wolf"
  *   guardAttacked      "an adjacent enemy attacks a creature guarded by the iron defender": any ally of the
  *                      defender counts as guarded (the GM decides on the card)
  */
@@ -75,6 +77,11 @@ export async function onAttackRolled(itemData, targetData, attackerActor) {
 	for (const t of canvas.tokens.placeables) {
 		const actor = t.actor;
 		if (!actor || actor.type !== "NPC" || t === attacker || isDefeated(t) || !areEnemies(t, attacker)) continue;
+		const markedByMe = attackerActor.effects?.some?.((e) => !e.disabled && e.statuses?.has?.("mark")
+			&& (e.flags?.[MODULE_ID]?.marker === actor.uuid || (e.system?.changes ?? e.changes ?? []).some((c) => c.key === "system.marker" && c.value === actor.uuid)));
+		const subduing = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) =>
+			x.kind === "markedAttacksOther" && footDistance(t, attacker) <= 1 && markedByMe && !targets.includes(t)));
+		if (subduing.length) await postCard({ actor, token: t, powers: subduing, reasonKey: "Monster.ReasonMarkedOther", reasonData: { enemy: attacker.name, actor: t.name }, targetToken: attacker });
 		const powers = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) =>
 			x.kind === "guardAttacked" && footDistance(t, attacker) <= 1 && targets.some((v) => v !== t && v.document?.disposition === t.document.disposition)));
 		if (!powers.length) continue;

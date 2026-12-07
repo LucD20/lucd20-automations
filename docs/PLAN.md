@@ -4311,3 +4311,19 @@ Plan:
 
 - v0.95.1 (owner): "At the table" did nothing but scroll the window up. Cause: the view area carried `data-view`, so a click anywhere without its own button counted as "show this view" (a redraw). The marker is now `data-current`, and only buttons and links act on clicks. Test 85 checks the fold and a click on plain text.
 - v0.95.2 (owner): the chronicle could not be moved and sat above every window (the file picker opened under it). It is now an ordinary Foundry window (ApplicationV2 `lucd20-chronicle`: move, resize, minimise, normal stacking; the card stays full screen). Its shortcuts (/, Esc, arrows) act only while the pointer or focus is in it, so the canvas keeps its arrow keys; the website uses `keys: "always"`. Portrait rings were clipped at the column edge: padding, no sideways scroll. Test 85.
+
+## 31. 4e tips: marks only; Slaying Stone creatures (owner, 2026-12-07)
+
+Owner: "Lets disable the combat tips for the 4e automation except marks. Lets
+also automate all creatures from Slaying Stone adventure, one by one."
+
+### 31.1 New Player Tips: marks only (v0.96.0)
+- The card's switches are now **Marks** (on by default: the prey from Hunter's
+  Quarry, the cursed enemies from Warlock's Curse, the "nobody marked"
+  reminders, the ping at the turn's start, and Misdirected Mark when a foe is
+  next to an ally) and **Ranger / Barbarian / Elf / Bard powers** (off by
+  default: Nimble / Twin Strike, Fox's Cunning; Great Cleave, Howling /
+  Pressing Strike, charge, Furious Assault, Swift Charge; Elven Accuracy;
+  Majestic Word, Blunder, Vicious Mockery, Stirring Shout). New setting keys
+  (`marks`, `rangerPowers`, …), so a value saved under the old class keys does
+  not turn the suggestions back on. Test 56.

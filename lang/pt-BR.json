@@ -571,27 +571,27 @@
       },
       "dnd4eTips": {
         "Name": "Dicas para Novos Jogadores",
-        "Hint": "Sugestões acima do HUD de 4e, com o poder indicado piscando (até 3 de uma vez): durante o seu turno, e depois de uma rolagem quando vale a pena usar um poder (não contra lacaios ou criaturas mais de 2 níveis abaixo). Patrulheiro, Bruxo, Bárbaro, Elfo, Bardo. Precisa do HUD de 4e.",
+        "Hint": "Sugestões acima do HUD de 4e, com o poder indicado piscando (até 3 de uma vez): durante o seu turno, e depois de uma rolagem quando vale a pena usar um poder (não contra lacaios ou criaturas mais de 2 níveis abaixo). As marcas vêm ligadas; as sugestões de poderes de cada classe vêm desligadas. Precisa do HUD de 4e.",
         "Setting": {
-          "ranger": {
-            "Name": "Patrulheiro",
-            "Hint": "Presa do Caçador, Golpe Ágil ou Golpe Duplo, Astúcia da Raposa quando atacado."
+          "marks": {
+            "Name": "Marcas",
+            "Hint": "Quem é a sua presa (Presa do Caçador) e quem está amaldiçoado (Maldição do Bruxo), um lembrete quando não há nenhum, um sinal neles no início do seu turno, e Marca Enganosa quando um inimigo está ao lado de um aliado."
           },
-          "warlock": {
-            "Name": "Bruxo",
-            "Hint": "Maldição do Bruxo: ninguém amaldiçoado, ou quem está amaldiçoado."
+          "rangerPowers": {
+            "Name": "Poderes de Patrulheiro",
+            "Hint": "Golpe Ágil ou Golpe Duplo, Astúcia da Raposa quando atacado."
           },
-          "barbarian": {
-            "Name": "Bárbaro",
-            "Hint": "Grande Trespassar, Golpe Insistente ou investida; Assalto Furioso após um acerto; Investida Veloz após derrubar um inimigo."
+          "barbarianPowers": {
+            "Name": "Poderes de Bárbaro",
+            "Hint": "Grande Trespassar, Golpe Uivante, Golpe Insistente ou investida; Assalto Furioso após um acerto; Investida Veloz após derrubar um inimigo."
           },
-          "elf": {
-            "Name": "Elfo",
+          "elfPowers": {
+            "Name": "Poderes de Elfo",
             "Hint": "Precisão Élfica após um erro."
           },
-          "bard": {
-            "Name": "Bardo",
-            "Hint": "Palavra Majestosa para um aliado sangrando ou morrendo; Trapalhada, Marca Enganosa ou Zombaria Cruel; Grito Inspirador contra um inimigo perigoso."
+          "bardPowers": {
+            "Name": "Poderes de Bardo",
+            "Hint": "Palavra Majestosa para um aliado sangrando ou morrendo; Trapalhada ou Zombaria Cruel; Grito Inspirador contra um inimigo perigoso."
           }
         }
       }

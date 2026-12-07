@@ -38,9 +38,12 @@ const assert = require("assert");
       game.combat.combatant = { actor: ranger }; ranger.system.attributes.hp.value = 0;
       out.down = tips.tipFor(ranger);
       ranger.system.attributes.hp.value = 20;
-      await game.settings.set(M, "dnd4eTips_ranger", false);
+      await game.settings.set(M, "dnd4eTips_marks", false);
       out.off = tips.tipFor(ranger);
-      await game.settings.set(M, "dnd4eTips_ranger", true);
+      await game.settings.set(M, "dnd4eTips_marks", true);
+      // v0.96.0: the power suggestions are off by default.
+      out.powersOffByDefault = ["rangerPowers", "barbarianPowers", "elfPowers", "bardPowers"].map(k => game.settings.get(M, `dnd4eTips_${k}`));
+      for (const k of ["rangerPowers", "barbarianPowers", "elfPowers", "bardPowers"]) await game.settings.set(M, `dnd4eTips_${k}`, true);
       // The ping at the turn start: on the prey, for the GM (this user).
       const pings = [];
       canvas.scene = { id: "s" }; canvas.tokens.placeables[0].document.parent = canvas.scene; canvas.tokens.placeables[0].center = { x: 150, y: 250 };
@@ -163,6 +166,7 @@ const assert = require("assert");
   assert.strictEqual(en.prey, "Ravenous Wolf is your prey.");
   assert.deepStrictEqual([en.notMyTurn, en.down, en.off], [null, null, null], "not on another's turn, not when down, not when switched off");
   assert.deepStrictEqual(en.ping, [{ x: 150, y: 250 }], "the prey pinged at the turn start");
+  assert.deepStrictEqual(en.powersOffByDefault, [false, false, false, false], "v0.96.0: the class power suggestions are off by default");
   assert.strictEqual(pt.noPrey?.text, "Você não possui uma presa. Você pode usar Hunter's Quarry, como uma ação mínima, para marcar uma presa.");
   assert.strictEqual(pt.prey, "Ravenous Wolf é a sua presa.");
   assert.deepStrictEqual(en.rangerAdj, ["ranger-noPrey", "ranger-nimble"], "an adjacent enemy: Nimble Strike");

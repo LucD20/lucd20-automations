@@ -6,7 +6,7 @@ import { getFeature } from "../../../core/registry.js";
 import { localize } from "../../../core/constants.js";
 
 /**
- * New Player Tips (owner, Q252–Q261): lines on top of the 4e HUD for the character shown, each with the power it
+ * New Player Tips (owner, Q252–Q261; switches regrouped v0.96.0: Marks on, power suggestions off by default): lines on top of the 4e HUD for the character shown, each with the power it
  * points to blinking. Up to 3 at once: tips from the last roll first, then the turn's.
  * - Turn tips (the character's own turn in combat, not at 0 HP):
  *   Ranger: the prey (Hunter's Quarry) and Nimble Strike (an enemy adjacent) or Twin Strike.
@@ -38,9 +38,10 @@ const POWERS = {
 	swiftCharge: { ids: ["swift-charge", "barbarian-swift-charge"], names: /swift charge|investida (?:veloz|r[áa]pida)/i }
 };
 
-function enabled(cls) {
+/** One of the card's switches: "marks" (prey, curse, Misdirected Mark) or "<class>Powers" (v0.96.0). */
+function enabled(key) {
 	const f = getFeature("dnd4eTips");
-	return !!f?.isEnabled && !!f.get(cls);
+	return !!f?.isEnabled && !!f.get(key);
 }
 
 const down = (actor) => Number(actor?.system?.attributes?.hp?.value) <= 0;
@@ -120,18 +121,13 @@ function turnTips(actor) {
 	const adjacent = token ? foes.filter((t) => squares(token, t) <= 1) : [];
 	const near = token ? foes.filter((t) => squares(token, t) <= 3) : [];
 
-	if (enabled("ranger")) {
+	if (enabled("marks")) {
 		const quarry = item(actor, MATCHERS.huntersQuarry);
 		if (quarry) {
 			const prey = tokensWithEffect(KIND.QUARRY, actor.uuid);
 			out.push(prey.length ? tip("ranger-prey", T("Ranger.Prey", { name: prey.map((t) => t.name).join(", ") }))
 				: tip("ranger-noPrey", T("Ranger.NoPrey", { power: quarry.name }), [quarry], "minor"));
 		}
-		const nimble = usable(actor, POWERS.nimbleStrike), twin = usable(actor, POWERS.twinStrike);
-		if (adjacent.length && nimble) out.push(tip("ranger-nimble", T("Ranger.Nimble", { power: nimble.name }), [nimble], "standard"));
-		else if (twin) out.push(tip("ranger-twin", T("Ranger.Twin", { power: twin.name }), [twin], "standard"));
-	}
-	if (enabled("warlock")) {
 		const curse = item(actor, MATCHERS.warlocksCurse);
 		if (curse) {
 			const cursed = tokensWithEffect(KIND.CURSE, actor.uuid);
@@ -139,7 +135,12 @@ function turnTips(actor) {
 				: tip("warlock-noCurse", T("Warlock.NoCurse", { power: curse.name }), curse.type === "power" ? [curse] : [], "minor"));
 		}
 	}
-	if (enabled("barbarian")) {
+	if (enabled("rangerPowers")) {
+		const nimble = usable(actor, POWERS.nimbleStrike), twin = usable(actor, POWERS.twinStrike);
+		if (adjacent.length && nimble) out.push(tip("ranger-nimble", T("Ranger.Nimble", { power: nimble.name }), [nimble], "standard"));
+		else if (twin) out.push(tip("ranger-twin", T("Ranger.Twin", { power: twin.name }), [twin], "standard"));
+	}
+	if (enabled("barbarianPowers")) {
 		const cleave = usable(actor, POWERS.greatCleave), pressing = usable(actor, MATCHERS.pressingStrike), howling = usable(actor, POWERS.howlingStrike);
 		if (adjacent.length >= 2 && cleave) out.push(tip("barb-cleave", T("Barbarian.Cleave", { power: cleave.name, n: adjacent.length }), [cleave], "standard"));
 		// v0.68.0 (owner): one enemy adjacent → Howling Strike before Pressing Strike.
@@ -147,9 +148,10 @@ function turnTips(actor) {
 		else if (pressing && near.length && !adjacent.length) out.push(tip("barb-pressing", T("Barbarian.Pressing", { power: pressing.name }), [pressing], "standard"));
 		else if (pressing || cleave) out.push(tip("barb-charge", T("Barbarian.Charge", { power: (pressing ?? cleave).name }), pressing ? [pressing] : [], "standard", ["charge"]));
 	}
-	if (enabled("bard") && token) {
+	const bardPowers = enabled("bardPowers"), marks = enabled("marks");
+	if ((bardPowers || marks) && token) {
 		// Majestic Word: you or an ally within 5 squares bloodied or dying (the dying first).
-		const word = usable(actor, POWERS.majesticWord);
+		const word = bardPowers ? usable(actor, POWERS.majesticWord) : null;
 		if (word) {
 			const hurt = allies(token).filter((t) => squares(token, t) <= 5 && bloodied(t.actor))
 				.sort((a, b) => Number(hpOf(a.actor).value) - Number(hpOf(b.actor).value));
@@ -163,13 +165,15 @@ function turnTips(actor) {
 		// ally within 5 squares of you), else Vicious Mockery; Stirring Shout against a tough foe.
 		const friends = allies(token).filter((t) => t !== token);
 		const inRange = (n) => foes.filter((t) => squares(token, t) <= n);
-		const blunder = usable(actor, POWERS.blunder), mark = usable(actor, POWERS.misdirectedMark), mock = usable(actor, POWERS.viciousMockery);
+		// Misdirected Mark is a mark (v0.96.0): it follows the Marks switch, the others the Bard one.
+		const blunder = bardPowers ? usable(actor, POWERS.blunder) : null, mark = marks ? usable(actor, POWERS.misdirectedMark) : null;
+		const mock = bardPowers ? usable(actor, POWERS.viciousMockery) : null;
 		const blunderFoe = blunder ? inRange(5).find((f) => friends.some((a) => squares(a, f) <= 2)) : null;
 		const markFoe = mark ? inRange(10).find((f) => friends.some((a) => squares(token, a) <= 5 && squares(a, f) <= 1)) : null;
 		if (blunderFoe) out.push(tip("bard-blunder", T("Bard.Blunder", { name: blunderFoe.name, power: blunder.name }), [blunder], "standard"));
 		else if (markFoe) out.push(tip("bard-mark", T("Bard.Mark", { name: markFoe.name, power: mark.name }), [mark], "standard"));
 		else if (mock && inRange(10).length) out.push(tip("bard-mock", T("Bard.Mockery", { power: mock.name }), [mock], "standard"));
-		const shout = usable(actor, POWERS.stirringShout);
+		const shout = bardPowers ? usable(actor, POWERS.stirringShout) : null;
 		const big = shout ? inRange(10).find((f) => tough(actor, f.actor)) : null;
 		if (big) out.push(tip("bard-shout", T("Bard.Shout", { name: big.name, power: shout.name }), [shout], "standard"));
 	}
@@ -234,11 +238,11 @@ export function onAttack(itemData, targetData, speaker) {
 	clearEvents(actor, "damage"); // a new attack: the earlier hit's moment is over
 	const strong = (list) => (list ?? []).filter((t) => t?.actor && !isWeak(actor, t.actor));
 	const hit = strong(targetData?.targetHit), missed = strong(targetData?.targetMissed);
-	if (enabled("barbarian") && hit.length) {
+	if (enabled("barbarianPowers") && hit.length) {
 		const fa = usable(actor, MATCHERS.furiousAssault);
 		if (fa) addEvent(actor, tip("evt-furious", T("Barbarian.Furious", { power: fa.name, name: hit[0].name }), [fa], "free"), "damage");
 	}
-	if (enabled("elf") && missed.length) {
+	if (enabled("elfPowers") && missed.length) {
 		const ea = usable(actor, POWERS.elvenAccuracy);
 		if (ea) addEvent(actor, tip("evt-elven", T("Elf.Accuracy", { power: ea.name, name: missed[0].name }), [ea], "free"), "roll");
 	}
@@ -253,7 +257,7 @@ export function onDamage(item) {
 /** An enemy dropped to 0 HP during a barbarian's turn: Swift Charge. */
 export function onHitPoints(actor, changes) {
 	const hp = foundry.utils.getProperty(changes ?? {}, "system.attributes.hp.value");
-	if (hp === undefined || Number(hp) > 0 || !enabled("barbarian")) return;
+	if (hp === undefined || Number(hp) > 0 || !enabled("barbarianPowers")) return;
 	const c = game.combat;
 	const barb = c?.started ? c.combatant?.actor : null;
 	if (!barb || barb.id === actor.id || !(game.user.isGM || barb.testUserPermission?.(game.user, "OWNER"))) return;
@@ -263,7 +267,7 @@ export function onHitPoints(actor, changes) {
 
 /** An attack against a ranger with Fox's Cunning (any client: its players and the GM see it). */
 export function onAttackMessage(message, rows) {
-	if (!enabled("ranger") || !rows?.length) return;
+	if (!enabled("rangerPowers") || !rows?.length) return;
 	const attacker = actorFromSpeaker(message.speaker);
 	for (const { entry } of rows) {
 		const token = canvas.tokens?.get?.(entry?.targetID);
@@ -290,8 +294,9 @@ export function onTurnStart(combat) {
 	if (!actor || down(actor)) return;
 	if (!(game.user.isGM || actor.testUserPermission?.(game.user, "OWNER"))) return;
 	const marked = [];
-	if (enabled("ranger") && item(actor, MATCHERS.huntersQuarry)) marked.push(...tokensWithEffect(KIND.QUARRY, actor.uuid));
-	if (enabled("warlock") && item(actor, MATCHERS.warlocksCurse)) marked.push(...tokensWithEffect(KIND.CURSE, actor.uuid));
+	if (!enabled("marks")) return;
+	if (item(actor, MATCHERS.huntersQuarry)) marked.push(...tokensWithEffect(KIND.QUARRY, actor.uuid));
+	if (item(actor, MATCHERS.warlocksCurse)) marked.push(...tokensWithEffect(KIND.CURSE, actor.uuid));
 	for (const token of marked) {
 		if (token.document?.parent !== canvas.scene || token.visible === false) continue;
 		// (verify) V14: drawPing draws on this screen only; canvas.ping would show everyone.

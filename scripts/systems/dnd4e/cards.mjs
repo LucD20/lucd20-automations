@@ -115,15 +115,17 @@ card({
 });
 
 // New Player Tips (owner, Q252–Q255): on the HUD, class by class; each player can turn them off.
+// v0.96.0 (owner: "disable the combat tips except marks"): Marks (prey, curse, Misdirected Mark) stay on; the
+// power suggestions are off by default. New keys, so a value saved under the old ones doesn't turn them back on.
 card({
   id: "dnd4eTips",
   scope: "client",
   settings: {
-    ranger: { kind: "boolean", default: true, scope: "client" },
-    warlock: { kind: "boolean", default: true, scope: "client" },
-    barbarian: { kind: "boolean", default: true, scope: "client" },
-    elf: { kind: "boolean", default: true, scope: "client" },
-    bard: { kind: "boolean", default: true, scope: "client" }
+    marks: { kind: "boolean", default: true, scope: "client" },
+    rangerPowers: { kind: "boolean", default: false, scope: "client" },
+    barbarianPowers: { kind: "boolean", default: false, scope: "client" },
+    elfPowers: { kind: "boolean", default: false, scope: "client" },
+    bardPowers: { kind: "boolean", default: false, scope: "client" }
   },
   enable: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {}),
   disable: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {}),

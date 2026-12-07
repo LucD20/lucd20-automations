@@ -49,6 +49,7 @@ const assert = require("assert");
       P.specialOf(pw("", { effect: "The archer moves up to half its speed. At any point during that movement, it makes one ranged attack without provoking opportunity attacks." })),
       P.traitOf({ system: { effect: { detail: "Whenever an enemy adjacent to the porcupine attacks it, that enemy takes 2 damage." } } }),
       P.traitOf({ system: { effect: { detail: "When any allied beast within the aura drops to 0 hit points, the beast can make a basic attack." } } }),
+      P.monsterTriggersOf({ type: "power", system: { actionType: "free", trigger: "An enemy hits the ogre with an opportunity attack." } }).map(x => x.kind),
       P.monsterTriggersOf({ type: "power", system: { actionType: "reaction", trigger: "An adjacent enemy that is marked by the boar makes an attack that does not include the boar." } }).map(x => x.kind)];
     o.guard = P.monsterTriggersOf({ type: "power", system: { actionType: "reaction", trigger: "An adjacent enemy attacks a creature guarded by the golem." } }).map(x => x.kind);
     o.pursue = P.traitOf({ system: { effect: { detail: "When the hound makes an opportunity attack, it shifts 1 square before and after the attack." } } });
@@ -160,7 +161,7 @@ const assert = require("assert");
   assert.strictEqual(out.special, "dragAway");
   assert.deepStrictEqual(out.specials6, ["shiftPull", "allyBasicInBurst"]);
   assert.deepStrictEqual([out.guard, out.pursue], [["guardAttacked"], "pursue"]);
-  assert.deepStrictEqual(out.e8, ["commandBeast", "blockEscape", "moveAndAttack", "moveAndAttack", "spikes", "lastInstinct", ["markedAttacksOther"]]);
+  assert.deepStrictEqual(out.e8, ["commandBeast", "blockEscape", "moveAndAttack", "moveAndAttack", "spikes", "lastInstinct", ["hitByOpportunity"], ["markedAttacksOther"]]);
   assert.deepStrictEqual(out.e7, ["rollTable", "summon", [5, 6], null, 2, ["missed"]]);
   assert.deepStrictEqual(out.diff, ["1d6", "2", null]);
   assert.deepStrictEqual(out.created, [{ on: "pc", name: "Test Power: Slowed, ongoing 5 acid", statuses: ["slowed"], dur: "saveEnd", dots: [{ amount: "5", types: ["acid"] }], origin: "Actor.ankheg" }]);

@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { setting, log, footprint, areEnemies, isDefeated } from "../utils.mjs";
 import { postCard, canReact } from "../reactions/triggers.mjs";
 import { monsterTriggersOf } from "./parse.mjs";
+import { wasOpportunity } from "./powers.mjs";
 
 /*
  * Monster triggered powers the general reaction cards (reactions/triggers.mjs) don't recognise (PLAN §31),
@@ -11,6 +12,7 @@ import { monsterTriggersOf } from "./parse.mjs";
  *   shiftsAway         "an adjacent enemy shifts away from the kobold"
  *   enemyNearMoves     "an enemy within 5 squares of the goblin moves"
  *   missed             "the goblin is missed by an attack" (Goblin Tactics)
+ *   hitByOpportunity   "an enemy hits Krayd with an opportunity attack" (Path of Blood)
  *   markedAttacksOther "an adjacent enemy that is marked by the wolf makes an attack that does not include the wolf"
  *   guardAttacked      "an adjacent enemy attacks a creature guarded by the iron defender": any ally of the
  *                      defender counts as guarded (the GM decides on the card)
@@ -73,6 +75,14 @@ export async function onAttackRolled(itemData, targetData, attackerActor) {
 		if (!actor || actor.type !== "NPC" || t === attacker || isDefeated(t)) continue;
 		const powers = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) => x.kind === "missed"));
 		if (powers.length) await postCard({ actor, token: t, powers, reasonKey: "Monster.ReasonMissed", reasonData: { enemy: attacker.name, actor: t.name }, targetToken: attacker });
+	}
+	if (wasOpportunity(attackerActor)) {
+		for (const t of targetData?.targetHit ?? []) {
+			const actor = t.actor;
+			if (!actor || actor.type !== "NPC" || t === attacker || isDefeated(t)) continue;
+			const powers = actor.items.filter((p) => canReact(actor, p) && monsterTriggersOf(p).some((x) => x.kind === "hitByOpportunity"));
+			if (powers.length) await postCard({ actor, token: t, powers, reasonKey: "Monster.ReasonHitByOpportunity", reasonData: { enemy: attacker.name, actor: t.name }, targetToken: attacker });
+		}
 	}
 	for (const t of canvas.tokens.placeables) {
 		const actor = t.actor;

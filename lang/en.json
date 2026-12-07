@@ -3662,7 +3662,8 @@
       "CommandBeast": "{name} shifts half its speed (picked on the map) and makes a melee attack, in either order.",
       "MoveAndAttack": "{name} moves half its speed (picked on the map) and attacks at any point of that move.",
       "SpikesFlavor": "{power}: {target} attacked from next to it",
-      "LastInstinct": "{name} drops: it can make a basic attack."
+      "LastInstinct": "{name} drops: it can make a basic attack.",
+      "ReasonHitByOpportunity": "<strong>{enemy}</strong> hits <strong>{actor}</strong> with an opportunity attack."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

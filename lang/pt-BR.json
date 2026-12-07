@@ -306,7 +306,8 @@
       "CommandBeast": "{name} se ajusta metade do seu deslocamento (escolhido no mapa) e faz um ataque corpo a corpo, em qualquer ordem.",
       "MoveAndAttack": "{name} se move metade do seu deslocamento (escolhido no mapa) e ataca em qualquer ponto desse movimento.",
       "SpikesFlavor": "{power}: {target} atacou do lado dele",
-      "LastInstinct": "{name} cai: pode fazer um ataque básico."
+      "LastInstinct": "{name} cai: pode fazer um ataque básico.",
+      "ReasonHitByOpportunity": "<strong>{enemy}</strong> acerta <strong>{actor}</strong> com um ataque de oportunidade."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",

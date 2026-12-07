@@ -216,6 +216,7 @@ export function monsterTriggersOf(item) {
 	if (near) out.push({ kind: "enemyNearMoves", range: Number(near[1]) });
 	if (/\ban? adjacent enemy attacks a creature guarded by\b/i.test(t)) out.push({ kind: "guardAttacked" });
 	if (/\bis missed by an attack\b/i.test(t)) out.push({ kind: "missed" });
+	if (/\ban? enemy hits [^.]*? with an opportunity attack\b/i.test(t)) out.push({ kind: "hitByOpportunity" });
 	if (/\ban? adjacent enemy that is marked by [^.]*? makes an attack that does not include\b/i.test(t)) out.push({ kind: "markedAttacksOther" });
 	return out;
 }

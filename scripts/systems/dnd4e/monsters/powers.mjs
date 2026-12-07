@@ -5,6 +5,7 @@ import { applyMark } from "../features/mark.mjs";
 import { rollDamageCard } from "../damage-apply.mjs";
 import { chooseToken } from "../targeting.mjs";
 import { hitRidersFor, damageAltFor, attackAltFor, splashFor } from "./parse.mjs";
+import { isOpportunityAttack } from "../reactions/opportunity.mjs";
 
 /*
  * Monster powers, the general part (PLAN §31): what a monster's power text says, done when it is rolled.
@@ -34,9 +35,14 @@ export function onPreAttackRoll(item, attacker, target, config) {
 	const actor = attacker?.actor;
 	if (!actor || !target) return;
 	let snap = snapshots.get(actor.uuid);
-	if (!snap || snap.item !== item?.id || Date.now() - snap.time > 5000) snap = { time: Date.now(), item: item?.id, targets: new Map() };
+	if (!snap || snap.item !== item?.id || Date.now() - snap.time > 5000) snap = { time: Date.now(), item: item?.id, targets: new Map(), opportunity: isOpportunityAttack(actor) || !!config?.variance?.isOpp };
 	snap.targets.set(target.id, { prone: !!target.actor?.statuses?.has("prone"), ca: !!config?.commonAttackBonuses?.comAdv?.shouldApply });
 	snapshots.set(actor.uuid, snap);
+}
+/** Was the actor's last attack roll (in the last minute) an opportunity attack? */
+export function wasOpportunity(actor) {
+	const snap = snapshots.get(actor?.uuid);
+	return !!snap?.opportunity && Date.now() - snap.time < 60 * 1000;
 }
 const recentSnap = (actor) => {
 	const snap = snapshots.get(actor?.uuid);

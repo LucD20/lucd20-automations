@@ -24,19 +24,19 @@ import { movedThisTurn } from "./powers.mjs";
  *                        card on the attacker (hit or miss)
  *   E8 Last Instinct     (aura) "When any allied beast within the aura drops to 0 hit points, the beast can make a
  *                        basic attack": a card with that beast's free melee basic attack
- *   E11 Regeneration     "regains 10 hit points whenever he starts his turn and has at least 1 hit point": healed
- *                        at that turn's start, with the power's own exception (silvered weapons) in the GM's note
- *   E11 Skirmish, E12 Great Position  "ends his move at least 4 squares away from his starting point … 1d8 extra
- *                        damage on his melee attacks": a damage-window box, ticked when it has (this turn)
- *   E12 Goblin Phalanx Leader  "+2 bonus to AC while at least one goblin or hobgoblin ally is adjacent to him, and
- *                        each goblin ally adjacent to him gains a +1 bonus to AC": −2 / −1 to attacks against AC
- *   E12 Raging Mount     "While the drake is bloodied, its rider gains a +2 bonus to attack rolls and damage rolls
- *                        with melee attacks": the rider is an ally whose token overlaps the drake's
- *   E13 Heedless Blood   "While bloodied, the orc takes a –2 penalty to AC": +2 to attacks against its AC
- *   E13 First bloodied   (Trigger lines) "+5 bonus to all defenses until the end of his next turn": the effect;
- *                        "makes a melee basic attack and shifts its speed": a basic attack card and the shift;
- *                        "vengeful wolf spirit recharges, and the orc uses it": the power regained, a card to use it
- *   E13 Savage Demise    "The orc drops to 0 hit points … makes a melee basic attack": a card with it
+ *   E11 Regeneration     (hit points back at the start of its turn, if above 0): healed then, with the power's
+ *                        own exception sentence (read from the actor) in the GM's note
+ *   E11 Skirmish, E12 Great Position  (extra dice after ending its move N squares from where it started): a
+ *                        damage-window box on that kind of attack, ticked when it has this turn
+ *   E12 Goblin Phalanx Leader  (AC bonus with a kin ally adjacent, a smaller one for adjacent kin allies):
+ *                        that much off attacks against AC
+ *   E12 Raging Mount     (the rider's melee attack and damage bonus while the mount is bloodied): the rider is an
+ *                        ally whose token overlaps the mount's
+ *   E13 Heedless Blood   (an AC penalty while bloodied): that much added to attacks against its AC
+ *   E13 First bloodied   (Trigger lines) a defence bonus until the end of its next turn: the effect; a basic
+ *                        attack and a shift: the card and the shift; another power regained and used: its uses
+ *                        restored, a card to use it
+ *   E13 Savage Demise    (a basic attack on dropping to 0 hit points): a card with it
  *   E6 Requirements      "cannot be grabbing a creature" (Mandible Grab), "one creature grabbed by the ankheg"
  *                        (Gnaw and Scuttle): a warning when they don't hold
  */

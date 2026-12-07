@@ -14,10 +14,9 @@ import { wasOpportunity } from "./powers.mjs";
  *   enemyNearMoves     "an enemy within 5 squares of the goblin moves"
  *   missed             "the goblin is missed by an attack" (Goblin Tactics)
  *   hitByOpportunity   "an enemy hits Krayd with an opportunity attack" (Path of Blood)
- *   hitWhileMounted    "Hu-Jat is hit by an attack while mounted": when its token sits on an ally's (mountOf)
- *   Mercenary's Trap   (an aura trait) "any enemy within the aura who is flanked by Vohx's allies moves willingly":
- *                      flanked where it started (allies adjacent on opposite sides); a card with the flankers'
- *                      melee basic attacks (an opportunity action)
+ *   hitWhileMounted    (Mount's Sacrifice) hit while riding: when its token sits on an ally's (mountOf)
+ *   Mercenary's Trap   (an aura trait) a flanked enemy in the aura moving willingly: flanked where it started
+ *                      (allies adjacent on opposite sides); a card with the flankers' melee basic attacks
  *   markedAttacksOther "an adjacent enemy that is marked by the wolf makes an attack that does not include the wolf"
  *   guardAttacked      "an adjacent enemy attacks a creature guarded by the iron defender": any ally of the
  *                      defender counts as guarded (the GM decides on the card)

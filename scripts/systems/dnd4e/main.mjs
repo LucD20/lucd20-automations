@@ -40,6 +40,8 @@ import * as damageApply from "./damage-apply.mjs";
 import * as chatExpression from "./chat-expression.mjs";
 import * as monsters from "./monsters/powers.mjs";
 import * as monsterSpecials from "./monsters/specials.mjs";
+import * as monsterTraits from "./monsters/traits.mjs";
+import * as monsterTriggers from "./monsters/triggers.mjs";
 import * as skillRolls from "./skill-rolls.mjs";
 import * as textOverrides from "./features/text-overrides.mjs";
 
@@ -118,6 +120,7 @@ Hooks.on("dnd4e.rollAttack", async (itemData, targetData, speaker) => {
 		await forcedMove.onAttackRolled(itemData, targetData, actor);
 		await classFeatures.onAttackRolled(itemData, targetData, actor);
 		await monsters.onAttackRolled(itemData, targetData, actor);
+		await monsterTraits.onAttackRolled(itemData, targetData, actor);
 	} catch (err) {
 		console.error(`${MODULE_ID} | rollAttack`, err);
 	}
@@ -157,6 +160,7 @@ Hooks.on("dnd4e.evaluateCommonAttackBonuses", (item, attacker, target, config) =
 /* Monster powers: movement this turn; "until the grab ends". */
 Hooks.on("moveToken", (doc, movement) => {
 	try { monsters.onMoveToken(doc, movement); } catch (err) { console.error(`${MODULE_ID} | monster movement`, err); }
+	monsterTriggers.onMoveToken(doc, movement).catch((err) => console.error(`${MODULE_ID} | monster trigger`, err));
 });
 Hooks.on("deleteActiveEffect", (effect) => {
 	monsters.onDeleteEffect(effect).catch((err) => console.error(`${MODULE_ID} | monster grab`, err));

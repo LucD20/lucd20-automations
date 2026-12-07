@@ -277,7 +277,13 @@
       "AltDamage": "+{extra} ({when})",
       "AltDamageHint": "O poder causa mais dano nesse caso. Marcado quando vale para todos os alvos.",
       "AltAttack": "{power} (sangrando)",
-      "NothingGrabbed": "{power}: {name} não está agarrando ninguém."
+      "NothingGrabbed": "{power}: {name} não está agarrando ninguém.",
+      "Mob": "{power} (+1 × {n})",
+      "RamshackleName": "{power}: −{value} CA",
+      "Ramshackle": "<strong>{name}</strong> é atingido pela primeira vez: {power}, −{value} CA até o fim do encontro.",
+      "ReasonShiftsAway": "<strong>{enemy}</strong> se ajusta para longe de <strong>{actor}</strong>.",
+      "ReasonAdjacent": "<strong>{enemy}</strong> se move para o lado de <strong>{actor}</strong>.",
+      "ReasonNearMoves": "<strong>{enemy}</strong> se move perto de <strong>{actor}</strong>."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",

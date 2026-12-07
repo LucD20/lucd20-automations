@@ -78,6 +78,32 @@ const assert = require("assert");
     o.atkHealthy = M.attackModifiers(drake, wolfTok, pcTok).length;
     ankheg.system.attributes.hp.value = 10;
     o.atkBloodied = M.attackModifiers(drake, wolfTok, pcTok).map(m => m.value);
+    // E4: traits and movement triggers.
+    const chats = [];
+    window.ChatMessage = { create: async (d) => chats.push(d), getSpeaker: () => ({}) };
+    const T = await import("/modules/lucd20-automations/scripts/systems/dnd4e/monsters/traits.mjs");
+    const trig = (trigger, actionType = "reaction") => ({ type: "power", system: { trigger, actionType } });
+    o.triggers = [
+      trig("An adjacent enemy shifts away from the troll or an enemy moves adjacent to it."),
+      trig("An enemy within 3 squares of the hound moves."),
+      trig("An enemy within 3 squares of the hound moves.", "standard")
+    ].map(t => P.monsterTriggersOf(t).map(x => x.kind + (x.range ?? "")));
+    const trait = (effect) => ({ type: "power", name: "Trait", img: "t.svg", system: { effect: { detail: effect } } });
+    o.traits = [trait("The gnoll gains a +1 bonus to attack rolls per gnoll ally adjacent to its target."),
+      trait("The first time the bandit is hit during an encounter, its shield breaks, and it takes a –2 penalty to AC until the end of the encounter.")].map(P.traitOf);
+    const k1 = mkActor("k1"), k2 = mkActor("k2"), hero = mkActor("hero", "Player Character");
+    actors[k1.uuid] = k1; actors[hero.uuid] = hero;
+    k1.items = [trait("The kobold gains a +1 bonus to attack rolls per kobold ally adjacent to its target.")];
+    const tok = (actor, name, x, y, disp) => ({ id: `t${actor.id}`, name, actor, document: { x: x * 100, y: y * 100, width: 1, height: 1, disposition: disp, hidden: false } });
+    const tk1 = tok(k1, "Kobold A", 0, 0, -1), tk2 = tok(k2, "Kobold B", 2, 1, -1), th = tok(hero, "Hero", 1, 1, 1);
+    canvas.tokens.placeables = [tk1, tk2, th];
+    o.mob = T.attackModifiers({}, tk1, th).map(m => m.value);
+    k2.items = [trait("The first time the kobold is hit during an encounter, its homemade armor falls apart, and it takes a –4 penalty to AC until the end of the encounter.")];
+    actors[k2.uuid] = k2;
+    created.length = 0;
+    await T.onAttackRolled({}, { targetHit: [tk2] }, hero);
+    o.ramshackle = created.map(e => [e.on, e.system.durationType, e.system.changes[0].value]);
+    o.ramshackleChat = chats.length;
     return o;
   });
   console.log(JSON.stringify(out));
@@ -103,6 +129,11 @@ const assert = require("assert");
   assert.strictEqual(out.extraStanding, false, "standing: not ticked");
   assert.strictEqual(out.extraPc, null, "not for player characters");
   assert.deepStrictEqual([out.atkHealthy, out.atkBloodied], [0, [2]], "+2 while bloodied");
+  assert.deepStrictEqual(out.triggers, [["shiftsAway", "enemyAdjacent"], ["enemyNearMoves3"], []], "movement triggers (not on a standard action)");
+  assert.deepStrictEqual(out.traits, ["mob", "ramshackle"]);
+  assert.deepStrictEqual(out.mob, [1], "+1 per kobold ally adjacent to the target");
+  assert.deepStrictEqual(out.ramshackle, [["k2", "endOfEncounter", "-4"]], "the first hit: -4 AC until the end of the encounter");
+  assert.strictEqual(out.ramshackleChat, 1, "a chat line says so");
   assert.deepStrictEqual(errors, []);
   console.log("PHASE 86 CHECKS PASSED");
   await browser.close();

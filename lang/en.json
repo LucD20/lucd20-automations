@@ -3633,7 +3633,13 @@
       "AltDamage": "+{extra} ({when})",
       "AltDamageHint": "The power deals more damage in that case. Ticked when it holds for every target.",
       "AltAttack": "{power} (bloodied)",
-      "NothingGrabbed": "{power}: {name} isn't grabbing anyone."
+      "NothingGrabbed": "{power}: {name} isn't grabbing anyone.",
+      "Mob": "{power} (+1 × {n})",
+      "RamshackleName": "{power}: −{value} AC",
+      "Ramshackle": "<strong>{name}</strong> is hit for the first time: {power}, −{value} AC until the end of the encounter.",
+      "ReasonShiftsAway": "<strong>{enemy}</strong> shifts away from <strong>{actor}</strong>.",
+      "ReasonAdjacent": "<strong>{enemy}</strong> moves next to <strong>{actor}</strong>.",
+      "ReasonNearMoves": "<strong>{enemy}</strong> moves near <strong>{actor}</strong>."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

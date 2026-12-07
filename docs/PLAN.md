@@ -4358,7 +4358,11 @@ only, four switches:
   target takes N damage" → pick it, damage card.
 - **Traits, auras and special powers** (`monsters/specials.mjs`, patterns in
   `parse.mjs` `SPECIAL_PATTERNS`): powers with their own code.
-- **More triggered powers**: reaction cards for monster triggers (from E4 on).
+- **More triggered powers** (`monsters/triggers.mjs`, kinds in `parse.mjs`
+  `monsterTriggersOf`): reaction cards for monster triggers the general cards
+  don't know; movement ones on `moveToken` (active GM): an adjacent enemy
+  shifts away, an enemy moves adjacent, an enemy within N squares moves.
+- **Traits** (`monsters/traits.mjs`, patterns in `parse.mjs` `TRAIT_PATTERNS`).
 - Power symbols (◆) count these as automated.
 
 ### 31.3 Creature by creature
@@ -4369,8 +4373,8 @@ Encounter order. ✅ done · ◐ partly (what is left) · ☐ to do.
 | 1 | Ravenous Wolf | ✅ Bite grabs (v0.65.0); Drag Away: pick the wolf's squares (a shift), the grabbed creature follows into the square it left |
 | 1 | Gray Wolf | ✅ Bite: +1d6 vs a prone target (prone before the attack), prone with combat advantage (existing), shift 4 after (existing) |
 | 1 | Treona | ✅ Flash Powder: blinded until the end of her next turn |
-| 4 | Kobold Dragonshield | ☐ mark on hit (riders ✅), Mob Attack, Dragonshield Tactics trigger |
-| 4 | Kobold Guttersnipe | ◐ Sack of Junk ongoing in the origin square ✅; Ramshackle Armor ☐ |
+| 4 | Kobold Dragonshield | ✅ Short Sword marks (riders); Mob Attack: +1 per kobold ally adjacent to the target (attack window); Dragonshield Tactics: a reaction card when an adjacent enemy shifts away or an enemy moves next to it (its shift then picked as usual); Shifty: free shift (existing); Trap Sense: no traps automated |
+| 4 | Kobold Guttersnipe | ✅ Sack of Junk: ongoing 5 only for a target in the burst's origin square; Ramshackle Armor: −4 AC until the end of the encounter on the first hit, with a chat line |
 | 5 | Scurrying Rat Swarm | ◐ +5 after moving 2 ✅; Swarm Attack aura, no forced movement ☐ |
 | 5 | Stirge | ◐ ongoing until the grab ends ✅; Bloodsucker ☐ |
 | 6 | Iron Defender, Speelock, Ankheg | ◐ Icy Wand, Animus Rays, Acid Spray, Gnaw and Scuttle ongoing, Splash of Ankheg Oil mark ✅; Guard Creature, Pursue and Attack, Animus Rays' ally attack, Gnaw and Scuttle's shift and pull ☐ |

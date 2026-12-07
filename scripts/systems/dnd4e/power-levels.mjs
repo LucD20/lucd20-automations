@@ -1,7 +1,7 @@
 import { MODULE_ID, MATCHERS } from "./constants.mjs";
 import { matches, isRagePower } from "./utils.mjs";
 import { forcedMovesFor, allyShiftsFor, proneRiderFor, grabRiderFor, sectionTexts } from "./movement/parse.mjs";
-import { hitRidersFor, splashFor, specialOf } from "./monsters/parse.mjs";
+import { hitRidersFor, splashFor, specialOf, traitOf, monsterTriggersOf } from "./monsters/parse.mjs";
 import { freeShiftFor } from "./actions/free-shift.mjs";
 
 /*
@@ -120,7 +120,7 @@ export function guessAutomation(item) {
 	// v0.96.0: monster riders (conditions, ongoing damage, penalties, marks) and specials (PLAN §31)
 	const npc = item?.actor?.type === "NPC" || item?.parent?.type === "NPC";
 	const riders = npc && hitRidersFor(item).length > 0;
-	const special = npc && (!!specialOf(item) || !!splashFor(item));
+	const special = npc && (!!specialOf(item) || !!splashFor(item) || !!traitOf(item) || monsterTriggersOf(item).length > 0);
 	const sure = (c) => special || (moves && MOVEMENT.test(c)) || (prone && PRONE.test(c)) || (grab && GRABBED.test(c))
 		|| (riders && (CONDITION.test(c) || /\bongoing\b|\bpenalty\b|\bmarks?\b/i.test(c)));
 	const likely = (c) => hasEffects && CONDITION.test(c);

@@ -161,3 +161,37 @@ export function specialOf(item) {
 	const t = powerText(item);
 	return Object.keys(SPECIAL_PATTERNS).find((k) => SPECIAL_PATTERNS[k].test(t)) ?? null;
 }
+
+/* -------------------------------------------- */
+/*  Triggers (triggers.mjs) and traits (traits.mjs) */
+/* -------------------------------------------- */
+
+const REACTION_ACTIONS = ["free", "reaction", "interrupt", "opportunity", "none", "special"];
+
+/** Trigger kinds of a monster power: [{ kind, range }]. One trigger line can hold two ("… or …"). */
+export function monsterTriggersOf(item) {
+	const sys = item?.system;
+	if (item?.type !== "power" || !sys?.trigger || !REACTION_ACTIONS.includes(sys.actionType)) return [];
+	const t = String(sys.trigger).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+	const out = [];
+	if (/\ban? (?:adjacent )?enemy shifts away from\b/i.test(t)) out.push({ kind: "shiftsAway" });
+	if (/\ban? enemy moves adjacent to\b/i.test(t)) out.push({ kind: "enemyAdjacent" });
+	const near = t.match(/\ban? enemy within (\d+) squares? of [^.]*? moves\b/i);
+	if (near) out.push({ kind: "enemyNearMoves", range: Number(near[1]) });
+	return out;
+}
+
+
+/** Trait patterns (read from a power's Effect text) traits.mjs acts on. */
+export const TRAIT_PATTERNS = {
+	// E4 Kobold Dragonshield, Mob Attack
+	mob: /\+(\d+) bonus to attack rolls per ([\w-]+) ally adjacent to (?:its|the) target/i,
+	// E4 Kobold Guttersnipe, Ramshackle Armor
+	ramshackle: /first time (?:the [\w\s]+?|it|he|she) is hit during an encounter[^.]*?\.?[^.]*?-(\d+) penalty to AC until the end of the encounter/i,
+};
+
+/** The key of the trait a power is, or null. */
+export function traitOf(item) {
+	const t = powerText(item);
+	return Object.keys(TRAIT_PATTERNS).find((k) => TRAIT_PATTERNS[k].test(t)) ?? null;
+}

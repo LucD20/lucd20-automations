@@ -30,7 +30,7 @@ import { onEvaluateCommonAttackBonuses, computeCover } from "./cover.mjs";
 import { registerPreviewHooks, drawPreview } from "./cover-preview.mjs";
 import { preloadCompendiumIndexes } from "./preload.mjs";
 import { registerSheetModHooks } from "./sheet-mods.mjs";
-import { registerGameLanguage } from "./language.mjs";
+import { registerGameLanguage, repairTranslations } from "./language.mjs";
 import { registerBadgeHooks } from "./badges.mjs";
 import { registerActionTracker, onUsePower as spendPowerAction } from "./actions/hooks.mjs";
 import { ActionPanel } from "./actions/panel.mjs";
@@ -54,6 +54,8 @@ Hooks.once("lucd20-automations.init", () => {
 	if (game.system.id !== "dnd4e") return;
 	// Must run in "init": Foundry loads translations right after this hook.
 	registerGameLanguage();
+	// After the system's own i18nInit pre-localisation (registered before ours).
+	Hooks.once("i18nInit", () => { try { repairTranslations(); } catch (err) { console.error(`${MODULE_ID} | translation repair`, err); } });
 	registerSettings();
 	registerMigration();
 	registerHooks();

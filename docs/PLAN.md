@@ -4399,3 +4399,11 @@ Encounter order. ✅ done · ◐ partly (what is left) · ☐ to do.
 | 13 | Vohx | ✅ Entangling Chain immobilized + ongoing 5 (save ends both); Strike Fear slowed, then a melee basic attack card after a hit; Eye of Leadership: +2 attack rolls and saving throws on the ally (targeted, else chosen) until he uses it again or drops to 0 HP; Bloodied Defense: +5 all defences until the end of his next turn, on first bloodied; Mercenary's Trap (aura): an enemy in it that was flanked by his allies where it started and moves willingly gives a card with the flankers' melee basic attacks; Savage Demise |
 
 "First bloodied" fires once per combat per token (combat flag `bloodied.<tokenId>`); "drops to 0 hit points" once each time it goes down. Test 86.
+
+### 31.4 Translation repair (v0.98.1)
+The dnd4e 0.9.3 pt-BR file defines `DND4E.CreatureType` as a string and keeps the old flat keys
+(`DND4E.CreatureTypeBeast`), hiding the English group that `CONFIG.DND4E.creatureType` labels point to:
+sheets showed `DND4E.CreatureType.Beast`. Also when the "4e game language" card merges pt-BR over English.
+At `i18nInit` (after the system's pre-localisation) `language.mjs` `repairTranslations` gives any config
+label still showing a raw `DND4E.…` key the flat key's text, else English, else a readable name. Always on
+(a fix, not a feature).

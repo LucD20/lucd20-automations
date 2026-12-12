@@ -64,7 +64,7 @@ sets `game.system.id`.
 | `test24.js` | Flying Tokens (hover + shadow) |
 | `test25.js` | Token Tooltip display, who sees what, expressions (23) |
 | `test26.js` | Token Tooltip editor, data browser, helpers, TTA import (24) |
-| `test27.js` | Pathfinding (25) |
+| `test27.js` | Pathfinding (25); v0.99.0: 4e diagonals (fewest turns), Ctrl from mouse events, the "no way around" note |
 | `test28.js` | D&D 4e merge: loads in dnd4e, cards, settings map, API; nothing in PF2e (26) |
 | `test29.js` | D&D 4e Skill Challenges: rules engine, list, runner, rolls sent to players, chat cards, nothing secret saved or sent (29) |
 | `test30.js` | Skill Challenges: players' window and rolls, hidden skills, group checks, routes, stages, thresholds, editor (30) |
@@ -112,6 +112,10 @@ sets `game.system.id`.
 | `test79.js` | Signature Spells: Such a Disgrace! (the feat's card, the ally from the failed Will save, the pick with several, the target with none, what the other clients are told, the spotlight, Less motion, `useSignature`) (v0.90.0) |
 | `test84.js` | Session Chronicle (JSON import, legacy flags, re-import replaces, validation text, preview, Journal button, `/chronicle`, off; v0.94.0: a made-up Markdown report: sections, table talk, refused while `[check]` notes remain, number from heading vs file name, merge with a similar spelling, aliases) and the Adventure Conversion DC converter; both Unfinished and off by default (v0.93.0) |
 | `test85.js` | Session Chronicle card and window (v0.95.0): the stored report, the website file (no hidden portraits), the card on first join, Continue → the window, people / search / learned / leads views, GM resolves a lead, Journal sidebar buttons, `/chronicle open`, Esc, off; screenshots `test85-*.png` |
+| `test87.js` | D&D 4e charge routes: fewest squares next to enemies left, then fewest turns; unavoidable cases (v0.99.0) |
+| `test88.js` | D&D 4e Nimble Strike: the opportunity card waits for the shift before the attack; Click to roll waits too; Roll damage on a hit (v0.99.0) |
+| `test89.js` | D&D 4e flanking (opposite sides / corners, dazed allies, the squares), Combat Advantage ticked, the cover / flanking timer (v0.99.0) |
+| `test90.js` | D&D 4e Sustain reminder: detection (field, English and Portuguese text), the line at the end of later turns, End removes effects and areas by time and origin / user (v0.99.0) |
 
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.

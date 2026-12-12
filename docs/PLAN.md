@@ -4498,3 +4498,47 @@ something still shows.
 
 Order now: D2, D3, D4 (bugs); D6; D7 + D8; D12; the mockups (D9, D10, D11's
 look) and, after the owner picks, D9, D10, D11; D1's split when convenient.
+
+### 32.5 Built v0.99.0 (owner: "put an agent to do the mockups and build what you can")
+- **D2 Ctrl / Pathfinding zigzag** (`features/pathfinding.js`): the cause found in the harness with 4e's
+  diagonals (each costs 1): many routes tie, and the v0.47.3 tie-break already keeps away from enemies when
+  it costs nothing, so Ctrl rarely changed anything; among the ties the search kept whichever it met first
+  (the zigzag). Now a state remembers the direction it came from and each turn costs `TURN_COST` (1e-4, far
+  below `LEAVE_COST`): of equal routes, the fewest turns (open floor: one or two straight legs). A state
+  more than one turn dearer than the best for its square is dropped (the 150×150 test: 122 ms a mouse move,
+  was 68). Ctrl is also read from every key / pointer event (`ctrlKey` / `metaKey`), not only
+  `game.keyboard.downKeys`. While Ctrl is held and the route still leaves squares next to an enemy, the hint
+  turns red and says "no way around: leaves N squares next to enemies" (`state.provokes`); a search that
+  fails logs "no route found, Foundry's own path used". Test 27. (verify) in Foundry: if Ctrl still does
+  nothing, the hint's note now tells whether no route exists.
+- **D3 Golpe Lépido** (`reactions/opportunity.mjs`, `movement/forced.mjs`, `actions/free-shift.mjs`
+  `shiftPicks`, `main.mjs`): the opportunity check of a ranged / area power runs after the module's other
+  usePower handlers and waits for the power's own shift picker (Nimble Strike "before or after"); the token's
+  square after the shift is used. Shifting away first → no card; skipping → the card. Test 88.
+- **D4 charge** (`movement/reach.mjs` `chargeRoutes`): for each end square, the route (every step closer, all
+  the same length) leaving the fewest squares next to an enemy (the target counts), then the fewest turns.
+  Owner to confirm against §32.4's proposal (Ctrl not used for the charge: fewest provoking squares always
+  wins, as the later rules allow any route that keeps getting closer). Test 87.
+- **D6 Click to roll** (`click-roll.mjs`, card `dnd4eClickRoll`, per player, on): after `dnd4e.usePower` of an
+  attack power (HUD, sheet, macro, the charge's attack), `item.rollAttack({})` opens the attack window; after
+  a shift before the attack is chosen when the power has one. Option **Roll damage on a hit** (off): on
+  `dnd4e.rollAttack` with a target hit, `item.rollDamage({})` opens the damage window (extras included).
+  (verify) in dnd4e 0.9.3: `rollDamage({})` opens the window; the system doesn't already roll on use. Test 88.
+- **D7 cover for N seconds** (`cover-preview.mjs`; `core/tactical-overlay.js`, moved from `systems/pf2e/`):
+  the 4e Cover card's **Show for (seconds)** (default 5, 0 = always); shown after selecting your token,
+  targeting, or your token moving.
+- **D8 4e flanking** (`flanking.mjs`, card `dnd4eFlanking`, per player, on): both adjacent to the enemy, on
+  opposite sides or corners (the centres' line crosses two opposite edges), allies that can take opportunity
+  actions; a line to the ally, a broken shield over the target, the free squares to flank from; while
+  dragging, the square under the token. Option **Combat advantage in the attack window** (on):
+  `bonuses.comAdv.shouldApply` in `dnd4e.evaluateCommonAttackBonuses`. (verify) whether dnd4e already ticks
+  it for flanking. Test 89.
+- **D12 Sustain** (`sustain.mjs`, card `dnd4eSustain`, world, on): powers with `system.sustain.actionType` or
+  "Sustain Minor / Standard / Move" ("Sustentar Mínima…") in the text, used in combat, remembered on the
+  actor (flag `sustain`). At the end of each later turn of that creature (`combatTurnChange`, active GM), a
+  whispered line (GM + owners) with **End**: through `executeAsGM`, deletes effects whose origin is the caster
+  or the power created within 2 minutes after the use, and the Regions / templates its user placed then;
+  the line becomes "Ended: N effects, M areas removed". The combat's end forgets them. Test 90. (verify) the
+  goblin shaman's power (its sustain field or text) and what its zone is (a Region?).
+- **D9, D10, D11's look**: mockups made by a separate helper, `docs/mockups/` (see §32.6 when added).
+- Not done: D1's split (chat keep-at-bottom out of Chat Log Trim): no change needed now.

@@ -4440,3 +4440,61 @@ change. Same layout as §29.
 Proposed order: D1–D4 (bugs; D1 first), D6, D7 + D8 together, D11, D12,
 then D9 and D10 after their mockups. D5: nothing unless the owner says
 something still shows.
+
+### 32.4 Owner's answers (2026-12-12) — organise only, nothing built yet
+- **D1 chat:** Dice So Nice 6.4.5; "it stopped now and it is working as
+  intended". No fix needed now. Still worth doing later (small): move the
+  keep-at-the-bottom watcher out of Chat Log Trim, so turning trimming off
+  doesn't also turn it off.
+- **D2 Ctrl:** the hint shows and turns on while Ctrl is held (so the key is
+  read: `showHint` uses the same `avoidDown()` as the search); the path
+  doesn't change, even after moving the mouse; Windows. Causes left: (a) with
+  Ctrl the search gives up (`MAX_NODES`, or no route) and `announce` falls
+  back to Foundry's own path without a word; (b) `THREAT_COST` (4) loses
+  against the detour on that map; (c) the drag keeps a path found earlier.
+  Next step: reproduce in the harness (a corridor past an enemy, Ctrl on /
+  off, both paths compared); log "fell back to Foundry's path" and the key
+  state with `CONFIG.debug.lucd20Pathfinding`. If the harness can't
+  reproduce it, ask the owner for that log and a screenshot.
+- **D4 charge — what the rules say:** neither version asks for a straight
+  line. PHB (2008, the Livro do Jogador): "move at least 2 squares ... and
+  you must move **directly** to the nearest square from which you can attack
+  the enemy". The later wording (PHB update / Rules Compendium, as read when
+  the charge was built): "**each square of movement must bring you closer**
+  to the enemy", ending on the nearest square to attack from; occupied →
+  no charge. (verify) against the owner's book. So a zigzag that keeps
+  getting closer is legal under the later wording, and "directly" reads as
+  the plain approach. Proposal (owner to confirm): the straightest route by
+  default; of routes the same length, the one leaving fewer squares next to
+  enemies (as Pathfinding's v0.47.3 tie-break); hold Ctrl to prefer fewer
+  provoking squares over straightness.
+- **D5 combat aid:** done in v0.96.0 (no change).
+- **D6 click to roll:** a click posts the power card **and opens the attack
+  roll window** (not a silent roll). New option **Roll damage on a hit** (off
+  by default): after a hit, damage is rolled for the targets that were hit.
+  From the 4e HUD **and** the character sheet's power list.
+- **D7 + D8:** cover fades after N seconds (default 5, as PF2e), with a 4e
+  flanking overlay shown with it; **flanking also ticks combat advantage** in
+  the attack window. (verify) whether dnd4e 0.9.3 already reads flanking, so
+  it isn't counted twice.
+- **D11 movement while dragging:** difficult terrain marking dropped
+  ("Regions, I think this can be skipped; regions are enough"). The
+  reachable-squares display while dragging stays, drawn in the new movement
+  square style from the mockups (D10). Separate note, not asked: the 4e
+  action counting and click-to-move squares don't charge difficult terrain
+  (1 extra square); to raise with the owner when D11 is built.
+- **D12 sustain:** for monsters too (the goblin shaman has one). At the end
+  of the creature's turn, a chat reminder "Goblin Shaman: sustain X?" with
+  an **End** button (GM, and the owner for a PC). Clicking it ends what the
+  power made (its effects, its zone / Region); doing nothing keeps it. No
+  automatic ending.
+- **D9 skill challenge window, D10 movement squares and mark badges:** "make
+  it look better"; the movement squares look too "gamey", the prey / curse
+  icons too plain. **Mockups first, made by a Fable subagent at medium
+  effort** (owner's choice): skill challenge window (GM and player views),
+  movement squares (shift, push / pull / slide, charge, reachable while
+  dragging), mark badges on tokens (prey, curse, mark). Made-up content, in
+  `docs/mockups/`.
+
+Order now: D2, D3, D4 (bugs); D6; D7 + D8; D12; the mockups (D9, D10, D11's
+look) and, after the owner picks, D9, D10, D11; D1's split when convenient.

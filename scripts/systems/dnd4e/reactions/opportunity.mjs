@@ -1,7 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
 import { F, L, setting, log, areEnemies, isDefeated, isRangedPower, isAreaPower, tokenForActor } from "../utils.mjs";
 import { combatantForActor, getState } from "../actions/state.mjs";
-import { shiftPicks } from "../actions/free-shift.mjs";
 import { offsetOf } from "../movement/reach.mjs";
 
 /*
@@ -168,12 +167,9 @@ export function skipNextProvoke(actor) {
 /**
  * dnd4e.usePower hook (attacker's client): ranged and area attacks provoke from adjacent enemies.
  * v0.99.0 (owner: "Golpe Lépido triggering the AoO before the attack"): a power that lets you shift before the
- * attack (Nimble Strike) waits for that choice; adjacency is then checked from where the token ends.
+ * attack (Nimble Strike) waits for that choice (`pick`, the picker's promise); adjacency is then checked from where the token ends.
  */
-export async function onUsePower(item) {
-	const pick = shiftPicks.get(item?.actor?.uuid); // this power's own shift choice, if it opened one
-	shiftPicks.delete(item?.actor?.uuid);
-	if (!setting("opportunityAttacks") || !game.combat?.started) return;
+export async function onUsePower(item, pick = null) {	if (!setting("opportunityAttacks") || !game.combat?.started) return;
 	const skip = noProvoke.get(item?.actor?.uuid);
 	if (skip) {
 		noProvoke.delete(item.actor.uuid);

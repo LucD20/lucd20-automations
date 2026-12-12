@@ -23,6 +23,8 @@ import * as tempHp from "./features/temp-hp.mjs";
 import * as conditional from "./features/conditional.mjs";
 import * as classFeatures from "./features/class-features.mjs";
 import * as forcedMove from "./movement/forced.mjs";
+import * as clickRoll from "./click-roll.mjs";
+import { shiftPicks } from "./actions/free-shift.mjs";
 import * as charge from "./movement/charge.mjs";
 import * as powerBadges from "./power-badges.mjs";
 import { onRollDamage, onRenderRollDialog } from "./damage-dialog.mjs";
@@ -99,8 +101,12 @@ Hooks.on("dnd4e.usePower", async (item) => {
 			if (await feature.onUsePower(item, actor)) break;
 		}
 		await forcedMove.onUsePower(item, actor);
-		// After the free shift's picker opened: a ranged attack whose shift comes first provokes from where it ends.
-		opportunity.onUsePower(item);
+		// The free shift's choice, if its picker opened ("shift before or after you attack"):
+		const shift = shiftPicks.get(actor.uuid) ?? null;
+		shiftPicks.delete(actor.uuid);
+		// a ranged attack whose shift comes first provokes from where it ends; the roll window waits for it too.
+		opportunity.onUsePower(item, shift);
+		clickRoll.onUsePower(item, shift).catch((err) => console.error(`${MODULE_ID} | click to roll`, err));
 		await charge.onUsePower(item, actor);
 		await monsterTraits.onUsePower(item, actor);
 		await monsterSpecials.onUsePower(item, actor);
@@ -128,6 +134,7 @@ Hooks.on("dnd4e.rollAttack", async (itemData, targetData, speaker) => {
 		await monsterTraits.onAttackRolled(itemData, targetData, actor);
 		await monsterSpecials.onAttackRolled(itemData, targetData, actor);
 		await monsterTriggers.onAttackRolled(itemData, targetData, actor);
+		await clickRoll.onAttackRolled(itemData, targetData, actor);
 	} catch (err) {
 		console.error(`${MODULE_ID} | rollAttack`, err);
 	}

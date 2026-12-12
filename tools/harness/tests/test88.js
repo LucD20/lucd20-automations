@@ -1,8 +1,8 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** v0.99.0 (PLAN §32 D3): a ranged power with a shift before the attack (Nimble Strike) waits for the shift
- *  before the opportunity check; shifting away = no card. */
+/** v0.99.0 (PLAN §32 D3, D6): a ranged power with a shift before the attack (Nimble Strike) waits for the shift
+ *  before the opportunity check; shifting away = no card. Click to roll waits for it too; damage on a hit. */
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
@@ -37,13 +37,11 @@ const assert = require("assert");
     game.users = Object.assign([{ id: "gm", isGM: true }], { get: () => null });
     window.addEventListener("unhandledrejection", e => console.error(`unhandled: ${e.reason?.message ?? e.reason}`));
     const { onUsePower } = await import(`/modules/${M}/scripts/systems/dnd4e/reactions/opportunity.mjs`);
-    const { shiftPicks } = await import(`/modules/${M}/scripts/systems/dnd4e/actions/free-shift.mjs`);
     const nimble = { name: "Nimble Strike", actor: hero.actor, system: { attack: { isAttack: true }, rangeType: "weapon", weaponType: "ranged" } };
     const out = {};
     // 1. The shift picker is open: no card yet. The ranger shifts away (2,2) → (2,1)... still next to the wolf? (3,2) vs (1,2): moves to (1,2).
     let resolve;
-    shiftPicks.set(hero.actor.uuid, new Promise(res => { resolve = res; }));
-    const done = onUsePower(nimble);
+    const done = onUsePower(nimble, new Promise(res => { resolve = res; }));
     await settle(80);
     out.whilePicking = cards.length;
     hero.document.x = 100; // arrived at column 1, row 2
@@ -52,20 +50,43 @@ const assert = require("assert");
     out.afterShiftAway = cards.length;
     // 2. Skipped the shift (shift after the attack instead): still adjacent → the card.
     hero.document.x = 200;
-    shiftPicks.set(hero.actor.uuid, Promise.resolve({ moved: false }));
-    await onUsePower({ ...nimble });
+    await onUsePower({ ...nimble }, Promise.resolve({ moved: false }));
     out.afterSkip = cards.length;
-    // 3. A melee power leaves no stale choice behind for the next ranged power.
-    shiftPicks.set(hero.actor.uuid, Promise.resolve({ moved: true, path: [{ i: 9, j: 9 }] }));
-    await onUsePower({ name: "Melee", actor: hero.actor, system: { attack: { isAttack: true }, rangeType: "weapon", weaponType: "melee" } });
-    out.stale = shiftPicks.has(hero.actor.uuid);
+    // 3. Click to roll: the attack window opens after the shift, not before; damage on a hit when asked.
+    const rolls = [];
+    const power = { ...nimble, rollAttack: async () => rolls.push("attack"), rollDamage: async () => rolls.push("damage"), uuid: "Item.n" };
+    window.fromUuidSync = u => (u === "Item.n" ? power : null);
+    await game.settings.set(M, "dnd4eClickRoll_enabled", true);
+    const cr = await import(`/modules/${M}/scripts/systems/dnd4e/click-roll.mjs`);
+    let release;
+    const rolled = cr.onUsePower(power, new Promise(res => { release = res; }));
+    await settle(50);
+    out.rollWhilePicking = rolls.length;
+    release({ moved: false });
+    await rolled;
+    out.rollAfter = [...rolls];
+    await cr.onAttackRolled({ uuid: "Item.n" }, { targetHit: [{}] }, hero.actor);
+    out.damageOff = rolls.length;
+    await game.settings.set(M, "dnd4eClickRoll_damageOnHit", true);
+    await cr.onAttackRolled({ uuid: "Item.n" }, { targetHit: [] }, hero.actor);
+    out.damageMiss = rolls.length;
+    await cr.onAttackRolled({ uuid: "Item.n" }, { targetHit: [{}] }, hero.actor);
+    out.damageHit = [...rolls];
+    await game.settings.set(M, "dnd4eClickRoll_enabled", false);
+    await cr.onUsePower(power);
+    out.off = rolls.length;
     return out;
   });
   console.log(JSON.stringify(r), errors);
   assert.strictEqual(r.whilePicking, 0, "no opportunity card while the shift is being chosen");
   assert.strictEqual(r.afterShiftAway, 0, "shifted away first: no card");
   assert.strictEqual(r.afterSkip, 1, "no shift: the card");
-  assert.strictEqual(r.stale, false, "no stale shift choice");
+  assert.strictEqual(r.rollWhilePicking, 0, "click to roll: no attack window while the shift is chosen");
+  assert.deepStrictEqual(r.rollAfter, ["attack"], "then the attack window");
+  assert.strictEqual(r.damageOff, 1, "damage on a hit: off by default");
+  assert.strictEqual(r.damageMiss, 1, "a miss: no damage");
+  assert.deepStrictEqual(r.damageHit, ["attack", "damage"], "a hit: the damage window");
+  assert.strictEqual(r.off, 2, "card off: nothing opens");
   assert.deepStrictEqual(errors, [], "no page errors");
   console.log("PHASE 88 CHECKS PASSED");
   await browser.close();

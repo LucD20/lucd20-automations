@@ -837,6 +837,13 @@
         "Name": "Monster texts",
         "Hint": "File with replacement text for monsters (name, powers, description). Import it in a new world to bring them all at once. Text only: numbers stay the compendium's."
       },
+      "dnd4eClickRoll": {
+        "Name": "Click to roll",
+        "Hint": "Using an attack power (from the 4e HUD, the sheet, a macro or a charge) posts its card and opens the attack roll window straight away. A power that lets you shift before the attack opens it once the shift is chosen. Per player.",
+        "Setting": {
+          "damageOnHit": { "Name": "Roll damage on a hit", "Hint": "After an attack that hits, the damage roll window opens too (with quarry, curse and the other extras in it)." }
+        }
+      },
       "dnd4eMonsterPowers": {
         "Name": "Monster powers",
         "Hint": "What a monster's power text says, done when it is rolled: conditions, ongoing damage, penalties and marks on a hit; extra damage \"against a prone target\", \"with combat advantage\" or \"while bloodied\"; traits and triggered powers. For NPCs.",

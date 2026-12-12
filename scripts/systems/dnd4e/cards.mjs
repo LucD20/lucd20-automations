@@ -31,6 +31,8 @@ export const SETTING_MAP = {
   actionWarnings: ["dnd4eActionTracker", "warnings"],
   dockPips: ["dnd4eActionTracker", "dockPips"],
   opportunityAttacks: ["dnd4eOpportunity"],
+  clickRoll: ["dnd4eClickRoll"],
+  clickRollDamage: ["dnd4eClickRoll", "damageOnHit"],
   reactionPrompts: ["dnd4eTriggeredPowers"],
   damageTargets: ["dnd4eDamageApply"],
   clickMovement: ["dnd4eClickMovement"],
@@ -151,6 +153,8 @@ card({
 });
 
 card({ id: "dnd4eOpportunity", enable: noop });
+// Click to roll (PLAN §32 D6): a used attack power opens its attack roll window at once; per player.
+card({ id: "dnd4eClickRoll", scope: "client", settings: { damageOnHit: { kind: "boolean", default: false, scope: "client" } }, enable: noop, onSettingChange: noop });
 card({ id: "dnd4eTriggeredPowers", enable: noop });
 card({ id: "dnd4eDamageApply", enable: noop });
 card({ id: "dnd4eClickMovement", enable: noop });

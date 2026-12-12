@@ -1,6 +1,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { F, L, setting, log, areEnemies, isDefeated, isRangedPower, isAreaPower, tokenForActor } from "../utils.mjs";
 import { combatantForActor, getState } from "../actions/state.mjs";
+import { shiftPicks } from "../actions/free-shift.mjs";
+import { offsetOf } from "../movement/reach.mjs";
 
 /*
  * Opportunity attacks. An enemy provokes from you when, adjacent to you, it
@@ -163,8 +165,14 @@ export function skipNextProvoke(actor) {
 	if (actor) noProvoke.set(actor.uuid, Date.now());
 }
 
-/** dnd4e.usePower hook (attacker's client): ranged and area attacks provoke from adjacent enemies. */
-export function onUsePower(item) {
+/**
+ * dnd4e.usePower hook (attacker's client): ranged and area attacks provoke from adjacent enemies.
+ * v0.99.0 (owner: "Golpe Lépido triggering the AoO before the attack"): a power that lets you shift before the
+ * attack (Nimble Strike) waits for that choice; adjacency is then checked from where the token ends.
+ */
+export async function onUsePower(item) {
+	const pick = shiftPicks.get(item?.actor?.uuid); // this power's own shift choice, if it opened one
+	shiftPicks.delete(item?.actor?.uuid);
 	if (!setting("opportunityAttacks") || !game.combat?.started) return;
 	const skip = noProvoke.get(item?.actor?.uuid);
 	if (skip) {
@@ -177,10 +185,25 @@ export function onUsePower(item) {
 	if (!attacker) return;
 	const provokes = isAreaPower(item) || (sys.rangeType === "range") || (sys.rangeType === "weapon" && sys.weaponType === "ranged");
 	if (!provokes) return;
+	if (pick) {
+		const result = await Promise.resolve(pick).catch(() => null);
+		const end = result?.moved ? result.path?.at(-1) : null;
+		if (end) await arrived(attacker, end);
+		if (attacker.destroyed) return;
+	}
 	const fa = tokenFootprint(attacker);
 	for (const threat of canvas.tokens.placeables) {
 		if (threat === attacker || !areEnemies(attacker, threat) || !canTakeOpportunity(threat)) continue;
 		if (adjacent(fa, tokenFootprint(threat))) postCard(threat, attacker, isAreaPower(item) ? "Opportunity.ReasonArea" : "Opportunity.ReasonRanged");
+	}
+}
+
+/** Wait (up to 1.5 s) until the token stands on grid square `end` ({ i: row, j: column }). */
+async function arrived(token, end) {
+	for (let t = 0; t < 1500; t += 50) {
+		const at = offsetOf(token.document);
+		if (at.i === end.i && at.j === end.j) return;
+		await new Promise((r) => setTimeout(r, 50));
 	}
 }
 

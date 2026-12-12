@@ -95,11 +95,12 @@ Hooks.on("dnd4e.usePower", async (item) => {
 	if (!actor) return;
 	try {
 		await spendPowerAction(item);
-		opportunity.onUsePower(item);
 		for (const feature of [quarry, curse, rage, furiousAssault, conditional, classFeatures]) {
 			if (await feature.onUsePower(item, actor)) break;
 		}
 		await forcedMove.onUsePower(item, actor);
+		// After the free shift's picker opened: a ranged attack whose shift comes first provokes from where it ends.
+		opportunity.onUsePower(item);
 		await charge.onUsePower(item, actor);
 		await monsterTraits.onUsePower(item, actor);
 		await monsterSpecials.onUsePower(item, actor);

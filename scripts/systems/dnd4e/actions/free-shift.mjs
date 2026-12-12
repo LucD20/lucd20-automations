@@ -6,6 +6,9 @@ import { specialOf } from "../monsters/parse.mjs";
  * Shifts of the target or an ally ("the target shifts", "um aliado ajusta") are ignored.
  */
 
+/** actor uuid → the open "shift before or after" choice of the power just used (resolves when picked or skipped). */
+export const shiftPicks = new Map();
+
 const PATTERNS = [
 	/\bshifts?\s+(?:up to\s+)?(\d+)\s+squares?/gi,
 	/\bajust(?:a|e|ar|am)\s+(?:at[ée]\s+)?(\d+)\s+quadrados?/gi,

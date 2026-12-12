@@ -816,7 +816,13 @@
       },
       "dnd4eClickMovement": {
         "Name": "Click-to-move & charge",
-        "Hint": "Highlight the squares for shifts and push / pull / slide, then click to move. Hit riders open automatically after the roll; skipping leaves a button in chat."
+        "Hint": "Highlight the squares for shifts and push / pull / slide, then click to move. Hit riders open automatically after the roll; skipping leaves a button in chat.",
+        "Setting": {
+          "dragReach": {
+            "Name": "While dragging, show where you can go",
+            "Hint": "In combat, while you drag your token: the squares this move action reaches outlined, a second move action dotted. Only creatures you can see block; difficult terrain is not counted."
+          }
+        }
       },
       "dnd4eReadableRolls": {
         "Name": "Readable rolls & skill checks",

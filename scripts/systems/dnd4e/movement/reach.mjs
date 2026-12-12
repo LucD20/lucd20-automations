@@ -94,7 +94,8 @@ export function reachable(token, { mode, squares, source = null, others = null, 
 	const { w, h } = sizeOf(doc);
 	const start = from ?? offsetOf(doc);
 	const sourceRect = source ? tokenRect(source) : null;
-	const creatures = (others ?? canvas.tokens.placeables)
+	// Only creatures this user can see: a square left out would give away one it can't (v1.0.0).
+	const creatures = (others ?? canvas.tokens.placeables.filter((t) => game.user?.isGM || t.visible !== false))
 		.filter((t) => t !== token && t !== source && t.actor && !t.document.hidden && !isDefeated(t))
 		.map((t) => ({ rect: tokenRect(t), enemy: areEnemies(token, t) }));
 	// The source occupies its squares too (and is never passable for the target being pushed/pulled)

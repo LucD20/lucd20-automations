@@ -116,6 +116,7 @@ sets `game.system.id`.
 | `test88.js` | D&D 4e Nimble Strike: the opportunity card waits for the shift before the attack; Click to roll waits too; Roll damage on a hit (v0.99.0) |
 | `test89.js` | D&D 4e flanking (opposite sides / corners, dazed allies, the squares), Combat Advantage ticked, the cover / flanking timer (v0.99.0) |
 | `test90.js` | D&D 4e Sustain reminder: detection (field, English and Portuguese text), the line at the end of later turns, End removes effects and areas by time and origin / user (v0.99.0) |
+| `test91.js` | D&D 4e movement squares in the "Outline" look (one area, one outline, brackets and a ring) and the reach while dragging in combat (this move action, a second one dotted; unseen creatures don't block); screenshots `test91-*.png` (v1.0.0) |
 
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.

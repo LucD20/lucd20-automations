@@ -53,11 +53,11 @@ const assert = require("assert");
     out.opens = ops("open").map(o => [o.to, o.payload.hint, o.payload.takeover?.type ?? null, o.payload.tokens.length]);
     const id = ops("open")[0].payload.id;
     const st = () => ops("state").at(-1)?.payload.state;
-    out.squares = st()?.rects.length;
+    out.squares = st()?.areas.reduce((n, a) => n + a.cells.length, 0);
     // Hover a square: the path and the end square are shared.
     document.body.dispatchEvent(new MouseEvent("pointermove", { clientX: 650, clientY: 450, bubbles: true }));
     await settle(150);
-    out.hover = [st()?.path?.points.map(p => [p.x, p.y]), st()?.rects.length];
+    out.hover = [st()?.route?.points.map(p => [p.x, p.y]), st()?.target && [st().target.x, st().target.y]];
     // The GM takes over and sends back a one-square push; the chooser's client moves the orc.
     await sp._test.onQuery({ op: "takeover", id, from: "u1" });
     await settle();
@@ -87,7 +87,7 @@ const assert = require("assert");
   assert.ok(r.opens[0][1].startsWith("Tide of Iron: "), "the GM's bar names the power");
   assert.strictEqual(r.opens[1][1], "", "no text for the player");
   assert.strictEqual(r.squares, 3, "the push squares (away from the hero) are shared");
-  assert.deepStrictEqual(r.hover, [[[550, 450], [650, 450]], 4], "the hovered path and its end square are shared");
+  assert.deepStrictEqual(r.hover, [[[550, 450], [650, 450]], [600, 400]], "the hovered path and its end square are shared");
   assert.deepStrictEqual(r.afterTaken, [false, 0, "pending"], "taken over: the chooser's bar and squares go; the move waits");
   assert.deepStrictEqual(r.result, [true, 1, [[6, 3, "shift"]]], "the GM's path is moved from the chooser's client");
   assert.strictEqual(r.gmBar, true, "Take over: the GM's picker opens");

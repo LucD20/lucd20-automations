@@ -591,7 +591,13 @@
       },
       "dnd4eClickMovement": {
         "Name": "Movimento por quadrados e investida",
-        "Hint": "Destaca os quadrados para ajustar e empurrar / puxar / conduzir; clique para mover. Ao acertar, abre sozinho depois da rolagem; se pular, fica um botão no chat."
+        "Hint": "Destaca os quadrados para ajustar e empurrar / puxar / conduzir; clique para mover. Ao acertar, abre sozinho depois da rolagem; se pular, fica um botão no chat.",
+        "Setting": {
+          "dragReach": {
+            "Name": "Ao arrastar, mostrar até onde dá para ir",
+            "Hint": "Em combate, ao arrastar seu token: os quadrados que esta ação de movimento alcança contornados, uma segunda ação de movimento pontilhada. Só criaturas que você vê bloqueiam; terreno difícil não é contado."
+          }
+        }
       },
       "dnd4eReadableRolls": {
         "Name": "Rolagens legíveis e testes de perícia",

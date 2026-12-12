@@ -36,6 +36,7 @@ export const SETTING_MAP = {
   reactionPrompts: ["dnd4eTriggeredPowers"],
   damageTargets: ["dnd4eDamageApply"],
   clickMovement: ["dnd4eClickMovement"],
+  dragReach: ["dnd4eClickMovement", "dragReach"],
   readableRolls: ["dnd4eReadableRolls"],
   sheetModHighlights: ["dnd4eSheetHighlights"],
   powerLevels: ["dnd4ePowerSymbols"],
@@ -160,7 +161,7 @@ card({ id: "dnd4eOpportunity", enable: noop });
 card({ id: "dnd4eClickRoll", scope: "client", settings: { damageOnHit: { kind: "boolean", default: false, scope: "client" } }, enable: noop, onSettingChange: noop });
 card({ id: "dnd4eTriggeredPowers", enable: noop });
 card({ id: "dnd4eDamageApply", enable: noop });
-card({ id: "dnd4eClickMovement", enable: noop });
+card({ id: "dnd4eClickMovement", settings: { dragReach: { kind: "boolean", default: true, scope: "client" } }, enable: noop, onSettingChange: noop });
 card({ id: "dnd4eReadableRolls", scope: "client", enable: noop });
 card({ id: "dnd4eSheetHighlights", scope: "client", enable: noop });
 card({ id: "dnd4ePowerSymbols", scope: "client", enable: () => refresh.powers(), disable: () => refresh.powers() });

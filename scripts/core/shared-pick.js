@@ -1,3 +1,4 @@
+import { drawAreas, drawRouteShapes } from "./area-outline.js";
 import { MODULE_ID, error, localize } from "./constants.js";
 
 /**
@@ -14,7 +15,8 @@ import { MODULE_ID, error, localize } from "./constants.js";
  *
  * What is drawn is sent as plain shapes (scene pixels):
  *   rects: [{ x, y, w, h, color, fill?, line? }], arrow: { from: {x,y}, to: {x,y} } | null,
- *   path: { points: [{x,y}], color } | null.
+ *   path: { points: [{x,y}], color } | null;
+ *   or the "Outline" look: size, areas, route, target (see core/area-outline.js).
  *
  * Who gets it: every other active user; only the GMs when a token involved is hidden (so nothing about
  * hidden tokens is ever sent to a player). A client draws it only on the same scene and only while it sees
@@ -322,6 +324,11 @@ function resultHere(id, value, sender) {
 export function drawShapes(g, state, { watching = false } = {}) {
   if (!state) return;
   const k = watching ? 0.75 : 1;
+  // The "Outline" look (core/area-outline.js): areas, a route and the square under the pointer.
+  if (state.areas || state.route || state.target) {
+    drawAreas(g, state, k);
+    drawRouteShapes(g, state, k);
+  }
   for (const r of state.rects ?? []) {
     g.lineStyle(r.line ?? 3, r.color, 0.95 * k).beginFill(r.color, (r.fill ?? 0.3) * k).drawRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4).endFill();
   }

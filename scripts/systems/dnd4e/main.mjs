@@ -28,6 +28,7 @@ import * as forcedMove from "./movement/forced.mjs";
 import * as clickRoll from "./click-roll.mjs";
 import { shiftPicks } from "./actions/free-shift.mjs";
 import * as charge from "./movement/charge.mjs";
+import { drawDragReach, clearDragReach } from "./movement/drag-reach.mjs";
 import * as powerBadges from "./power-badges.mjs";
 import { onRollDamage, onRenderRollDialog } from "./damage-dialog.mjs";
 import { onEvaluateCommonAttackBonuses, computeCover } from "./cover.mjs";
@@ -65,6 +66,7 @@ Hooks.once("lucd20-automations.init", () => {
 	registerHooks();
 	registerPreviewHooks();
 	registerBadgeHooks();
+	registerDragReach();
 	registerActionTracker();
 	opportunity.registerOpportunityHooks();
 	triggers.registerTriggerHooks();
@@ -216,4 +218,14 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 		console.error(`${MODULE_ID} | damage buttons`, err);
 	}
 });
+}
+
+/** D11: the reach while dragging your token in combat (movement/drag-reach.mjs). */
+function registerDragReach() {
+	let timer = null;
+	const later = () => { clearTimeout(timer); timer = setTimeout(() => { timer = null; drawDragReach(); }, 30); };
+	Hooks.on("refreshToken", (token) => { if (token.isPreview) later(); });
+	// The drag ends (dropped or cancelled): the preview goes, and so do the squares.
+	document.addEventListener("pointerup", () => setTimeout(drawDragReach, 60));
+	Hooks.on("canvasTearDown", clearDragReach);
 }

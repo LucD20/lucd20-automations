@@ -281,6 +281,6 @@ const path = require("path");
   assert.deepStrictEqual(all.keys, ["Ink and Sawdust", "The Second Letter"], "arrows ignored outside the window, used inside");
   assert.deepStrictEqual(all.off, [0]);
   assert.deepStrictEqual(errors.filter(e => !e.includes("fonts.googleapis")), [], errors.join("\n"));
-  console.log("test85 passed");
+  console.log("PHASE 85 CHECKS PASSED");
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

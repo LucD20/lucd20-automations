@@ -4540,5 +4540,26 @@ look) and, after the owner picks, D9, D10, D11; D1's split when convenient.
   or the power created within 2 minutes after the use, and the Regions / templates its user placed then;
   the line becomes "Ended: N effects, M areas removed". The combat's end forgets them. Test 90. (verify) the
   goblin shaman's power (its sustain field or text) and what its zone is (a Region?).
-- **D9, D10, D11's look**: mockups made by a separate helper, `docs/mockups/` (see §32.6 when added).
+- **D9, D10, D11's look**: mockups made by a separate helper, `docs/mockups/`; choices in §32.6.
 - Not done: D1's split (chat keep-at-bottom out of Chat Log Trim): no change needed now.
+
+### 32.6 Mockup choices (owner, 2026-12-12) — `docs/mockups/4e-ui-mockups.md`
+- **D9 Skill challenge window: A (Chronicle), with B's squarer pips and buttons.** Serif title, gold accents,
+  successes grouped by stage, DC seals and the three-bar difficulty meter from A; the pips are small squares
+  (filled = success, crossed = failure) and the Roll / action buttons are B's flat rectangles, not A's round ones.
+- **D10/D11 Movement squares: A (Outline).** One tinted area with a single thin outline (outer edges of the set
+  of squares), no box per square; white corner brackets under the pointer; a white path ending in a ring;
+  a second move action dotted and fainter. Same colours as today (shift blue, forced orange, charge red,
+  plain movement warm white) in softer tones, a dark edge under each line.
+- **D10 Mark icons: A (Pennants).** A pennant per mark hanging from a rod at the token's top edge: the kind's
+  colour and symbol on the cloth, the applier's face as the pin. Check against Foundry's bar 2 and the
+  elevation label.
+
+### 32.7 Harness check (2026-12-12)
+- test62 (Chain Lightning) failed every run, also before 0.99: the 10 ms sampler stamped the first token's
+  reaction late (the first coin builds its textures and blocks the page), so the first gap looked ~150 ms.
+  The test now stamps each coin when the engine makes it; the module's timing was right (gap 240 + travel 120).
+- test9 (Dice Stats, player): counted the Actors-tab button straight after the render hooks; the DOM watcher
+  adds it a moment later. Now waits for it, then checks it is there once.
+- test84 / test85 printed "testNN passed" instead of `PHASE n CHECKS PASSED`; changed so a suite run sees them.
+- test44 failed once in a full run and could not be reproduced (18 passes, alone and two at once): left as is.

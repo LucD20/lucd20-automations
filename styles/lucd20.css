@@ -3232,3 +3232,5 @@ blockquote.lucd20-chron-table { margin: 0.4rem 0; padding: 0.2rem 0.75rem; borde
 .lucd20-conv-result strong { font-size: 1.3em; }
 .lucd20-conv-result .hint, .lucd20-conv-panel .hint { opacity: 0.75; font-size: 0.9em; }
 .lucd20-conv-panel { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.lucd20-drag-hint .lucd20-drag-hint-note { color: #f0b46a; }
+.lucd20-drag-hint.is-stuck { border-color: #d9534f; }

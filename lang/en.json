@@ -1651,7 +1651,8 @@
     },
     "Pathfinding": {
       "Tool": "Pathfinding (route around walls)",
-      "HintQ": "Hold Ctrl to go around enemies"
+      "HintQ": "Hold Ctrl to go around enemies",
+      "NoWayAround": "no way around: leaves {n} squares next to enemies"
     },
     "DnD4e": {
       "Migrated": "D&D 4e Combat Automation's data moved into LucD20 Automations: {texts} monster texts, {levels} power marks, {switches} switches, {docs} actors / effects / tokens / combatants / messages. You can disable the old module.",

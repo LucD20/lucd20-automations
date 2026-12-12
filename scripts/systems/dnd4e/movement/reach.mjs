@@ -173,5 +173,59 @@ export function chargeDestinations(token, target, { speed, reach = 1 }) {
 		const entry = paths.get(key(c.pos));
 		if (entry && entry.steps >= 2) destinations.set(key(c.pos), entry);
 	}
+	// v0.99.0 (owner: "the charge zigzags"): the route to each end square is the one that provokes least,
+	// then has the fewest turns (it used to be the first one the search met).
+	const routes = chargeRoutes(token, target, new Set(destinations.keys()), speed);
+	for (const [k, entry] of destinations) {
+		const best = routes.get(k);
+		if (best) destinations.set(k, { ...entry, path: best.path, provokes: best.provokes });
+	}
 	return { destinations, nearest, reason: destinations.size ? null : "blocked" };
+}
+
+/**
+ * Charge routes (each step closer to the target, as `reachable`'s pull) to the given end squares: of all
+ * routes to an end square (they are all the same length), the one leaving the fewest squares next to an
+ * enemy (each can provoke an opportunity attack; the target counts), then the one with the fewest turns.
+ * Charge rules (PLAN §32.4): no straight line is required; every square must bring the charger closer.
+ * @returns {Map<string, {path: {i,j}[], provokes: number, turns: number}>}
+ */
+export function chargeRoutes(token, target, goals, squares) {
+	const doc = token.document;
+	const { w, h } = sizeOf(doc);
+	const start = offsetOf(doc);
+	const targetRect = tokenRect(target);
+	const creatures = canvas.tokens.placeables
+		.filter((t) => t !== token && t !== target && t.actor && !t.document.hidden && !isDefeated(t))
+		.map((t) => ({ rect: tokenRect(t), enemy: areEnemies(token, t) }));
+	if (!isDefeated(target)) creatures.push({ rect: targetRect, enemy: true });
+	const blockedPass = (r) => creatures.some((c) => c.enemy && overlaps(r, c.rect));
+	const nearEnemy = (r) => creatures.some((c) => c.enemy && rectDistance(r, c.rect) === 1);
+	const dist = (p) => rectDistance(rectAt(p, w, h), targetRect);
+	const out = new Map();
+	let layer = [{ pos: start, dir: -1, provokes: 0, turns: 0, path: [] }];
+	const better = (a, b) => a.provokes < b.provokes || (a.provokes === b.provokes && a.turns < b.turns);
+	for (let step = 1; step <= squares && layer.length; step++) {
+		const next = new Map(); // square + direction → the best way there
+		for (const node of layer) {
+			const leaves = nearEnemy(rectAt(node.pos, w, h)) ? 1 : 0;
+			DIRS.forEach(([di, dj], d) => {
+				const p = { i: node.pos.i + di, j: node.pos.j + dj };
+				if (!insideScene(p, w, h) || blockedPass(rectAt(p, w, h))) return;
+				if (dist(p) >= dist(node.pos) || wallBetween(node.pos, p, w, h)) return;
+				const entry = { pos: p, dir: d, provokes: node.provokes + leaves, turns: node.turns + (node.dir >= 0 && node.dir !== d ? 1 : 0), path: [...node.path, p] };
+				const k = `${key(p)}|${d}`;
+				const old = next.get(k);
+				if (!old || better(entry, old)) next.set(k, entry);
+			});
+		}
+		layer = [...next.values()];
+		for (const entry of layer) {
+			const k = key(entry.pos);
+			if (!goals.has(k)) continue;
+			const old = out.get(k);
+			if (!old || better(entry, old)) out.set(k, entry);
+		}
+	}
+	return out;
 }

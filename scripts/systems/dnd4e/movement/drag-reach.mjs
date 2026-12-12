@@ -66,9 +66,8 @@ function dragged() {
 
 /** Called while a token preview refreshes (dragging). */
 export function drawDragReach() {
-	if (!setting("dragReach") || !canvas?.ready || canvas.grid?.type !== CONST.GRID_TYPES.SQUARE) return clearDragReach();
-	const d = dragged();
-	if (!d) return clearDragReach();
+	const d = canvas?.ready && canvas.tokens ? dragged() : null;
+	if (!d || !setting("dragReach") || canvas.grid?.type !== (CONST.GRID_TYPES?.SQUARE ?? 1)) return clearDragReach();
 	const { token, preview } = d;
 	const at = `${token.document.x},${token.document.y}`;
 	const size = canvas.grid.size, color = AREA_COLORS.move;

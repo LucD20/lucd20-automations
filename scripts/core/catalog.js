@@ -117,6 +117,7 @@ export const FEATURE_ORDER = [
   { id: "adventureConversion", category: "pf2e", phase: 84, systems: ["pf2e"] },
   { id: "dnd4eClassFeatures", category: "dnd4e", phase: 26, systems: ["dnd4e"] },
   { id: "dnd4eCover", category: "dnd4e", phase: 26, systems: ["dnd4e"] },
+  { id: "dnd4eFlanking", category: "dnd4e", phase: 87, systems: ["dnd4e"] },
   { id: "dnd4eActionTracker", category: "dnd4e", phase: 26, systems: ["dnd4e"] },
   { id: "dnd4eOpportunity", category: "dnd4e", phase: 26, systems: ["dnd4e"] },
   { id: "dnd4eTriggeredPowers", category: "dnd4e", phase: 26, systems: ["dnd4e"] },

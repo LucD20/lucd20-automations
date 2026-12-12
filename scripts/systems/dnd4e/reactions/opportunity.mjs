@@ -11,7 +11,7 @@ import { offsetOf } from "../movement/reach.mjs";
  * with a button that makes its melee basic attack as an opportunity attack against the provoker.
  */
 
-const NO_OPPORTUNITY = ["dazed", "stunned", "dominated", "helpless", "unconscious", "surprised", "dying", "dead", "removed"];
+export const NO_OPPORTUNITY = ["dazed", "stunned", "dominated", "helpless", "unconscious", "surprised", "dying", "dead", "removed"];
 const SAFE_ACTIONS = ["shift", "teleport"];
 const pendingOpportunity = new Map(); // actor uuid -> timestamp
 const recentCards = new Map(); // dedupe key -> timestamp

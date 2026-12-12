@@ -2,7 +2,7 @@ import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { distanceText } from "../../features/instant-range.js";
 import { defineFeature } from "../../core/registry.js";
 import { sysId, sysApi } from "./sys.js";
-import { isShowing, registerOverlay, show } from "./tactical-overlay.js";
+import { isShowing, registerOverlay, show } from "../../core/tactical-overlay.js";
 
 /**
  * Rule 19 (docs/pf2e-rules.md): PF2e cover for attack rolls (owner, Q228–Q232; the owner's diagram):

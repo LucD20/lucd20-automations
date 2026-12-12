@@ -1,4 +1,4 @@
-import { getFeature } from "../../core/registry.js";
+import { getFeature } from "./registry.js";
 
 /**
  * The cover and flanking overlays shown together for a few seconds (owner, v0.81.1: "the cover overlay always on
@@ -7,6 +7,8 @@ import { getFeature } from "../../core/registry.js";
  *   redraw again (and draw nothing).
  * - The length is the Cover feature's "previewSeconds" (client; 0 = always shown, the old behaviour); 5 when
  *   the Cover feature is off.
+ * - v0.99.0: shared by PF2e (pf2eCover, pf2eFlanking) and D&D 4e (dnd4eCover, dnd4eFlanking; owner: "just like
+ *   2e, fade the cover after 5 seconds, also add the flanking overlay"). Moved from systems/pf2e/.
  */
 
 const overlays = new Map();
@@ -14,8 +16,8 @@ let until = 0;
 let timer = null;
 
 export function seconds() {
-  const cover = getFeature("pf2eCover");
-  if (cover?.active && cover.get("preview") !== false) {
+  const cover = [getFeature("pf2eCover"), getFeature("dnd4eCover")].find(f => f?.active);
+  if (cover && cover.get("preview") !== false) {
     const value = Number(cover.get("previewSeconds"));
     return Number.isFinite(value) && value >= 0 ? value : 5;
   }

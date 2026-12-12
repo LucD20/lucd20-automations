@@ -545,7 +545,8 @@
           "preview": {
             "Name": "Linhas de prévia da cobertura",
             "Hint": "Enquanto você mira um token, desenha as linhas de cobertura a partir do seu token. Só você vê."
-          }
+          },
+          "previewSeconds": { "Name": "Mostrar por (segundos)", "Hint": "Quanto tempo as linhas de cobertura e o flanqueamento ficam no mapa depois de selecionar seu token, mirar uma criatura ou seu token se mover. 0: sempre, enquanto houver um alvo." }
         }
       },
       "dnd4eActionTracker": {
@@ -631,6 +632,13 @@
         "Hint": "Usar um poder de ataque (pelo HUD de 4e, pela ficha, por uma macro ou numa investida) posta o cartão e já abre a janela da jogada de ataque. Um poder que permite ajustar antes do ataque a abre depois que o ajuste é escolhido. Por jogador.",
         "Setting": {
           "damageOnHit": { "Name": "Rolar dano ao acertar", "Hint": "Depois de um ataque que acerta, a janela da jogada de dano também abre (com presa, maldição e os outros extras)." }
+        }
+      },
+      "dnd4eFlanking": {
+        "Name": "Flanqueamento no mapa",
+        "Hint": "Junto com as linhas de cobertura (pelos segundos da Cobertura) depois de selecionar seu token, mirar uma criatura ou seu token se mover: uma linha até cada aliado com quem você flanqueia o alvo, um escudo partido sobre o alvo e cada quadrado livre ao lado dele de onde você o flanquearia. Enquanto você arrasta o token os quadrados continuam. Só você vê.",
+        "Setting": {
+          "combatAdvantage": { "Name": "Vantagem de combate na janela de ataque", "Hint": "Atacar um alvo que você flanqueia marca Vantagem de Combate (+2)." }
         }
       },
       "dnd4eMonsterPowers": {

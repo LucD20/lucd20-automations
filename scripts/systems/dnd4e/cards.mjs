@@ -86,7 +86,10 @@ card({
 
 card({
   id: "dnd4eCover",
-  settings: { preview: { kind: "boolean", default: true, scope: "client" } },
+  settings: {
+    preview: { kind: "boolean", default: true, scope: "client" },
+    previewSeconds: { kind: "number", default: 5, min: 0, scope: "client", dependsOn: "preview" }
+  },
   enable: () => refresh.cover(),
   disable: () => refresh.cover(),
   onSettingChange: () => refresh.cover()

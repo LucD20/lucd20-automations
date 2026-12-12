@@ -776,7 +776,8 @@
           "preview": {
             "Name": "Cover preview lines",
             "Hint": "While you target a token, draw the cover lines from your token. Only you see them."
-          }
+          },
+          "previewSeconds": { "Name": "Show for (seconds)", "Hint": "How long the cover lines and the flanking overlay stay on the map after you select your token, target a creature or your token moves. 0: always while you have a target." }
         }
       },
       "dnd4eActionTracker": {
@@ -842,6 +843,13 @@
         "Hint": "Using an attack power (from the 4e HUD, the sheet, a macro or a charge) posts its card and opens the attack roll window straight away. A power that lets you shift before the attack opens it once the shift is chosen. Per player.",
         "Setting": {
           "damageOnHit": { "Name": "Roll damage on a hit", "Hint": "After an attack that hits, the damage roll window opens too (with quarry, curse and the other extras in it)." }
+        }
+      },
+      "dnd4eFlanking": {
+        "Name": "Flanking overlay",
+        "Hint": "With the cover lines (for the Cover card's seconds) after you select your token, target a creature or your token moves: a line to each ally you flank the target with, a broken shield over the target, and every free square next to it you could flank it from. While you drag your token the squares stay. Only you see it.",
+        "Setting": {
+          "combatAdvantage": { "Name": "Combat advantage in the attack window", "Hint": "Attacking a target you flank ticks Combat Advantage (+2)." }
         }
       },
       "dnd4eMonsterPowers": {

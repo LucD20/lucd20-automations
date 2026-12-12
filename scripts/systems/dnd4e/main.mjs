@@ -7,6 +7,7 @@ import "./damage-estimate.mjs";
 import "./skill-challenge.mjs";
 import "./party-stash.mjs";
 import "./reactions/opportunity-warning.mjs";
+import * as flanking from "./flanking.mjs";
 import "./shortcuts.mjs";
 import "./token-reactions.mjs";
 import { registerMigration } from "./migration.mjs";
@@ -167,6 +168,7 @@ Hooks.on("dnd4e.preAttackRoll", (item, attacker, target, config) => {
 Hooks.on("dnd4e.evaluateCommonAttackBonuses", (item, attacker, target, config) => {
 	try {
 		onEvaluateCommonAttackBonuses(item, attacker, target, config);
+		flanking.onEvaluateCommonAttackBonuses(item, attacker, target, config);
 	} catch (err) {
 		console.error(`${MODULE_ID} | cover`, err);
 	}

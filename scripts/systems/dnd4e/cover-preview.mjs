@@ -2,11 +2,15 @@ import { MODULE_ID } from "./constants.mjs";
 import { L, setting, tokenForActor } from "./utils.mjs";
 import { computeCover, COVER, isSquareGrid } from "./cover.mjs";
 import { distanceText, claimed, refreshRange } from "../../features/instant-range.js";
+import { isShowing, registerOverlay, show } from "../../core/tactical-overlay.js";
 
 /*
  * Client-side preview: while you target a token, draw the best set of cover lines from your
  * token to each target. Green = clear, red = blocked by a wall, orange = blocked by a creature
  * (creatures only matter for ranged attacks).
+ * v0.99.0 (owner: "just like 2e, fade the cover after 5 seconds"): shown for the Cover card's "Show for
+ * (seconds)" after you select your token, target a creature or your token moves (core/tactical-overlay.js,
+ * shared with the flanking overlay); 0 = always, as before.
  */
 
 let layer = null;
@@ -44,7 +48,7 @@ function makeText(text, color) {
 
 export function drawPreview() {
 	clearPreview();
-	if (!setting("coverPreview") || !canvas?.ready || !isSquareGrid()) return;
+	if (!setting("coverPreview") || !canvas?.ready || !isSquareGrid() || !isShowing()) return;
 	const attacker = attackerToken();
 	if (!attacker) return;
 	const container = ensureLayer();
@@ -93,12 +97,16 @@ export function scheduleRedraw() {
 }
 
 export function registerPreviewHooks() {
+	registerOverlay("cover4e", scheduleRedraw);
 	Hooks.on("targetToken", (user) => {
-		if (user.isSelf) scheduleRedraw();
+		if (user.isSelf) show();
 	});
-	Hooks.on("controlToken", () => scheduleRedraw());
+	Hooks.on("controlToken", (token, controlled) => (controlled ? show() : scheduleRedraw()));
+	Hooks.on("updateToken", (doc, changes) => {
+		if (("x" in changes || "y" in changes) && (canvas.tokens?.controlled ?? []).some((t) => t.id === doc.id)) show();
+	});
 	Hooks.on("refreshToken", (token) => {
-		if (!game.user.targets.size) return;
+		if (!game.user.targets.size || !isShowing()) return;
 		if (token.controlled || game.user.targets.has(token)) scheduleRedraw();
 	});
 	Hooks.on("updateWall", () => scheduleRedraw());

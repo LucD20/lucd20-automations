@@ -136,7 +136,8 @@ export const FEATURE_ORDER = [
   { id: "dnd4eHud", category: "dnd4e", phase: 39, systems: ["dnd4e"] },
   { id: "dnd4eTips", category: "dnd4e", phase: 58, systems: ["dnd4e"] },
   { id: "dnd4eMonsterPowers", category: "dnd4e", phase: 86, systems: ["dnd4e"] },
-  { id: "dnd4eClickRoll", category: "dnd4e", phase: 87, systems: ["dnd4e"] }
+  { id: "dnd4eClickRoll", category: "dnd4e", phase: 87, systems: ["dnd4e"] },
+  { id: "dnd4eSustain", category: "dnd4e", phase: 87, systems: ["dnd4e"] }
 ];
 
 /** Whether a category / feature entry applies to the active game system. */

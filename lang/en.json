@@ -852,6 +852,10 @@
           "combatAdvantage": { "Name": "Combat advantage in the attack window", "Hint": "Attacking a target you flank ticks Combat Advantage (+2)." }
         }
       },
+      "dnd4eSustain": {
+        "Name": "Sustain reminder",
+        "Hint": "A power with a sustain used in combat is remembered. At the end of each of that creature's later turns, a chat line (GM and its owners) names it, with an End button: it removes the effects and areas the power made and forgets it. Doing nothing keeps the power going."
+      },
       "dnd4eMonsterPowers": {
         "Name": "Monster powers",
         "Hint": "What a monster's power text says, done when it is rolled: conditions, ongoing damage, penalties and marks on a hit; extra damage \"against a prone target\", \"with combat advantage\" or \"while bloodied\"; traits and triggered powers. For NPCs.",
@@ -3602,6 +3606,12 @@
       "WarnShiftTooFar": "{name} shifted {squares} squares but can only shift {budget}.",
       "FreeShiftRefund": "{power}: {name}'s shift was part of the power, so the move action is refunded.",
       "FreeShiftGranted": "{power}: {name} can shift {squares} square(s) this turn without spending a move action."
+    },
+    "Sustain": {
+      "Line": "<strong>{name}</strong>: {power} (sustain {action}) — sustained?",
+      "End": "End",
+      "Ended": "Ended: {effects} effect(s), {areas} area(s) removed.",
+      "Action": { "minor": "minor", "standard": "standard", "move": "move" }
     },
     "Opportunity": {
       "Title": "Opportunity attack",

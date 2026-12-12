@@ -8,6 +8,7 @@ import "./skill-challenge.mjs";
 import "./party-stash.mjs";
 import "./reactions/opportunity-warning.mjs";
 import * as flanking from "./flanking.mjs";
+import * as sustain from "./sustain.mjs";
 import "./shortcuts.mjs";
 import "./token-reactions.mjs";
 import { registerMigration } from "./migration.mjs";
@@ -108,6 +109,7 @@ Hooks.on("dnd4e.usePower", async (item) => {
 		// a ranged attack whose shift comes first provokes from where it ends; the roll window waits for it too.
 		opportunity.onUsePower(item, shift);
 		clickRoll.onUsePower(item, shift).catch((err) => console.error(`${MODULE_ID} | click to roll`, err));
+		await sustain.onUsePower(item);
 		await charge.onUsePower(item, actor);
 		await monsterTraits.onUsePower(item, actor);
 		await monsterSpecials.onUsePower(item, actor);

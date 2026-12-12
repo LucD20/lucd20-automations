@@ -231,6 +231,12 @@
       "FreeShiftRefund": "{power}: o ajuste de {name} fazia parte do poder, então a ação de movimento foi devolvida.",
       "FreeShiftGranted": "{power}: {name} pode ajustar {squares} quadrado(s) neste turno sem gastar a ação de movimento."
     },
+    "Sustain": {
+      "Line": "<strong>{name}</strong>: {power} (sustentar {action}) — sustentado?",
+      "End": "Encerrar",
+      "Ended": "Encerrado: {effects} efeito(s), {areas} área(s) removidos.",
+      "Action": { "minor": "mínima", "standard": "padrão", "move": "movimento" }
+    },
     "Opportunity": {
       "Title": "Ataque de oportunidade",
       "ReasonMove": "<strong>{provoker}</strong> se afastou de <strong>{threat}</strong> sem ajustar.",
@@ -640,6 +646,10 @@
         "Setting": {
           "combatAdvantage": { "Name": "Vantagem de combate na janela de ataque", "Hint": "Atacar um alvo que você flanqueia marca Vantagem de Combate (+2)." }
         }
+      },
+      "dnd4eSustain": {
+        "Name": "Lembrete de sustentar",
+        "Hint": "Um poder com sustentação usado em combate é lembrado. No fim de cada turno seguinte daquela criatura, uma linha no chat (mestre e donos) o cita, com um botão Encerrar: remove os efeitos e áreas que o poder criou e o esquece. Sem clicar, o poder continua."
       },
       "dnd4eMonsterPowers": {
         "Name": "Poderes de monstros",

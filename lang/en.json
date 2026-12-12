@@ -1722,6 +1722,8 @@
       "Roll": "Roll",
       "DC": "DC {dc}",
       "DCLabel": "DC",
+      "Eyebrow": "Skill challenge",
+      "GMMark": "GM",
       "DCStep": "The DC changes by {step} each time this skill is used.",
       "MaxSuccesses": "Successes from this skill (maximum {max})",
       "MaxUses": "Successful uses of this skill (maximum {max})",

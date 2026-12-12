@@ -1,7 +1,7 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** v1.0.0 (PLAN §32.6, D10): D&D 4e mark badges as pennants: one per mark from a rod above the token's top
+/** v0.100.0 (PLAN §32.6, D10): D&D 4e mark badges as pennants: one per mark from a rod above the token's top
  *  edge, right to left, the kind's colour and symbol, the applier's face as the pin; off → gone. */
 (async () => {
   const browser = await chromium.launch();

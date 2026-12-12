@@ -7,7 +7,7 @@ import {
 	applyRun, computeState, currentDC, currentStage, isSpent, normalizeChallenge, otherSkill, publicView,
 	resolveCheck, resolveGroup, stagePenalty, waitingBonus
 } from "./skill-challenge-engine.mjs";
-import { FLAG, PUBLIC_KEY, L, esc, signed, skillIds, skillLabel, tallyHTML, portraitsHTML } from "./skill-challenge-shared.mjs";
+import { FLAG, PUBLIC_KEY, L, esc, signed, skillIds, skillLabel, tallyHTML, portraitsHTML, sealHTML } from "./skill-challenge-shared.mjs";
 import { PlayerWindow, enablePlayerSide, onPublicChange } from "./skill-challenge-player.mjs";
 import { openEditor } from "./skill-challenge-editor.mjs";
 
@@ -767,7 +767,8 @@ function skillRowHTML(s, st, actor, locked, run, penalty) {
 	const total = skillTotal(actor, s.skill);
 	const bonus = waitingBonus(s, st);
 	const shown = !s.hidden || run.revealed?.includes(s.id);
-	const chips = [`<span class="chip dc" ${s.dcStep ? `data-tooltip="${esc(L("DCStep", { step: signed(s.dcStep) }))}"` : ""}>${L("DC", { dc })}${s.dcStep ? ` <i class="fa-solid fa-arrow-trend-up"></i>` : ""}</span>`];
+	const seal = sealHTML(dc, !!s.dcStep, s.dcStep ? L("DCStep", { step: signed(s.dcStep) }) : "");
+	const chips = [];
 	if (s.max) chips.push(`<span class="chip${spent ? " spent" : ""}" data-tooltip="${esc(L(s.effect === "success" ? "MaxSuccesses" : "MaxUses", { max: s.max }))}">${st.wins[s.id] ?? 0}/${s.max}</span>`);
 	if (s.effect !== "success") chips.push(`<span class="chip effect" data-tooltip="${esc(L(`Does.${s.effect}`, { value: signed(s.bonus) }))}"><i class="fa-solid ${EFFECT_ICONS[s.effect]}"></i></span>`);
 	if (bonus) chips.push(`<span class="chip bonus">${signed(bonus)}</span>`);
@@ -776,13 +777,16 @@ function skillRowHTML(s, st, actor, locked, run, penalty) {
 		? `<button type="button" class="ll-btn ll-btn-square" data-action="reveal-skill" data-tooltip="${esc(L(shown ? "Hide.Shown" : "Hide.Hidden"))}" aria-label="${esc(L(shown ? "Hide.Shown" : "Hide.Hidden"))}" aria-pressed="${shown}"><i class="fa-solid ${shown ? "fa-eye" : "fa-eye-slash"} ll-i"></i></button>`
 		: "";
 	return `<li class="lucd20-sc-skill${spent ? " spent" : ""}${s.hidden && !shown ? " concealed" : ""}" data-skill="${esc(s.id)}">
-		<div class="main">
-			<span class="name">${esc(skillLabel(s.skill))}${total === null ? "" : ` <span class="mod">${signed(total)}</span>`}</span>
-			<span class="chips">${chips.join("")}</span>
-			${eye}
-			<button type="button" class="ll-btn ll-btn-take" data-action="roll" ${locked || spent || !actor ? "disabled" : ""}><i class="fa-solid fa-dice-d20 ll-i"></i> ${L("Roll")}</button>
+		${seal}
+		<div class="text">
+			<div class="main">
+				<span class="name">${esc(skillLabel(s.skill))}${total === null ? "" : ` <span class="mod">${signed(total)}</span>`}</span>
+				<span class="chips">${chips.join("")}</span>
+			</div>
+			${s.note ? `<p class="note"><b class="gm">${L("GMMark")}</b> ${esc(s.note)}</p>` : ""}
 		</div>
-		${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
+		${eye}
+		<button type="button" class="ll-btn ll-btn-take" data-action="roll" ${locked || spent || !actor ? "disabled" : ""}><i class="fa-solid fa-dice-d20 ll-i"></i> ${L("Roll")}</button>
 	</li>`;
 }
 
@@ -893,15 +897,18 @@ function runnerHTML(key) {
 
 	return `<div class="lucd20-sc-body">
 		<header class="lucd20-sc-head">
-			${tallyHTML(def, st)}
 			<div class="meta">
-				<span>${[def.level ? L("Level", { level: def.level }) : null, def.xp ? L("XPShort", { xp: def.xp }) : null].filter(Boolean).join(" · ")}</span>
+				<div class="titles">
+					<p class="eyebrow">${[L("Eyebrow"), def.level ? L("Level", { level: def.level }) : null, def.xp ? L("XPShort", { xp: def.xp }) : null].filter(Boolean).join(" · ")}</p>
+					<h3 class="title">${esc(run.name ?? def.name ?? "")}</h3>
+				</div>
 				<span class="buttons">
 					${secret ? "" : `<button type="button" class="ll-btn ll-btn-square${run.playerRolls !== false ? " on" : ""}" data-action="playerRolls" aria-pressed="${run.playerRolls !== false}" data-tooltip="${esc(L(run.playerRolls !== false ? "PlayerRolls.On" : "PlayerRolls.Off"))}" aria-label="${esc(L(run.playerRolls !== false ? "PlayerRolls.On" : "PlayerRolls.Off"))}"><i class="fa-solid fa-hand-pointer ll-i"></i></button>`}
 					${isEditable(run.uuid) ? iconButton("edit", "fa-pen", L("Edit")) : ""}
 					<button type="button" class="ll-btn" data-action="visibility" data-tooltip="${esc(L(secret ? "SecretHint" : "OpenHint"))}"><i class="fa-solid ${secret ? "fa-eye-slash" : "fa-eye"} ll-i"></i> ${L(secret ? "SecretLabel" : "OpenLabel")}</button>
 				</span>
 			</div>
+			${tallyHTML(def, st, { stages: def.stages, current: stage?.index ?? -1 })}
 		</header>
 		${banner}
 		${portraitsHTML(pcs, actor?.id)}
@@ -924,7 +931,7 @@ class SkillChallengeRunner extends ApplicationV2 {
 	static DEFAULT_OPTIONS = {
 		classes: ["lucd20-loot-app", "lucd20-sc-runner"],
 		window: { title: "LUCD20.SkillChallenge.Title", icon: "fa-solid fa-list-check", resizable: true },
-		position: { width: 460, height: 700 },
+		position: { width: 520, height: 720 },
 		actions: {
 			pick: SkillChallengeRunner.#onPick,
 			roll: SkillChallengeRunner.#onRoll,

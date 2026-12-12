@@ -24,7 +24,7 @@ import { AREA_COLORS, drawAreas, drawRouteShapes } from "../../../core/area-outl
  * the GM can take over: the GM's choice comes back here and the move is made from this client as before.
  */
 
-// v1.0.0 (owner's pick, PLAN §32.6): the "Outline" look, softer colours (core/area-outline.js).
+// v0.100.0 (owner's pick, PLAN §32.6): the "Outline" look, softer colours (core/area-outline.js).
 const COLORS = AREA_COLORS;
 const ICONS = { shift: "fa-shoe-prints", push: "fa-arrow-right-from-bracket", pull: "fa-arrow-right-to-bracket", slide: "fa-arrows-up-down-left-right", charge: "fa-bolt" };
 const STEP_KEY = `${MODULE_ID}.stepMove`;

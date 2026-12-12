@@ -4563,3 +4563,28 @@ look) and, after the owner picks, D9, D10, D11; D1's split when convenient.
   adds it a moment later. Now waits for it, then checks it is there once.
 - test84 / test85 printed "testNN passed" instead of `PHASE n CHECKS PASSED`; changed so a suite run sees them.
 - test44 failed once in a full run and could not be reproduced (18 passes, alone and two at once): left as is.
+
+### 32.8 Built v0.100.0 (the §32.6 choices, and D11)
+- **Movement squares, "Outline"** (`core/area-outline.js`, `movement/picker.mjs`): one tint and one thin
+  outline for the whole set of squares (outer edges only), dark edge under every line; squares the mover
+  can only cross (a charge's way there, step by step) faint with a dotted outline; white corner brackets and
+  a ring on the square under the pointer; the route white, its planned stretches in the move's colour.
+  Softer colours (shift `#74b9f5`, forced `#f5ab5c`, charge `#f27a68`, plain move `#f3efe4`). Shared
+  picks send the same shapes (`size`, `areas`, `route`, `target`) and the watchers draw them alike.
+- **Hidden creatures** (`movement/reach.mjs`): the squares are worked out with the creatures this user can
+  see only (the GM: all); before, a square left out could give away an unseen enemy.
+- **D11 reach while dragging** (`movement/drag-reach.mjs`, option **While dragging, show where you can go**
+  on Click-to-move & charge, per player, on): in a started combat, dragging your own token outlines what this
+  move action reaches (on its turn what is left of the current walk / run block, else its walk speed) and,
+  dotted and fainter, what a second move action adds; brackets on the square under the token. Enemies block,
+  allies are passed through, difficult terrain is not counted (§32.4). Test 91.
+- **Mark badges, "Pennants"** (`badges.mjs`): per quarry / curse / mark a pennant from a gold rod above the
+  token's top edge, right to left, in the kind's colours with its symbol (reticle, eye, shield), the
+  applier's face as the pin (a plain pin when unknown); 20% of the token wide. (verify) in Foundry: overlap
+  with bar 2 at the top and the elevation label. Test 92.
+- **Skill challenge windows** (`skill-challenge.mjs`, `-player.mjs`, `-shared.mjs`, `styles/dnd4e.css`): A's
+  look (eyebrow "Skill challenge · Level · XP", the name in Cormorant Garamond, big counts, gold section
+  headings with a rule, notes in Spectral italic, the DC in a seal at the left of each GM row, the players'
+  difficulty as a three-bar meter and the word) with B's square pips (successes gold, failures red; the GM's
+  grouped by stage with the current one underlined) and flat rectangular buttons. Runner 520 px wide (was
+  460). Tests 29, 30.

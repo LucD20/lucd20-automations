@@ -2,7 +2,7 @@ import { MODULE_ID, KIND } from "./constants.mjs";
 import { setting } from "./utils.mjs";
 
 /*
- * Badges on a token for quarry / curse / mark. v1.0.0 (owner's pick, PLAN §32.6, mockup
+ * Badges on a token for quarry / curse / mark. v0.100.0 (owner's pick, PLAN §32.6, mockup
  * docs/mockups/mark-badges-4e.html row A, "Pennants"): a small pennant per mark hanging from a gold rod
  * just above the token's top edge, right to left: the kind's colour and symbol on the cloth, the face of
  * whoever applied it as the pin. While badges are on, the effect's usual status icon on the left is

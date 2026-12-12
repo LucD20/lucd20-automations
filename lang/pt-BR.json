@@ -737,6 +737,8 @@
       "Roll": "Rolar",
       "DC": "CD {dc}",
       "DCLabel": "CD",
+      "Eyebrow": "Desafio de perícia",
+      "GMMark": "Mestre",
       "DCStep": "A CD muda em {step} a cada uso desta perícia.",
       "MaxSuccesses": "Sucessos com esta perícia (máximo {max})",
       "MaxUses": "Usos bem-sucedidos desta perícia (máximo {max})",

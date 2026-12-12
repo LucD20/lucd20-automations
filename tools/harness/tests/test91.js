@@ -1,7 +1,7 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** v1.0.0 (PLAN §32.6, D10 / D11): the "Outline" look of the 4e movement picker (one tinted area, one outline,
+/** v0.100.0 (PLAN §32.6, D10 / D11): the "Outline" look of the 4e movement picker (one tinted area, one outline,
  *  brackets and a ring on the square under the pointer) and the reach shown while dragging your token in
  *  combat (this move action outlined, a second one dotted; creatures you can't see don't block). */
 (async () => {

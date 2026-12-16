@@ -35,9 +35,10 @@
     "System": {
       "pf2e": "PF2e",
       "dnd4e": "D&D 4e",
+      "archmage": "13th Age",
       "demonlord": "SotDL"
     },
-    "Nav": { "general": "General", "setup": "Setup", "pf2e": "Pathfinder 2e", "dnd4e": "D&D 4e" },
+    "Nav": { "general": "General", "setup": "Setup", "pf2e": "Pathfinder 2e", "dnd4e": "D&D 4e", "archmage": "13th Age" },
     "Page": {
       "combat": { "Label": "Combat", "Hint": "Turn markers, turn announcements, the combat tracker, movement and loot." },
       "chat": { "Label": "Chat & Rolls", "Hint": "Pinned messages, the damage log, descriptions and dice statistics." },
@@ -54,6 +55,7 @@
       "dnd4eInterface": { "Label": "Interface", "Hint": "The HUD, badges, symbols, sheets and texts." },
       "dnd4eTools": { "Label": "Tools", "Hint": "Skill challenges, the party stash and the coin log." },
       "dnd4eChat": { "Label": "Chat helpers", "Hint": "Chances, the modifiers that mattered, damage estimates." },
+      "archmageCore": { "Label": "Core Rules", "Hint": "Attack results, ongoing damage, saves and death saves." },
       "players": { "Label": "Players & Presets", "Hint": "Defaults and locks for players' own settings; saved presets." }
     },
     "Section": {
@@ -106,6 +108,10 @@
         "Label": "D&D 4e",
         "Hint": "D&D 4e combat automation (merged from D&D 4e Combat Automation)."
       },
+      "archmage": {
+        "Label": "13th Age",
+        "Hint": "13th Age 2e combat automation."
+      },
       "setup": {
         "Label": "World Setup",
         "Hint": "Saving how a world is set up and applying it to another."
@@ -116,6 +122,66 @@
       }
     },
     "Feature": {
+      "archmageApply": {
+        "Name": "Apply Attack Results",
+        "Hint": "An \"Apply to targets\" button on every attack card that had targets (GM and the attacker). For each target: the Hit damage (doubled on a crit), the Miss damage, nothing on a natural 1; 2e vulnerability adds 2 × the attacker's level (3 × on a crit, the level once for mooks and weaklings); resistance in the monster's Resistance field (\"fire 16+\") halves the damage when the natural roll is lower. Conditions and ongoing damage from the Hit or Miss line and from trigger lines the system lit up go to the right targets with their duration. A summary card with Undo for the GM.",
+        "Setting": {
+          "mode": {
+            "Name": "When",
+            "Hint": "With the button, or by itself as soon as the card appears (the GM's client applies it)."
+          },
+          "effects": {
+            "Name": "Conditions and ongoing damage",
+            "Hint": "Also put the card's conditions and ongoing damage on the targets."
+          },
+          "vulnerability": {
+            "Name": "Vulnerability (2e)",
+            "Hint": "Add the vulnerability bonus damage."
+          },
+          "resistance": {
+            "Name": "Resistance",
+            "Hint": "Halve the damage when the natural roll is below the resistance number."
+          },
+          "critOngoing": {
+            "Name": "Crits double ongoing damage (2e)",
+            "Hint": "A crit doubles the first tick of its ongoing damage."
+          },
+          "summaryPublic": {
+            "Name": "Summary for everyone",
+            "Hint": "Everyone sees the summary card (never when a target is a hidden token). Off: the GM and the attacker."
+          }
+        }
+      },
+      "archmageTurns": {
+        "Name": "Turn Automation",
+        "Hint": "At the end of a creature's turn its ongoing damage is dealt and a save is rolled for each save-ends effect, which is removed on a success. At the start of a PC's turn at 0 HP or below, the 2e death save (15 or less: a skull; 16–19: a recovery and up; 20+: up and acts). Stunned creatures roll their 2e hard save. A PC at negative half its HP, or at its last skull, dies. Runs on the GM's client; the card is GM-only for hidden tokens. The system's own end-of-turn card stays; you no longer need its save buttons.",
+        "Setting": {
+          "ongoing": {
+            "Name": "Ongoing damage",
+            "Hint": "Deal it at the end of the creature's turn (a crit's doubled first tick; halved when resistance applied; mooks take none if set below)."
+          },
+          "saves": {
+            "Name": "Save-ends effects",
+            "Hint": "Roll the save (6+, 11+ or 16+ plus save bonus) and remove the effect on a success."
+          },
+          "deathSaves": {
+            "Name": "Death saves",
+            "Hint": "Roll the death save at the start of a PC's turn at 0 HP or below."
+          },
+          "stunned": {
+            "Name": "Stunned save (2e)",
+            "Hint": "A hard save at the start of a stunned creature's turn; on a success it may take one action."
+          },
+          "death": {
+            "Name": "Death",
+            "Hint": "Mark a PC dead at negative half its maximum HP or at its last skull."
+          },
+          "mooksImmune": {
+            "Name": "Mooks ignore ongoing damage",
+            "Hint": "Creatures whose role is Mook take no ongoing damage."
+          }
+        }
+      },
       "turnMarker": {
         "Name": "Turn Marker",
         "Hint": "A rotating marker under the token whose turn it is. Its size follows the token's size. Only shown on tokens you can see. Switching it on turns off Foundry's own turn marker (and back on when switched off).",
@@ -2015,6 +2081,52 @@
       "Key": "Open the Party Stash",
       "KeyHint": "Opens or closes the party's shared stash (D&D 4e).",
       "CoinsEdit": "{coin}: type a new amount"
+    },
+    "Archmage": {
+      "Apply": {
+        "Button": "Apply to targets",
+        "Applied": "Applied",
+        "Undo": "Undo",
+        "ModeButton": "With the button",
+        "ModeAuto": "By itself",
+        "Title": "{name}: results",
+        "Natural": "natural {natural}",
+        "Damage": "{damage} damage",
+        "Ongoing": "Ongoing damage",
+        "NoteCrit": "crit ×2",
+        "NoteTwoWeapon": "natural 2 with two weapons: a hit",
+        "NoteVulnerable": "vulnerable +{bonus}",
+        "NoteResisted": "resists {type} {min}+: halved",
+        "Outcome": {
+          "hit": "hit",
+          "crit": "crit",
+          "miss": "miss",
+          "fumble": "natural 1: no effect",
+          "unknown": "no defense to compare"
+        },
+        "Reason": {
+          "missing": "That card is gone.",
+          "notAuthor": "Only the GM or the attacker can apply this card.",
+          "done": "Already applied.",
+          "nothing": "Nothing to apply: no targets with a defense on this card.",
+          "off": "Apply Attack Results is switched off."
+        }
+      },
+      "Turns": {
+        "EndTitle": "End of {name}'s turn",
+        "StartTitle": "Start of {name}'s turn",
+        "Ongoing": "{name}: {value} {type} damage",
+        "OngoingHeal": "{name}: heals {value}",
+        "MookImmune": "{name}: mooks take no ongoing damage",
+        "SaveOk": "{name}: save {total} vs {target}+, ends",
+        "SaveFail": "{name}: save {total} vs {target}+, continues",
+        "DeathFail": "Death save {total}: a skull ({skulls} of {max})",
+        "DeathUp": "Death save {total}: spends a recovery and wakes, but takes no other action this turn",
+        "DeathTwenty": "Death save {total}: spends a recovery, wakes and acts normally",
+        "Dead": "Dead.",
+        "StunnedOk": "Stunned: hard save {total}, may take one action this turn (still stunned)",
+        "StunnedFail": "Stunned: hard save {total}, no actions this turn"
+      }
     },
     "PF2eRules": {
       "RetchLabel": "Retch: Fortitude DC {dc}",

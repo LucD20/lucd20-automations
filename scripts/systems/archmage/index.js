@@ -1,0 +1,6 @@
+/**
+ * 13th Age (the `archmage` system), 2nd edition rules (PLAN §31). Every feature here declares
+ * `systems: ["archmage"]`.
+ */
+import "./apply.js";
+import "./turns.js";

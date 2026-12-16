@@ -4524,7 +4524,8 @@ Ranked by how often they come up at the table. Every item is togglable. A GM's c
 
 ### 31.4 Open questions for the owner
 
-1. Which classes are in the party? That orders the class helpers (13–21).
+1. Which classes are in the party? *Owner, 2026-12-16: no party yet (not played).* The class
+   helpers (13–21) wait; the core (1–12) comes first.
 2. Do the premium module's powers already have macros or Active Effects? In Foundry: open a few 2e powers (fighter flexible, bard spell) and check the Macro and Effects tabs.
 3. Five skulls (the book's default) or four?
 4. Engagement on the grid by adjacency (proposed), or set by hand?
@@ -4543,3 +4544,32 @@ Ranked by how often they come up at the table. Every item is togglable. A GM's c
   system's `HitEvaluation` only if the markup proves unreliable.
 - Before building, check how the system and the premium module write
   resistance and vulnerability text on monsters, so (1) can parse it.
+
+### 31.6 Built (v0.96.0, owner 2026-12-16: "do the automation"; sheet mockups in another chat)
+
+The owner will mock up new character sheets in a separate chat (the system's sheet "doesn't look
+great"); the automation here does not touch sheets.
+
+- Settings: a **13th Age** group with a **Core Rules** page (`archmage` category, NAV group).
+- **Apply Attack Results** (`archmageApply`, `scripts/systems/archmage/apply.js`, card reading in
+  `card.js`): item 1 of 31.3. "Apply to targets" on attack cards with targets (GM and the attacker;
+  players go through `executeAsGM`). Per roll: hit / crit (×2) / miss / natural 1 (nothing), the
+  defense read from "vs. AC/PD/MD" (lowest of several), a crit or a natural 1 as the system marked it;
+  2e natural 2 with two weapons is a hit when the system flags it (`dc-reroll`). 2e vulnerability from
+  the attacker's level; resistance from the Resistance field ("fire 16+", also all / energy / weapons).
+  Conditions and ongoing damage from the Hit / Miss rows and from trigger rows, **checked per roll**
+  (the system lights a trigger row for the card as a whole: "Natural even hit" would otherwise daze an
+  odd-rolled target too); escalation rows follow the system's mark. Crits double the first ongoing
+  tick; resisted ongoing damage is flagged (`flags.lucd20-automations.resisted`). Summary card to the
+  GM and the attacker (GM only with a hidden target), Undo for the GM (HP, temp HP, created effects;
+  the 2e skull the system adds at 0 HP is not taken back). Options: button or automatic, effects,
+  vulnerability, resistance, crit ongoing, summary for everyone. Not yet: damage on trigger rows
+  ("Natural 16+: +1d6 damage"), miss damage written as text ("damage equal to your level"), mooks.
+- **Turn Automation** (`archmageTurns`, `turns.js`): item 2, the parts that need no player choice.
+  End of turn: ongoing damage (×multiplier, then back to ×1; halved when resisted; mooks immune), then
+  a save per save-ends effect, removed on a success. Start of turn: 2e death save bands for PCs at
+  0 HP or less (16–19 / 20+ call the system's `rollRecovery`; a failure adds a skull and runs
+  `rechargeDesperate`), the 2e stunned hard save. Death at negative half HP or the last skull. End
+  and start run in order (a queue), so the cards come out in turn order. Not yet: grab damage, rage,
+  bard songs, confused (they need the class / condition work).
+- Test 86.

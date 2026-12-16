@@ -4,3 +4,4 @@
  */
 import "./pf2e/index.js";
 import "./dnd4e/main.mjs";
+import "./archmage/index.js";

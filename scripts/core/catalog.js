@@ -21,7 +21,8 @@ export const CATEGORIES = [
   { id: "setup", icon: "fa-solid fa-floppy-disk" },
   { id: "exploration", icon: "fa-solid fa-magnifying-glass", systems: ["pf2e"] },
   { id: "pf2e", icon: "fa-solid fa-dice-d20", systems: ["pf2e"] },
-  { id: "dnd4e", icon: "fa-solid fa-dragon", systems: ["dnd4e"] }
+  { id: "dnd4e", icon: "fa-solid fa-dragon", systems: ["dnd4e"] },
+  { id: "archmage", icon: "fa-solid fa-dice-d20", systems: ["archmage"] }
 ];
 
 export const FEATURE_ORDER = [
@@ -133,7 +134,9 @@ export const FEATURE_ORDER = [
   { id: "dnd4eCoinLog", category: "dnd4e", phase: 35, systems: ["dnd4e"] },
   { id: "dnd4eOpportunityWarning", category: "dnd4e", phase: 36, systems: ["dnd4e"] },
   { id: "dnd4eHud", category: "dnd4e", phase: 39, systems: ["dnd4e"] },
-  { id: "dnd4eTips", category: "dnd4e", phase: 58, systems: ["dnd4e"] }
+  { id: "dnd4eTips", category: "dnd4e", phase: 58, systems: ["dnd4e"] },
+  { id: "archmageApply", category: "archmage", phase: 86, systems: ["archmage"] },
+  { id: "archmageTurns", category: "archmage", phase: 86, systems: ["archmage"] }
 ];
 
 /** Whether a category / feature entry applies to the active game system. */
@@ -171,6 +174,9 @@ export const NAV = [
     { id: "dnd4eInterface", icon: "fa-solid fa-display" },
     { id: "dnd4eTools", icon: "fa-solid fa-toolbox" },
     { id: "dnd4eChat", icon: "fa-solid fa-dice", features: ["rollChances", "modifiersMatter", "damageEstimate"] }
+  ] },
+  { id: "archmage", systems: ["archmage"], pages: [
+    { id: "archmageCore", icon: "fa-solid fa-book", from: ["archmage"] }
   ] },
   { id: "setup", pages: [
     { id: "players", icon: "fa-solid fa-user-lock", from: ["playerSettings", "setup"] }

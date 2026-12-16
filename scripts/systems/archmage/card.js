@@ -1,0 +1,233 @@
+/**
+ * Reading the 13th Age system's (`archmage`) power / action chat cards (PLAN §31.1).
+ *
+ * The system rolls a power into a card of `.card-prop` rows ("<strong>Attack:</strong> [[d20…]] vs. AC",
+ * "<strong>Hit:</strong> [[2d8]] fire damage", "<strong>Miss:</strong> …", trigger rows such as
+ * "Natural even hit:"), then marks it up: crits / natural 1s as classes on the inline rolls (`dc-crit`,
+ * `dc-fail`), trigger rows as `trigger-active` / `trigger-inactive`, condition and ongoing-damage text as
+ * `a.effect-link[data-type]`. The targeted tokens' uuids are in `flags.archmage.targets`, one per attack
+ * roll (repeated when there are more rolls than targets). Hit / miss itself is not stored, so it is worked
+ * out again here the same way the system does (total ≥ defense, crit always hits, natural 1 always misses).
+ */
+
+export const DAMAGE_TYPES = ["acid", "cold", "fire", "force", "holy", "lightning", "necro", "negative energy", "poison", "psychic", "thunder"];
+
+const sysL = (key, fallback) => (game.i18n.has(key) ? game.i18n.localize(key) : fallback);
+const labels = () => ({
+  attack: sysL("ARCHMAGE.CHAT.attack", "Attack").toLowerCase(),
+  hit: sysL("ARCHMAGE.CHAT.hit", "Hit").toLowerCase(),
+  miss: sysL("ARCHMAGE.CHAT.miss", "Miss").toLowerCase()
+});
+const defenseKeys = () => ["ac", "pd", "md"].map(k => ({ k, label: sysL(`ARCHMAGE.${k}.key`, k.toUpperCase()) }));
+
+/** Whether 2e rules are on in this world. */
+export function is2e() {
+  if (typeof CONFIG.ARCHMAGE?.is2e === "boolean") return CONFIG.ARCHMAGE.is2e;
+  try {
+    return !!game.settings.get("archmage", "secondEdition");
+  } catch {
+    return false;
+  }
+}
+
+/** A row's label, lowercased, without the colon ("natural even hit"). */
+export function rowLabel(row) {
+  const strong = row.querySelector("strong");
+  return (strong?.textContent ?? "").replace(/:\s*$/, "").trim().toLowerCase();
+}
+
+function rollOf(a) {
+  try {
+    const raw = a.dataset.roll;
+    if (!raw) return null;
+    return Roll.fromJSON(decodeURIComponent(raw));
+  } catch {
+    return null;
+  }
+}
+
+/** The d20 terms' kept results (the natural roll) of a roll. */
+function naturalOf(roll) {
+  for (const term of roll?.terms ?? []) {
+    if (term.faces !== 20) continue;
+    const kept = (term.results ?? []).filter(r => r.active !== false && !r.discarded);
+    if (kept.length) return Math.max(...kept.map(r => r.result));
+  }
+  return null;
+}
+
+/** Non-d20 inline rolls of a row (damage). */
+function damageRolls(row) {
+  return [...row.querySelectorAll("a.inline-result")].filter(a => !a.closest("a.effect-link")).map(rollOf).filter(r => r && naturalOf(r) === null);
+}
+
+/** The damage on a row: its first damage roll, or "N damage" written out; null when none. */
+export function rowDamage(row) {
+  const rolls = damageRolls(row);
+  if (rolls.length) {
+    // Rolls that belong to an ongoing-damage clause are links already; the first remaining roll is the damage.
+    return Number(rolls[0].total) || 0;
+  }
+  const text = row.textContent ?? "";
+  const m = text.match(/(?:^|[^\w])(\d+)\s+(?:[a-z ]+\s)?damage/i);
+  if (m && !/ongoing/i.test(text.slice(Math.max(0, m.index - 12), m.index + m[0].length))) return Number(m[1]);
+  return null;
+}
+
+/** The damage type a row names ("fire damage", "negative energy damage"); null for untyped. */
+export function rowDamageType(row) {
+  const text = (row.textContent ?? "").toLowerCase().replace(/ongoing [a-z ]*damage/g, "");
+  return DAMAGE_TYPES.find(t => new RegExp(`\\b${t}\\b[^.;]*?damage`).test(text) || new RegExp(`\\b${t} damage`).test(text)) ?? null;
+}
+
+/** Effect links on a row: { type: "condition"|"ongoing-damage"|"ActiveEffect"|"effect", data }. */
+export function rowEffects(row) {
+  return [...row.querySelectorAll("a.effect-link")].map(a => ({ type: a.dataset.type, data: { ...a.dataset, name: a.dataset.name ?? a.textContent.trim() } }));
+}
+
+/**
+ * Everything needed to apply an attack card, or null when the card has no attack against targets.
+ * { attackerUuid, itemUuid, rolls: [{ targetUuid, natural, total, crit, fumble, defense, hit }],
+ *   hit: { damage, type, effects }, miss: { damage, type, effects }, triggers: [{ label, effects, active }] }
+ */
+export function readAttackCard(message) {
+  const flags = message?.flags?.archmage;
+  const targets = flags?.targets ?? [];
+  if (!targets.length || !message.content) return null;
+  const root = document.createElement("div");
+  root.innerHTML = message.content;
+  const rows = [...root.querySelectorAll(".card-prop")];
+  const L = labels();
+  const attackRow = rows.find(r => rowLabel(r) === L.attack);
+  if (!attackRow) return null;
+
+  const attackText = (attackRow.textContent ?? "").toUpperCase();
+  const defenses = defenseKeys().filter(d => new RegExp(`\\b${d.label.toUpperCase()}\\b`).test(attackText)).map(d => d.k);
+
+  const rolls = [];
+  let i = 0;
+  for (const a of attackRow.querySelectorAll("a.inline-result")) {
+    const roll = rollOf(a);
+    const natural = naturalOf(roll);
+    if (natural === null) continue;
+    const targetUuid = targets[i % targets.length];
+    i++;
+    rolls.push({
+      targetUuid,
+      natural,
+      total: Number(roll.total) || 0,
+      crit: a.classList.contains("dc-crit"),
+      fumble: a.classList.contains("dc-fail"),
+      twoWeaponTwo: a.classList.contains("dc-reroll")
+    });
+  }
+  if (!rolls.length) return null;
+
+  const hitRow = rows.find(r => rowLabel(r) === L.hit);
+  const missRow = rows.find(r => rowLabel(r) === L.miss);
+  const side = row => row ? { damage: rowDamage(row), type: rowDamageType(row), effects: rowEffects(row) } : { damage: null, type: null, effects: [] };
+  const hit = side(hitRow);
+  const miss = side(missRow);
+  if (!miss.type) miss.type = hit.type;
+
+  // Trigger rows ("Natural even hit:", "Natural 16+:", "Miss:"-style riders) with conditions / ongoing damage.
+  // The system lights a row up for the card as a whole; each is checked again per attack roll (triggerFires).
+  const triggers = [];
+  for (const row of rows) {
+    if (row === hitRow || row === missRow || row === attackRow) continue;
+    const effects = rowEffects(row);
+    if (!effects.length) continue;
+    const label = rowLabel(row);
+    if (!/natural|even|odd|crit|hit|miss|escalation/.test(label)) continue;
+    triggers.push({ label, effects, active: row.classList.contains("trigger-active") });
+  }
+
+  return {
+    attackerUuid: flags.actor ?? null,
+    itemUuid: flags.item ?? null,
+    defenses,
+    rolls,
+    hit,
+    miss,
+    triggers
+  };
+}
+
+/**
+ * Does a trigger row fire for one attack roll? outcome: "hit" | "crit" | "miss". Natural-roll parts
+ * (even, odd, N+, N–M, exact N) and hit / miss / crit are checked here; anything else (escalation die)
+ * follows the system's mark on the row.
+ */
+export function triggerFires(trigger, natural, outcome) {
+  const label = trigger.label;
+  const L = labels();
+  let known = false;
+  if (/\beven\b/.test(label)) { known = true; if (natural % 2 !== 0) return false; }
+  if (/\bodd\b/.test(label)) { known = true; if (natural % 2 !== 1) return false; }
+  const range = label.match(/natural\s+(\d+)\s*[-–]\s*(\d+)/);
+  const plus = label.match(/natural\s+(\d+)\s*\+/);
+  const exact = label.match(/natural\s+(\d+)\b(?!\s*[-–+])/);
+  if (range) { known = true; if (natural < Number(range[1]) || natural > Number(range[2])) return false; }
+  else if (plus) { known = true; if (natural < Number(plus[1])) return false; }
+  else if (exact) { known = true; if (natural !== Number(exact[1])) return false; }
+  if (/\bcrit/.test(label)) { known = true; if (outcome !== "crit") return false; }
+  if (label.includes(L.miss)) { known = true; if (outcome !== "miss") return false; }
+  else if (label.includes(L.hit)) { known = true; if (outcome === "miss") return false; }
+  if (/escalation/.test(label)) return trigger.active;
+  return known ? true : trigger.active;
+}
+
+/** A token document or actor's defense value (lowest of several, as the system does). */
+export function defenseOf(actor, defenses) {
+  const values = (defenses.length ? defenses : ["ac"])
+    .map(d => Number(actor?.system?.attributes?.[d]?.value))
+    .filter(v => Number.isFinite(v));
+  return values.length ? Math.min(...values) : null;
+}
+
+/** Vulnerabilities of an actor: lowercased damage types, "vulnerable" for the plain condition. */
+export function vulnerabilitiesOf(actor) {
+  const list = String(actor?.system?.details?.vulnerability?.value ?? "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  for (const effect of actor?.effects ?? []) {
+    if (!effect.active || !effect.statuses?.has?.("vulnerable")) continue;
+    const m = String(effect.name ?? "").match(/vulnerable\s+to\s+([a-z ]+)/i);
+    list.push(m ? m[1].trim().toLowerCase() : "vulnerable");
+  }
+  return list;
+}
+
+/**
+ * Resistances written as "fire 16+, cold 12+" (also "resist fire 16+", "weapons 18+", "energy 16+",
+ * "all 12+"). Returns [{ type, min }].
+ */
+export function resistancesOf(actor) {
+  const text = String(actor?.system?.details?.resistance?.value ?? "").toLowerCase();
+  const out = [];
+  for (const m of text.matchAll(/([a-z][a-z ]*?)\s*(\d+)\s*\+/g)) {
+    const type = m[1].replace(/\bresist(ance)?\b/g, "").replace(/\band\b/g, "").trim();
+    if (type) out.push({ type, min: Number(m[2]) });
+  }
+  return out;
+}
+
+/** The resistance that applies to this damage type, or null. */
+export function resistanceFor(actor, type) {
+  const list = resistancesOf(actor);
+  const energy = type && type !== "force" ? true : false;
+  return list.find(r => r.type === type)
+    ?? list.find(r => r.type === "all")
+    ?? (energy ? list.find(r => r.type === "energy") : null)
+    ?? (!type ? list.find(r => r.type === "weapons" || r.type === "weapon") : null)
+    ?? null;
+}
+
+/** Mooks and weaklings add only their level for vulnerability (2e). */
+export function isMookOrWeakling(actor) {
+  const d = actor?.system?.details ?? {};
+  const words = [d.role?.value, d.roleB?.value, d.size?.value, d.sizeB?.value, d.strength?.value].map(v => String(v ?? "").toLowerCase());
+  return words.some(w => w.includes("mook") || w.includes("weakling"));
+}
+
+export function levelOf(actor) {
+  return Number(actor?.system?.attributes?.level?.value) || 0;
+}

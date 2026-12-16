@@ -1,0 +1,440 @@
+<!doctype html><html><head><meta charset="utf-8"><title>13th Age 2e: NPC / monster sheet (mockup)</title>
+<!-- Shared 13A tokens (style-guide §3). Light tokens on .l13a, dark under .theme-dark. Not edited here. -->
+<link rel="stylesheet" href="13a-base.css">
+<style>
+/* ---------- page ---------- */
+body.mock { width: 1100px; }
+h1.page { margin: 0 0 4px; font: 600 20px "Sofia Sans Condensed", sans-serif; color: #eee; }
+p.lead { margin: 0 0 18px; color: #bbb; max-width: 1080px; font: 13px/1.45 "Sofia Sans Condensed", sans-serif; }
+section.sect { margin: 0 0 26px; }
+section.sect > h2 { margin: 0 0 8px; font: 600 15px "Sofia Sans Condensed", sans-serif; color: #f0c674; }
+.col { width: 520px; }
+
+/* ---------- Foundry V14 window chrome (approximation) ---------- */
+.win { width: 520px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #000c, 0 8px 24px #0009; }
+.win-h { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px 0 10px;
+  font: 600 13px "Signika", "Sofia Sans Condensed", sans-serif; background: #E6DECF; color: #231C14; border-bottom: 1px solid #B9AB90; }
+.win.theme-dark .win-h { background: #0E0D12; color: #E8E1D2; border-bottom-color: #2A2620; }
+.win-h .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb { width: 24px; height: 22px; display: grid; place-items: center; border-radius: 3px; color: inherit; }
+.hb svg { width: 14px; height: 14px; }
+/* GM play/edit switch in the header (GM only) */
+.mode { display: inline-flex; border: 1px solid #8A7D66; border-radius: 3px; overflow: hidden; margin-right: 4px; font: 600 11px "Sofia Sans Condensed", sans-serif; }
+.win.theme-dark .mode { border-color: #6E6452; }
+.mode span { padding: 1px 7px; line-height: 18px; }
+.mode span.on { background: #5B2D51; color: #FFF8EC; }
+
+/* ---------- ornament ---------- */
+.band { height: 6px; background-color: var(--l13a-plum);
+  background-image: radial-gradient(circle at 3px 3px, #ffffff14 1.4px, transparent 1.9px); background-size: 6px 6px; }
+.theme-dark .band { background: #070504; border-bottom: 1px solid var(--l13a-gold-rule); height: 5px; }
+.l13a { --shape: var(--l13a-navy); --b-ok: #2E6B2E; --b-no: #9A2A2A; }
+.theme-dark .l13a { --shape: var(--l13a-gold); }
+.sec { display: flex; align-items: center; gap: 5px; margin: 12px 0 5px; color: var(--l13a-gold);
+  font: 400 13.5px/1 var(--l13a-f-head); letter-spacing: .06em; -webkit-text-stroke: .02em currentColor; }
+.sec i { flex: 1; height: 1px; background: var(--l13a-gold-rule); }
+.sec .curl { width: 9px; height: 9px; color: var(--l13a-gold-rule); flex: none; }
+.sec .curl.r { transform: scaleX(-1); }
+.gm { display: inline-flex; align-items: center; gap: 3px; font: 600 10px/1 var(--l13a-f-ui); letter-spacing: .05em;
+  text-transform: uppercase; color: var(--l13a-muted); -webkit-text-stroke: 0; }
+.gm svg { width: 12px; height: 12px; }
+
+/* ---------- stat block ---------- */
+.sb { padding: 10px 16px 12px; }
+.ttl { display: flex; gap: 12px; align-items: flex-start; border-bottom: 2px solid var(--l13a-crimson); padding-bottom: 7px; }
+.ttl .tx { flex: 1; min-width: 0; }
+.ttl h3 { margin: 0; font: 400 22px/1.05 var(--l13a-f-head); -webkit-text-stroke: .025em currentColor; color: var(--l13a-ink); }
+.flavor { margin: 3px 0 0; font: italic 13px/1.3 var(--l13a-f-body); color: var(--l13a-muted); }
+.meta { margin-top: 4px; font: 500 13px/1.3 var(--l13a-f-ui); color: var(--l13a-ink); }
+.meta b { font-weight: 700; }
+.meta .ty { font-weight: 600; letter-spacing: .06em; font-size: 12px; }
+.chip { display: inline-block; font: 600 10.5px/16px var(--l13a-f-ui); letter-spacing: .04em; text-transform: uppercase;
+  padding: 0 6px; border: 1px solid var(--shape); color: var(--shape); border-radius: 8px; vertical-align: 1px; }
+.portrait { width: 58px; height: 58px; flex: none; border: 1px solid var(--l13a-gold-rule); padding: 2px; background: var(--l13a-paper); }
+.portrait svg { display: block; width: 100%; height: 100%; background: var(--l13a-paper-2); color: var(--l13a-muted); }
+
+.body { display: flow-root; }
+/* defence box (style-guide §5.11): floats right, tinted panel */
+.def { float: right; width: 150px; margin: 9px 0 6px 14px; background: var(--l13a-paper-2); border: 1px solid var(--l13a-line);
+  border-radius: 3px; padding: 6px 9px 7px; font-family: var(--l13a-f-ui); }
+.def .d { display: grid; grid-template-columns: 15px 1fr auto; align-items: center; gap: 4px; line-height: 21px; cursor: default; }
+.def .d svg { width: 13px; height: 14px; color: var(--shape); }
+.def .d span { font: 600 10.5px var(--l13a-f-ui); letter-spacing: .06em; color: var(--l13a-muted); }
+.def .d b { font: 600 16px var(--l13a-f-ui); font-variant-numeric: tabular-nums; }
+.def .d.ac b { font-size: 19px; } .def .d.ac svg { width: 15px; height: 16px; }
+.def hr { border: 0; border-top: 1px solid var(--l13a-line); margin: 5px 0 4px; }
+.hp .row { display: flex; align-items: baseline; justify-content: space-between; }
+.hp .lab { font: 600 10.5px var(--l13a-f-ui); letter-spacing: .06em; color: var(--l13a-muted); }
+.hp .hpn { font: 500 22px/1.1 var(--l13a-f-ui); font-variant-numeric: tabular-nums; }
+.hp .hpn small { font-size: 13px; color: var(--l13a-muted); }
+.hp .sub { font: 11px/1.3 var(--l13a-f-ui); color: var(--l13a-muted); margin-top: 3px; }
+.hp .word { font: 600 13px var(--l13a-f-ui); }
+.bar { position: relative; height: 9px; border: 1px solid var(--l13a-muted); border-radius: 2px; background: var(--l13a-card); margin-top: 3px; }
+.bar > i { display: block; height: 100%; background: var(--l13a-hit); }
+.bar > i.stag { background: var(--l13a-staggered); }
+.bar .tick { position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1.5px solid var(--l13a-ink); }
+
+/* initiative circle (clickable) + escalation */
+.initline { display: flex; align-items: center; gap: 8px; margin: 9px 0 2px; font: 500 13px var(--l13a-f-ui); }
+.init { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--l13a-ink); font: inherit; }
+.init .c { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--shape); display: grid; place-items: center;
+  font: 600 14px var(--l13a-f-ui); font-variant-numeric: tabular-nums; }
+.init .l { font: 600 10.5px var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-muted); }
+.init.plain { cursor: default; }
+.ed { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; background: var(--l13a-esc);
+  color: #fff; font: 700 11px var(--l13a-f-ui); box-shadow: inset 0 0 0 1px #E3B341; }
+.edl { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font: 600 10.5px var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-muted); }
+
+/* attacks, triggers, traits */
+.act, .trait { margin: 7px 0 0; font: 13px/1.38 var(--l13a-f-body); }
+.rng { display: inline-block; width: 15px; font: 700 9.5px/14px var(--l13a-f-ui); text-align: center; border: 1px solid var(--l13a-muted);
+  border-radius: 2px; color: var(--l13a-muted); margin-right: 4px; vertical-align: 1px; }
+.rn { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: 700 13.5px var(--l13a-f-body); color: var(--l13a-ink); cursor: pointer; }
+.rn svg { width: 12px; height: 12px; color: var(--l13a-muted); vertical-align: -1px; margin-right: 3px; }
+.rn:hover, .rn.hov { color: var(--l13a-crimson); text-decoration: underline dotted 1px; text-underline-offset: 2px; }
+.rn:hover svg, .rn.hov svg { color: var(--l13a-crimson); }
+.rn.plain { cursor: default; }
+.num { color: var(--l13a-crimson); font-weight: 700; font-variant-numeric: tabular-nums; }
+.trg { margin: 1px 0 0 19px; }
+.trg em, .trait em { font-style: italic; font-weight: 600; }
+.st { display: inline-block; margin-left: 4px; font: 600 10px/14px var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase;
+  padding: 0 5px; border-radius: 7px; vertical-align: 1px; }
+.st.now { border: 1px solid var(--l13a-gold); color: var(--l13a-gold); }
+.st.done { border: 1px solid var(--l13a-muted); color: var(--l13a-muted); }
+.hover-tip { display: inline-block; margin-left: 6px; font: 600 10px/14px var(--l13a-f-ui); color: var(--l13a-on-band); background: #2B221A;
+  padding: 0 5px; border-radius: 2px; vertical-align: 1px; }
+.theme-dark .hover-tip { background: #EDE3CF; color: #17130F; }
+.nasty { border-left: 2px dashed var(--l13a-muted); padding-left: 8px; }
+
+/* mob strip (mooks) */
+.mob { clear: both; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: center; margin: 9px 0 2px; padding: 6px 9px;
+  border: 1px solid var(--l13a-line); background: var(--l13a-paper-2); border-radius: 3px; font: 12.5px/1.3 var(--l13a-f-ui); }
+.pool { display: flex; gap: 3px; }
+.pool i { width: 18px; height: 12px; border: 1.5px solid var(--shape); border-radius: 2px; background: var(--shape); }
+.pool i.part { background: linear-gradient(90deg, var(--shape) 55%, transparent 55%); }
+.pool i.gone { background: none; border-color: var(--l13a-muted); border-style: dashed; }
+.mob .mt b { font-size: 15px; }
+.mob .hint { grid-column: 1 / -1; color: var(--l13a-muted); }
+.mob .hint b { color: var(--l13a-crimson); }
+
+/* footer */
+.foot { clear: both; display: flex; gap: 5px; align-items: center; margin-top: 11px; padding-top: 7px; border-top: 1px solid var(--l13a-line);
+  font: 600 10.5px var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--l13a-muted); }
+.sbtn { font: 600 11.5px/20px var(--l13a-f-ui); padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 3px; color: var(--l13a-ink);
+  background: var(--l13a-card); letter-spacing: 0; text-transform: none; }
+.foot .sp { flex: 1; }
+
+/* player view banner */
+.shown { display: flex; align-items: center; gap: 6px; padding: 4px 16px; background: var(--l13a-paper-2); border-bottom: 1px solid var(--l13a-line);
+  font: 12px var(--l13a-f-ui); color: var(--l13a-muted); }
+.shown svg { width: 13px; height: 13px; }
+
+/* edit mode */
+.in { font: 500 13px var(--l13a-f-ui); color: var(--l13a-ink); background: var(--l13a-card); border: 1px solid var(--l13a-muted);
+  border-radius: 2px; padding: 0 5px; height: 22px; box-sizing: border-box; vertical-align: middle; }
+.in.big { font: 400 19px var(--l13a-f-head); height: 28px; width: 100%; }
+.in.it { font: italic 13px var(--l13a-f-body); width: 100%; margin-top: 4px; }
+.in.n { width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+select.in { padding: 0 2px; }
+.erow { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 5px; font: 600 10.5px var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--l13a-muted); }
+.def .d .in.n { width: 44px; height: 20px; }
+.irow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--l13a-line); font: 13px var(--l13a-f-body); }
+.irow .nm { font-weight: 700; } .irow .sm { flex: 1; min-width: 0; color: var(--l13a-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--l13a-f-ui); font-size: 12px; }
+.irow .ty2 { font: 600 10px var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--l13a-muted); width: 52px; }
+.ic { width: 20px; height: 20px; display: grid; place-items: center; color: var(--l13a-muted); }
+.ic svg { width: 13px; height: 13px; }
+.grip { color: var(--l13a-line); }
+.adds { display: flex; gap: 5px; margin-top: 8px; }
+</style></head>
+<body class="mock">
+
+<!-- Symbols (inline SVG, drawn for this mockup) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="d20" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 1.8 21.3 7.1v9.8L12 22.2 2.7 16.9V7.1z"/><path d="M12 6.2 17.6 15.6H6.4z"/><path d="M12 1.8v4.4M2.7 16.9l3.7-1.3M21.3 16.9l-3.7-1.3"/></g></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 20.5 5v6.2c0 5-3.6 8.6-8.5 10.8C7.1 19.8 3.5 16.2 3.5 11.2V5z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="eye-slash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 3l16 18"/></g></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3.5h6V6M6 6l1 15h10l1-15M10 10v7M14 10v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
+  <symbol id="curl" viewBox="0 0 10 10"><path d="M9.5 5H6.2a2 2 0 1 1-2-2 1.2 1.2 0 1 1-1.2 1.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- portraits: plain made-up silhouettes -->
+  <symbol id="p-hound" viewBox="0 0 48 48"><path d="M10 38c2-9 6-14 12-16l-4-9 7 6 4-7 2 9c5 2 8 7 8 12l-6-2-3 7H18l-2-5z" fill="currentColor"/><circle cx="29" cy="23" r="1.6" fill="#E3B341"/></symbol>
+  <symbol id="p-imp" viewBox="0 0 48 48"><path d="M16 12l5 7h6l5-7-1 9c3 2 5 6 5 10 0 6-5 10-12 10s-12-4-12-10c0-4 2-8 5-10z" fill="currentColor"/><circle cx="20.5" cy="28" r="1.8" fill="#E3B341"/><circle cx="27.5" cy="28" r="1.8" fill="#E3B341"/></symbol>
+  <symbol id="p-golem" viewBox="0 0 48 48"><path d="M14 10h20l3 8-3 5 5 4-2 14H11L9 27l5-4-3-5z" fill="currentColor"/><path d="M19 18h10v3H19z" fill="#E3B341"/></symbol>
+</svg>
+
+<h1 class="page">13th Age 2e: NPC / monster sheet as a book stat block (mockup)</h1>
+<p class="lead">Our AppV2 NPC sheet in a Foundry V14 window (~520px), light ("book page") and dark ("gilded night") side by side. Book order: name, flavour, level/role/type, initiative, attacks with trigger rows, traits, nastier specials (GM only); the defence box floats right so HP is visible without scrolling. Monsters and all text are made up. Roll affordances: click an attack name (d20 glyph) to roll it with <code>item.roll()</code>; click the initiative circle to roll initiative; defences and HP are plain values (no click).</p>
+
+<!-- ===================================================================== (a) GM -->
+<section class="sect">
+<h2>(a) Normal monster, GM view: two attacks, a trait, resist fire 16+, one nastier special</h2>
+<div class="mock-pair" data-dup="a-gm">
+ <div class="col"><p class="mock-label">Light · GM</p>
+ <div class="win theme-light" id="a-gm">
+  <div class="win-h"><span class="t">Cinder-Spine Strider</span>
+    <span class="mode"><span class="on">View</span><span>Edit</span></span>
+    <span class="hb" title="Show to players"><svg><use href="#eye"/></svg></span>
+    <span class="hb" title="Sheet configuration"><svg><use href="#gear"/></svg></span>
+    <span class="hb" title="Close"><svg><use href="#x"/></svg></span></div>
+  <div class="l13a"><div class="band"></div>
+  <div class="sb">
+   <div class="ttl">
+    <div class="tx">
+     <h3><!-- actor.name -->Cinder-Spine Strider</h3>
+     <p class="flavor"><!-- system.details.flavor.value -->It trots ahead of the lava, sniffing out anything that will burn.</p>
+     <!-- system.attributes.level.value · system.details.size.value (normal: not printed) · system.details.strength.value (normal: not printed)
+          · system.details.role.value (+ roleB) · system.details.type.value (+ typeB). Labels from CONFIG.ARCHMAGE (config.js:593-638). -->
+     <div class="meta">4th level <b>wrecker</b> <span class="ty">[BEAST]</span></div>
+    </div>
+    <div class="portrait"><!-- actor.img --><svg><use href="#p-hound"/></svg></div>
+   </div>
+   <div class="body">
+    <!-- Defence box. system.attributes.ac/pd/md.value (stored for NPCs). Click does nothing. -->
+    <div class="def">
+     <div class="d ac"><svg><use href="#shield"/></svg><span>AC</span><b>20</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>PD</span><b>18</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>MD</span><b>14</b></div>
+     <hr>
+     <!-- system.attributes.hp.value / .max; .temp. Staggered tick at ½ max (no stored field: statuses "staggered"). GM only. -->
+     <div class="hp"><div class="row"><span class="lab">HP</span><span class="hpn">41<small> / 56</small></span></div>
+      <div class="bar"><i style="width:73%"></i><span class="tick"></span></div>
+      <div class="sub">staggered at 28 · temp 0</div></div>
+    </div>
+    <div class="initline">
+     <!-- system.attributes.init.mod (= init.value for NPCs). Click: actor.rollInitiative() -->
+     <button class="init"><span class="c">+8</span><span class="l">Initiative</span></button>
+    </div>
+    <!-- Actions: items of type "action", sort order (NpcActions.vue:103-133).
+         Line: range chip (no field: open question) · item.name (click = item.roll()) · system.attack.value · "—" system.hit.value
+         Trigger rows: system.hit1..hit5.{name,value}; Miss row: system.miss.value -->
+    <div class="act"><span class="rng" title="Melee">C</span><button class="rn hov"><svg><use href="#d20"/></svg>Searing bite</button> <span class="num">+9</span> vs. AC—<span class="num">14</span> fire damage <span class="hover-tip">Roll</span>
+     <div class="trg"><em>Natural even hit:</em> The target also takes <span class="num">5</span> ongoing fire damage.</div>
+     <div class="trg"><em>Miss:</em> <span class="num">4</span> damage.</div></div>
+    <div class="act"><span class="rng" title="Ranged">R</span><button class="rn"><svg><use href="#d20"/></svg>Flung embers</button> <span class="num">+8</span> vs. PD (one nearby or far away enemy)—<span class="num">10</span> fire damage
+     <div class="trg"><em>Natural even hit:</em> The strider pops free from each enemy engaged with it.</div>
+     <div class="trg"><em>Miss:</em> <span class="num">3</span> fire damage to one creature next to the target.</div></div>
+    <!-- system.details.resistance.value ("fire 16+"; free text, no code reads it) -->
+    <div class="trait"><em>Resist fire 16+:</em> A fire attack against the strider deals half damage unless its natural roll is 16 or higher.</div>
+    <!-- Traits: items of type "trait": item.name + system.description.value -->
+    <div class="trait"><em>Kindling coat:</em> Whenever an enemy engaged with the strider rolls a natural 1–5 on a melee attack, that enemy takes <span class="num">3</span> fire damage.</div>
+   </div>
+   <!-- Nastier specials: items of type "nastierSpecial". GM only: never rendered for players. -->
+   <div class="sec"><svg class="curl"><use href="#curl"/></svg><i></i>Nastier Specials <span class="gm"><svg><use href="#eye-slash"/></svg>GM</span><i></i><svg class="curl r"><use href="#curl"/></svg></div>
+   <div class="nasty"><div class="trait" style="margin-top:0"><em>Smouldering trail:</em> When the strider moves, each enemy it passed takes <span class="num">2</span> ongoing fire damage.</div></div>
+   <!-- system.attributes.disengage (11) + disengageBonus; saves via actor.rollSave(difficulty) -->
+   <div class="foot">Roll <button class="sbtn">Save 6+</button><button class="sbtn">Save 11+</button><button class="sbtn">Save 16+</button><span class="sp"></span><button class="sbtn">Disengage 11+</button></div>
+  </div></div>
+ </div></div>
+</div>
+<p class="mock-note">The light window shows a hover on "Searing bite": dotted underline, crimson, "Roll" tip; it calls <code>item.roll()</code>, so the attack card from the attack-flow mockup follows. The d20 glyph is always visible on rollable names, so there is no hidden affordance. The initiative circle rolls; shields and HP never react to clicks (no hover state, default cursor). Trigger rows use the guide's idle state (plain italic labels); only the chat card lights them. Crimson is kept for numbers that hurt; defence numbers are ink. The eye button in the title bar is Foundry's "Show players" and opens the player view below. Range chips C/R have no data field in the system (open question).</p>
+</section>
+
+<!-- ===================================================================== (a) player -->
+<section class="sect">
+<h2>(a) The same monster, player-facing view (GM pressed "Show players")</h2>
+<div class="mock-pair" data-dup="a-pl">
+ <div class="col"><p class="mock-label">Light · player</p>
+ <div class="win theme-light" id="a-pl">
+  <div class="win-h"><span class="t">Cinder-Spine Strider</span><span class="hb"><svg><use href="#x"/></svg></span></div>
+  <div class="l13a"><div class="band"></div>
+  <div class="shown"><svg><use href="#eye"/></svg>Shown by the GM. Hit points and nastier specials stay hidden.</div>
+  <div class="sb">
+   <div class="ttl"><div class="tx">
+     <!-- actor.name only because the GM shows the sheet; with a hidden name (token/NPC name rules) this would read the token's public name -->
+     <h3>Cinder-Spine Strider</h3>
+     <p class="flavor">It trots ahead of the lava, sniffing out anything that will burn.</p>
+     <div class="meta">4th level <b>wrecker</b> <span class="ty">[BEAST]</span></div></div>
+    <div class="portrait"><svg><use href="#p-hound"/></svg></div></div>
+   <div class="body">
+    <div class="def">
+     <div class="d ac"><svg><use href="#shield"/></svg><span>AC</span><b>20</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>PD</span><b>18</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>MD</span><b>14</b></div>
+     <hr>
+     <!-- No hp.value/max for players. A state word only where our NPC Health Bars rule lets this user see it; else "—". -->
+     <div class="hp"><div class="row"><span class="lab">Health</span><span class="word">Wounded</span></div>
+      <div class="sub">no numbers for players</div></div>
+    </div>
+    <div class="initline"><span class="init plain"><span class="c">+8</span><span class="l">Initiative</span></span></div>
+    <div class="act"><span class="rng">C</span><span class="rn plain">Searing bite</span> <span class="num">+9</span> vs. AC—<span class="num">14</span> fire damage
+     <div class="trg"><em>Natural even hit:</em> The target also takes <span class="num">5</span> ongoing fire damage.</div>
+     <div class="trg"><em>Miss:</em> <span class="num">4</span> damage.</div></div>
+    <div class="act"><span class="rng">R</span><span class="rn plain">Flung embers</span> <span class="num">+8</span> vs. PD (one nearby or far away enemy)—<span class="num">10</span> fire damage
+     <div class="trg"><em>Natural even hit:</em> The strider pops free from each enemy engaged with it.</div>
+     <div class="trg"><em>Miss:</em> <span class="num">3</span> fire damage to one creature next to the target.</div></div>
+    <div class="trait"><em>Resist fire 16+:</em> A fire attack against the strider deals half damage unless its natural roll is 16 or higher.</div>
+    <div class="trait"><em>Kindling coat:</em> Whenever an enemy engaged with the strider rolls a natural 1–5 on a melee attack, that enemy takes <span class="num">3</span> fire damage.</div>
+   </div>
+   <!-- Nastier Specials section is not in the DOM for players (not merely hidden by CSS). No save/disengage footer: players don't own the actor. -->
+  </div></div>
+ </div></div>
+</div>
+<p class="mock-note">Players never get HP numbers, the HP bar, the nastier specials section (left out of the HTML, not hidden with CSS), the edit switch or the roll footer; names are plain text, so nothing rolls. The health word ("Wounded") appears only if our NPC Health Bars rule lets this player see it, otherwise "—". Defences stay visible because the GM chose to show the sheet (open question: hide them too?). If the token's name is hidden, the window title and heading use the public name instead.</p>
+</section>
+
+<!-- ===================================================================== (b) mook -->
+<section class="sect">
+<h2>(b) Mook group: HP per mook, mob pool, "kills N mooks" hint</h2>
+<div class="mock-pair" data-dup="b">
+ <div class="col"><p class="mock-label">Light · GM</p>
+ <div class="win theme-light" id="b">
+  <div class="win-h"><span class="t">Ashgutter Imp (mob of 5)</span>
+    <span class="mode"><span class="on">View</span><span>Edit</span></span>
+    <span class="hb"><svg><use href="#eye"/></svg></span><span class="hb"><svg><use href="#gear"/></svg></span><span class="hb"><svg><use href="#x"/></svg></span></div>
+  <div class="l13a"><div class="band"></div>
+  <div class="sb">
+   <div class="ttl"><div class="tx">
+     <h3>Ashgutter Imp</h3>
+     <p class="flavor">Chimney-born pests that giggle when roofs catch.</p>
+     <!-- mook = system.details.role.value == "mook" -->
+     <div class="meta">2nd level <b>mook</b> <span class="ty">[DEMON]</span> <span class="chip">Mob of 5</span></div></div>
+    <div class="portrait"><svg><use href="#p-imp"/></svg></div></div>
+   <div class="body">
+    <div class="def">
+     <div class="d ac"><svg><use href="#shield"/></svg><span>AC</span><b>17</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>PD</span><b>15</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>MD</span><b>12</b></div>
+     <hr>
+     <!-- system.attributes.hp.max = HP of one mook -->
+     <div class="hp"><div class="row"><span class="lab">HP / mook</span><span class="hpn">9</span></div>
+      <div class="sub">front mook 5 / 9</div><div class="bar"><i class="stag" style="width:56%"></i><span class="tick"></span></div></div>
+    </div>
+    <div class="initline"><button class="init"><span class="c">+5</span><span class="l">Initiative</span></button>
+     <!-- escalation: ArchmageUtility.getEscalation(game.combat) (system.attributes.escalation.value) -->
+     <span class="edl">Escalation <span class="ed">1</span></span></div>
+    <div class="act"><span class="rng">C</span><button class="rn"><svg><use href="#d20"/></svg>Hot little claws</button> <span class="num">+7</span> vs. AC—<span class="num">4</span> fire damage
+     <div class="trg"><em>Natural even hit:</em> <span class="num">2</span> ongoing fire damage.</div></div>
+    <div class="trait"><em>Underfoot:</em> An imp that is engaged with two or more enemies gains +2 to AC.</div>
+    <!-- Mob pool: NOT system data (archmage has no mob HP). Our flag, e.g. flags.lucd20.mob.{size,damage},
+         or counted from combatants that share this actor. Pool = size × hp.max; left = ceil((pool − damage) / hp.max). -->
+    <div class="mob">
+     <div class="pool" title="5 mooks: 2 down, 1 hurt, 2 whole"><i></i><i></i><i class="part"></i><i class="gone"></i><i class="gone"></i></div>
+     <span class="mt"><b>3</b> of 5 mooks left · pool 23 / 45</span>
+     <div class="hint">Next hit: <b>5</b> kills 1 · <b>14</b> kills 2 · <b>23</b> kills all 3</div>
+    </div>
+   </div>
+   <div class="sec"><svg class="curl"><use href="#curl"/></svg><i></i>Nastier Specials <span class="gm"><svg><use href="#eye-slash"/></svg>GM</span><i></i><svg class="curl r"><use href="#curl"/></svg></div>
+   <div class="nasty"><div class="trait" style="margin-top:0"><em>Spiteful pop:</em> When an imp drops, one enemy engaged with it takes <span class="num">2</span> fire damage.</div></div>
+   <div class="foot">Roll <button class="sbtn">Save 11+</button><span class="sp"></span><button class="sbtn">Disengage 11+</button></div>
+  </div></div>
+ </div></div>
+</div>
+<p class="mock-note">The defence box says "HP / mook" (the book's per-mook HP), with the front mook's damage as a small bar. The mob strip below the attacks holds the pool: one tile per mook (solid = whole, half = hurt, dashed = dropped), "3 of 5 mooks left" and the pool total, and a hint with the damage that kills 1, 2 or all remaining mooks, so the GM can read an attack card's damage against it. The archmage system has no mob HP: the pool is a lucd20 flag or a count of the combatants that share the actor (open question). Mook HP and the hint are GM only.</p>
+</section>
+
+<!-- ===================================================================== (c) boss -->
+<section class="sect">
+<h2>(c) Large, double-strength boss: "escalation 3+" and "when first staggered" triggers</h2>
+<div class="mock-pair" data-dup="c">
+ <div class="col"><p class="mock-label">Light · GM (in combat, round 4, escalation 3)</p>
+ <div class="win theme-light" id="c">
+  <div class="win-h"><span class="t">The Kiln Warden</span>
+    <span class="mode"><span class="on">View</span><span>Edit</span></span>
+    <span class="hb"><svg><use href="#eye"/></svg></span><span class="hb"><svg><use href="#gear"/></svg></span><span class="hb"><svg><use href="#x"/></svg></span></div>
+  <div class="l13a"><div class="band"></div>
+  <div class="sb">
+   <div class="ttl"><div class="tx">
+     <h3>The Kiln Warden</h3>
+     <p class="flavor">A furnace that learned to walk, and to hold a grudge.</p>
+     <!-- size.value = large; strength.value = double -->
+     <div class="meta">Large 6th level <b>wrecker</b> <span class="ty">[CONSTRUCT]</span> <span class="chip">Double-strength</span></div></div>
+    <div class="portrait"><svg><use href="#p-golem"/></svg></div></div>
+   <div class="body">
+    <div class="def">
+     <div class="d ac"><svg><use href="#shield"/></svg><span>AC</span><b>22</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>PD</span><b>20</b></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>MD</span><b>16</b></div>
+     <hr>
+     <div class="hp"><div class="row"><span class="lab">HP</span><span class="hpn">84<small> / 180</small></span></div>
+      <div class="bar"><i class="stag" style="width:47%"></i><span class="tick"></span></div>
+      <div class="sub"><b class="word" style="font-size:11px">Staggered</b> (≤ 90) · temp 0</div></div>
+    </div>
+    <div class="initline"><button class="init"><span class="c">+11</span><span class="l">Initiative</span></button>
+     <span class="edl">Escalation <span class="ed">3</span></span></div>
+    <div class="act"><span class="rng">C</span><button class="rn"><svg><use href="#d20"/></svg>Molten fist</button> <span class="num">+11</span> vs. AC (2 attacks)—<span class="num">18</span> damage
+     <!-- hit1.name = "Escalation 3+": "now" tag = ED ≥ 3 (read from getEscalation); sheet-only cue, chat still lights the row -->
+     <div class="trg"><em>Escalation 3+:</em> The fist also deals <span class="num">10</span> fire damage. <span class="st now">now</span></div>
+     <div class="trg"><em>Natural 18+:</em> The target is hampered (save ends).</div></div>
+    <div class="act"><span class="rng">R</span><button class="rn"><svg><use href="#d20"/></svg>Slag spray</button> <span class="num">+10</span> vs. PD (1d3 nearby enemies)—<span class="num">14</span> fire damage
+     <div class="trg"><em>Miss:</em> <span class="num">5</span> fire damage.</div></div>
+    <!-- trait "When first staggered": state from our flag (e.g. flags.lucd20.firstStaggered = round) set when the staggered status is first added -->
+    <div class="trait"><em>When first staggered:</em> The warden vents; each enemy engaged with it takes <span class="num">12</span> fire damage, and it may move. <span class="st done">✓ fired round 3</span></div>
+    <div class="trait"><em>Resist fire 18+:</em> A fire attack deals half damage unless its natural roll is 18 or higher.</div>
+    <!-- system.details.vulnerability.value (comma list; read by HitEvaluation for the chat card) -->
+    <div class="trait"><em>Vulnerable:</em> cold</div>
+   </div>
+   <div class="sec"><svg class="curl"><use href="#curl"/></svg><i></i>Nastier Specials <span class="gm"><svg><use href="#eye-slash"/></svg>GM</span><i></i><svg class="curl r"><use href="#curl"/></svg></div>
+   <div class="nasty"><div class="trait" style="margin-top:0"><em>Banked coals:</em> The first time each round the warden is hit by a cold attack, it makes a <i>slag spray</i> attack as a free action.</div></div>
+   <div class="foot">Roll <button class="sbtn">Save 11+</button><button class="sbtn">Save 16+</button><span class="sp"></span><button class="sbtn">Disengage 11+</button></div>
+  </div></div>
+ </div></div>
+</div>
+<p class="mock-note">Size and strength go in the meta line (book style: "Large 6th level wrecker") plus a "Double-strength" chip, since strength changes the damage scale. With a combat running, the escalation badge sits on the initiative line. The "Escalation 3+" row gets a gold "now" tag when the die is 3 or more; the sheet never fills the row gold, because the gold fill means "lit" on chat cards only. "When first staggered" shows "✓ fired round 3" once the staggered status first lands: that needs a small lucd20 flag, because the system stores no "first staggered" state. HP 84/180 shows the staggered colour; the tick marks ½ max.</p>
+</section>
+
+<!-- ===================================================================== edit -->
+<section class="sect">
+<h2>Edit mode (GM): the same block with inputs</h2>
+<div class="mock-pair" data-dup="e">
+ <div class="col"><p class="mock-label">Light · GM · edit</p>
+ <div class="win theme-light" id="e">
+  <div class="win-h"><span class="t">Cinder-Spine Strider</span>
+    <span class="mode"><span>View</span><span class="on">Edit</span></span>
+    <span class="hb"><svg><use href="#eye"/></svg></span><span class="hb"><svg><use href="#gear"/></svg></span><span class="hb"><svg><use href="#x"/></svg></span></div>
+  <div class="l13a"><div class="band"></div>
+  <div class="sb">
+   <div class="ttl"><div class="tx">
+     <input class="in big" value="Cinder-Spine Strider"><!-- name -->
+     <input class="in it" value="It trots ahead of the lava, sniffing out anything that will burn."><!-- system.details.flavor.value -->
+     <div class="erow">Lvl <input class="in n" value="4"><!-- attributes.level.value -->
+      <select class="in"><option>normal</option></select><!-- details.size.value -->
+      <select class="in"><option>normal</option></select><!-- details.strength.value -->
+      <select class="in"><option>wrecker</option></select><!-- details.role.value -->
+      <select class="in"><option>beast</option></select><!-- details.type.value --></div>
+    </div>
+    <div class="portrait"><svg><use href="#p-hound"/></svg></div></div>
+   <div class="body">
+    <div class="def">
+     <div class="d ac"><svg><use href="#shield"/></svg><span>AC</span><input class="in n" value="20"></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>PD</span><input class="in n" value="18"></div>
+     <div class="d"><svg><use href="#shield"/></svg><span>MD</span><input class="in n" value="14"></div>
+     <hr>
+     <div class="d"><span></span><span>HP</span><span><input class="in n" value="41"> / <input class="in n" value="56"></span></div>
+     <div class="d"><span></span><span>Temp</span><input class="in n" value="0"></div>
+    </div>
+    <div class="erow" style="margin-top:10px">Init <input class="in n" value="8"><!-- attributes.init.value --> Disengage bonus <input class="in n" value="0"></div>
+    <div class="erow">Resist <input class="in" style="width:96px" value="fire 16+"><!-- details.resistance.value --></div>
+    <div class="erow">Vulnerable <input class="in" style="width:96px" value=""><!-- details.vulnerability.value --></div>
+    <div style="clear:both; margin-top:8px">
+     <!-- one row per item; pencil opens the item sheet; drag reorders (item.sort) -->
+     <div class="irow"><span class="ic grip"><svg><use href="#grip"/></svg></span><span class="ty2">Attack</span><span class="nm">Searing bite</span><span class="sm">+9 vs. AC — 14 fire damage · 2 triggers</span><span class="ic"><svg><use href="#pencil"/></svg></span><span class="ic"><svg><use href="#trash"/></svg></span></div>
+     <div class="irow"><span class="ic grip"><svg><use href="#grip"/></svg></span><span class="ty2">Attack</span><span class="nm">Flung embers</span><span class="sm">+8 vs. PD — 10 fire damage · 2 triggers</span><span class="ic"><svg><use href="#pencil"/></svg></span><span class="ic"><svg><use href="#trash"/></svg></span></div>
+     <div class="irow"><span class="ic grip"><svg><use href="#grip"/></svg></span><span class="ty2">Trait</span><span class="nm">Kindling coat</span><span class="sm">Whenever an enemy engaged with the strider…</span><span class="ic"><svg><use href="#pencil"/></svg></span><span class="ic"><svg><use href="#trash"/></svg></span></div>
+     <div class="irow"><span class="ic grip"><svg><use href="#grip"/></svg></span><span class="ty2">Nastier</span><span class="nm">Smouldering trail</span><span class="sm">When the strider moves, each enemy…</span><span class="ic"><svg><use href="#pencil"/></svg></span><span class="ic"><svg><use href="#trash"/></svg></span></div>
+     <div class="adds"><button class="sbtn">+ Attack</button><button class="sbtn">+ Trait</button><button class="sbtn">+ Nastier special</button><span style="flex:1"></span><button class="sbtn">Import from text</button></div>
+    </div>
+   </div>
+  </div></div>
+ </div></div>
+</div>
+<p class="mock-note">The header switch (View / Edit, GM and owners only) turns the block into inputs in the same places, so nothing jumps: name and flavour on top, level/size/strength/role/type selects in the meta line, defences and HP in the defence box, initiative, resist and vulnerability below. Attacks, traits and nastier specials collapse into one-line item rows with a drag handle, edit (opens the item sheet) and delete. Inputs use a muted 1px border (≥3:1 in both themes). "Import from text" stands for the system's power importer; for NPCs this is an open question.</p>
+</section>
+
+<script>
+/* Build the dark copy of each light window, so both modes show exactly the same content. */
+document.querySelectorAll('[data-dup]').forEach(pair => {
+  const col = pair.querySelector('.col');
+  const dark = col.cloneNode(true);
+  const w = dark.querySelector('.win'); w.classList.replace('theme-light', 'theme-dark'); w.removeAttribute('id');
+  const lab = dark.querySelector('.mock-label'); lab.textContent = lab.textContent.replace('Light', 'Dark');
+  dark.querySelectorAll('.hov').forEach(e => e.classList.remove('hov'));
+  dark.querySelectorAll('.hover-tip').forEach(e => e.remove());
+  pair.appendChild(dark);
+});
+</script>
+</body></html>

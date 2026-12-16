@@ -418,8 +418,8 @@ function combatWiz() {
     ${row({ u: "basic", act: "Std", n: "Light crossbow", s: `<span class="cr">+1</span> vs AC <span class="dz">▼4 dazed</span> · <span class="cr">3d6+2</span> (avg 12) · miss —`, chips: [["provokes", "prov"]], path: "weapon.ranged.dice; provokes because actor is engaged" })}
   </div>
   <div class="grp">${grp("Combat actions", 4)}
-    <div class="acts">${actRow({ act: "Qck", n: "Rally", s: "spend a recovery · <b style='color:var(--l13a-ink)'>11+</b> (rallied once)" })}${actRow({ act: "Move", n: "Disengage", s: "<b style='color:var(--l13a-ink)'>11+</b> · 1 foe" })}
-      ${actRow({ act: "Int", n: "Intercept", s: "step in front of a foe moving past" })}${actRow({ act: "Std", n: "Assist", s: "help an ally's next check" })}</div><!-- Rally: actor.rollRecovery + new flags.lucd20.rallied; Disengage: actor.rollDisengage, system.attributes.disengage + disengageBonus -->
+    <div class="acts">${actRow({ act: "Std", n: "Rally", s: "spend a recovery · <b style='color:var(--l13a-ink)'>11+</b> save first (rallied once)" })}${actRow({ act: "Move", n: "Disengage", s: "<b style='color:var(--l13a-ink)'>11+</b> · 1 foe" })}
+      ${actRow({ act: "Int", n: "Intercept", s: "step in front of a foe moving past" })}${actRow({ act: "Std", n: "Assist", s: "+2 to an ally's next roll" })}</div><!-- Rally: actor.rollRecovery + new flags.lucd20.rallied; Disengage: actor.rollDisengage, system.attributes.disengage + disengageBonus -->
   </div>
   <div class="grp">${grp("Spells", 6, filters("All"))}
     ${card({ u: "cyclic", act: "Std", n: "Ember Script", free: true,
@@ -453,8 +453,8 @@ function combatFtr() {
     ${row({ u: "basic", act: "Std", n: "Heavy crossbow", s: `<span class="cr">+5</span> vs AC · <span class="cr">5d8</span> (avg 22) · miss —`, chips: [["provokes", "prov"]], path: "weapon.ranged.dice" })}
   </div>
   <div class="grp">${grp("Combat actions", 4)}
-    <div class="acts">${actRow({ act: "Qck", n: "Rally", s: "spend a recovery · <b style='color:var(--l13a-hit)'>free</b> (first)" })}${actRow({ act: "Move", n: "Disengage", s: "<b style='color:var(--l13a-ink)'>12+</b> · 2 foes" })}
-      ${actRow({ act: "Int", n: "Intercept", s: "interrupt used this round" })}${actRow({ act: "Std", n: "Assist", s: "help an ally's next check" })}</div>
+    <div class="acts">${actRow({ act: "Std", n: "Rally", s: "spend a recovery · <b style='color:var(--l13a-hit)'>free</b> (first)" })}${actRow({ act: "Move", n: "Disengage", s: "<b style='color:var(--l13a-ink)'>12+</b> · 2 foes" })}
+      ${actRow({ act: "Int", n: "Intercept", s: "interrupt used this round" })}${actRow({ act: "Std", n: "Assist", s: "+2 to an ally's next roll" })}</div>
   </div>
   <div class="grp">${grp("Flexible attacks", 4, filters("All"))}
     ${row({ u: "atwill", act: "Std", n: "Pressing Strike", s: `natural even hit · +<span class="cr">1d10</span> and push 1`, chips: [["even hit"]], glow: true })}

@@ -288,7 +288,7 @@ class StashWindow extends ApplicationV2 {
 		window: { title: "LUCD20.PartyStash.Title", icon: "fa-solid fa-box-archive", resizable: true },
 		position: { width: 680, height: 600 },
 		actions: {
-			tab: StashWindow.#onTab,
+			showTab: StashWindow.#onTab,
 			open: StashWindow.#onOpen,
 			take: StashWindow.#onTake,
 			give: StashWindow.#onGive,
@@ -345,7 +345,7 @@ class StashWindow extends ApplicationV2 {
 				<span class="q">${quantity > 1 ? `×${quantity}` : ""}</span>${action}</li>`;
 		}).join("");
 		const count = tab => (tab === "all" ? items.length : items.filter(item => category(item) === tab).length);
-		const tabs = TABS.map(tab => `<a class="${tab === this.tab ? "is-on" : ""}" data-action="tab" data-tab="${tab}">${L(`Tab.${tab}`)}<span>${count(tab)}</span></a>`).join("");
+		const tabs = TABS.map(tab => `<a class="${tab === this.tab ? "is-on" : ""}" data-action="showTab" data-tab="${tab}">${L(`Tab.${tab}`)}<span>${count(tab)}</span></a>`).join("");
 		const takerHTML = takers.length > 1
 			? `<label class="ls-taker">${L("TakingFor")} <select data-taker>${takers.map(a => `<option value="${esc(a.uuid)}" ${a.uuid === this.taker ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>`
 			: takers.length === 1 ? `<span class="ls-taker">${L("TakingFor")} <b>${esc(takers[0].name)}</b></span>` : "";

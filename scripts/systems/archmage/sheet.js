@@ -239,7 +239,7 @@ function sheetClass() {
       window: { resizable: true },
       form: { submitOnChange: true },
       actions: {
-        tab: LucD20ArchmageCharacterSheet.#onTab,
+        showTab: LucD20ArchmageCharacterSheet.#onTab,
         toggleEdit: LucD20ArchmageCharacterSheet.#onToggleEdit,
         editPortrait: LucD20ArchmageCharacterSheet.#onEditPortrait,
         toggleCard: LucD20ArchmageCharacterSheet.#onToggleCard,

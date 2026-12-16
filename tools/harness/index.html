@@ -145,7 +145,16 @@ class ApplicationV2 {
       document.body.append(this.element);
       this.element.addEventListener("click", ev => {
         const t = ev.target.closest("[data-action]"); if (!t) return;
-        this.options.actions[t.dataset.action].call(this, ev, t);
+        // As Foundry's ApplicationV2#onClickAction: these three are handled before options.actions.
+        const action = t.dataset.action;
+        if (action === "close") { ev.stopPropagation(); this.close(); return; }
+        if (action === "toggleControls") return;
+        if (action === "tab") {
+          const { tab, group } = t.dataset;
+          if (!tab || !group) throw new Error("You must pass both the tab and tab group identifier");
+          return;
+        }
+        this.options.actions?.[action]?.call(this, ev, t);
       });
       this.element.addEventListener("change", ev => {
         if (!this.options.form) return;

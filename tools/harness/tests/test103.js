@@ -388,17 +388,17 @@ const path = require("path");
     // other tabs
     const tabTexts = {};
     for (const t of ["features", "iconsBackgrounds", "gear", "notes"]) {
-      q(fl, `[data-action="tab"][data-tab="${t}"]`).click();
+      q(fl, `[data-action="showTab"][data-tab="${t}"]`).click();
       await settle(200);
       tabTexts[t] = txt(q(fl, ".l13a-scroll")).slice(0, 220);
     }
     out.tabs = tabTexts;
-    q(fl, '[data-action="tab"][data-tab="gear"]').click();
+    q(fl, '[data-action="showTab"][data-tab="gear"]').click();
     await settle(200);
     q(fl, '[data-action="toggleActive"]').click();
     await settle();
     out.armorActive = fighter.items.find(i => i.name === "Plate armor").system.isActive;
-    q(fl, '[data-action="tab"][data-tab="combat"]').click();
+    q(fl, '[data-action="showTab"][data-tab="combat"]').click();
     await settle(200);
     window.__t2 = { fl, fd };
 

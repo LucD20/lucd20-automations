@@ -1,0 +1,34 @@
+/* A short stand-in, written for the tests, for the 13th Age system's (archmage 1.42) chat CSS that can reach our
+   cards (its scss/global/_archmage-global.scss: the chat message, .chat-card, .tag--feat, inline rolls, trigger
+   rows, effect links, .hide). Values are approximate; what matters is which properties it sets and how
+   specific its selectors are (an ID, #chat-log, on the message). Tests load it after the core stand-in and
+   before the module's CSS. */
+#chat-log .message { font-family: Georgia, serif; background: #e9e1cf; font-size: 14px; }
+#chat-log .message p { margin: 0 0 14px 0; }
+.archmage .card-prop { line-height: 1.2; }
+.archmage .card-row p { line-height: 1.2; }
+.archmage.chat-card .card-header { border-bottom: 2px groove #fff; border-top: 2px groove #fff; padding: 3px 0; }
+.archmage.chat-card .card-header h3 { flex: 1; min-height: 36px; display: flex; align-items: center; margin: 0; padding: 4px; }
+.archmage.chat-card .card-content { margin: 5px 0; }
+.archmage.chat-card .card-footer { border-top: 2px groove #fff; padding: 3px 0 0; }
+.ability-usage { background: #555; color: #fff; padding-left: 4px; text-shadow: 1px 1px 2px #000; }
+.tag--feat { background: linear-gradient(45deg, #6b8fb8, transparent); border: 0; margin: 4px 0; }
+.tag--feat.tag--inactive { opacity: .3; }
+.tag--feat > strong { display: block; margin: 8px 0 0 4px; }
+.tag--feat .description { margin-left: 12px; }
+.tag--feat p { margin: 0 0 8px; }
+.chat-card .inline-roll, .message .inline-roll, .chat-card .content-link, .message .content-link {
+  background: #000000bf; color: #fff; border-color: #000; border-radius: 4px; display: inline-block; line-height: 0;
+  padding: 2px; transition: transform ease-in-out .25s;
+}
+.chat-card .inline-roll:hover, .message .inline-roll:hover { transform: scale(1.05); z-index: 90; }
+.chat-card .inline-roll .fas, .message .inline-roll .fas { color: #fff; font-size: 10px; line-height: 12px; padding-right: 2px; }
+.trigger-active { color: #023602; background: #b9e6b9; border-radius: 2px; text-decoration: underline; text-decoration-color: #023602; }
+.trigger-miss { color: #3c0000; background: #f0c0c0; border-radius: 2px; text-decoration: underline; text-decoration-color: #3c0000; }
+.trigger-inactive { opacity: .3; }
+.hide { display: none; }
+a.effect-link { padding: 0 0 0 20px; line-height: 1; position: relative; text-decoration: underline; text-decoration-color: #8839a8;
+  text-decoration-thickness: 2px; border: 1px dashed transparent; }
+a.effect-link i, a.effect-link .effects-icon { position: absolute; width: 16px; height: 16px; left: 2px; top: 0; bottom: 0; margin: auto !important;
+  border: 1px solid black; background: #8839a8; display: flex; align-items: center; justify-content: center; }
+a.effect-link i { color: #fff; font-size: 12px; }

@@ -1,0 +1,39 @@
+/* A rough stand-in for Foundry's core CSS (V13/V14), written by hand for the tests: not Foundry's code.
+   Only what can change how our own windows and chat cards look: the global border-box, the look Foundry gives
+   buttons, inputs, checkboxes, links, images and paragraphs, and the chat message box. It is loaded unlayered,
+   which is stricter than Foundry (whose core CSS sits in cascade layers). Tests load it before the module's CSS,
+   as Foundry loads core before packages. */
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: "Signika", sans-serif; font-size: 14px; }
+p { margin: .5em 0; }
+h1, h2, h3, h4 { margin: 0 0 .5rem; font-weight: 400; }
+img { max-width: 100%; border: 1px solid #000; }
+a:hover { text-shadow: 0 0 8px #ff6400; }
+.flexrow { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; }
+.flexcol { display: flex; flex-direction: column; flex-wrap: nowrap; }
+.hidden { display: none; }
+
+button {
+  display: flex; align-items: center; justify-content: center; gap: .25rem; width: 100%; height: 32px; min-height: 32px;
+  padding: 0 .5rem; margin: 0; border: 1px solid #777; border-radius: 4px; background: #34313c; color: #e8e8e8;
+  font-family: "Signika", sans-serif; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background .2s, box-shadow .2s;
+}
+button:hover { background: #4b4655; color: #fff; box-shadow: 0 0 6px #ff6400; }
+button:focus { outline: 1px solid #ff6400; }
+input[type="text"], input[type="number"], select {
+  width: 100%; height: 32px; padding: 0 .5rem; border: 1px solid #777; border-radius: 4px; background: #0005; color: #e8e8e8;
+  font-family: "Signika", sans-serif; font-size: 14px; line-height: 32px;
+}
+input[type="checkbox"] {
+  appearance: none; width: 20px; height: 20px; margin: 0; display: inline-grid; place-items: center; font-size: 18px;
+}
+input[type="checkbox"]::before { content: "\f0c8"; font-family: "Font Awesome 6 Free"; font-weight: 400; color: #ccc; }
+input[type="checkbox"]:checked::before { content: "\f14a"; font-weight: 900; }
+
+.application .window-content { padding: 1rem; }
+.chat-message { position: relative; margin: 6px 0 0; padding: 8px; border: 1px solid #555; border-radius: 6px;
+  background: #23212a; color: #e8e8e8; font-size: 14px; }
+.chat-message .message-header { display: flex; gap: 4px; margin-bottom: 4px; font-size: 12px; }
+.chat-message .message-content { word-break: break-word; }
+.chat-message .message-content p { margin: 0 0 .5em; }

@@ -11,7 +11,7 @@ This folder feeds the mockups. Nothing is built yet. The automation is in PLAN Â
 |---|---|
 | `style-guide.md` | The 2e look (book, official sheet, icon trade dress), V14 theming, light and dark tokens with contrast ratios, ornament rules, 14 component specs, three PC sheet layouts, sources. |
 | `archmage-data.md` | The system's data paths (actor, power, monster action), how its sheets are built, its layout problems, the roll and chat pipeline, the methods a new sheet can call. Cited to `src/` file:line at commit `ae40d8d` (1.42.1). |
-| (private, not saved yet) rules research | The rules research (what a 2e sheet must show, with book line references). It stays private because it cites the book closely. The summary below is in our own words. |
+| (private) `lucd20-personal`, branch `claude/lucid-lamport-wttnrx`, `notes/13th-age-2e/rules-for-sheet.md` | The rules research (what a 2e sheet must show, with book line references). It stays private because it cites the book closely. The summary below is in our own words. |
 
 ## 1. What the sheet must show (rules, summarized)
 

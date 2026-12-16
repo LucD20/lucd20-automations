@@ -11,6 +11,7 @@ import * as flanking from "./flanking.mjs";
 import * as sustain from "./sustain.mjs";
 import "./shortcuts.mjs";
 import "./token-reactions.mjs";
+import "./tracker.mjs";
 import { registerMigration } from "./migration.mjs";
 import { registerSocket } from "./effects.mjs";
 import { actorFromSpeaker, log, waitForDice } from "./utils.mjs";

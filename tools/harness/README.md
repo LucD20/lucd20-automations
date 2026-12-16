@@ -52,7 +52,7 @@ sets `game.system.id`.
 | `test12.js`, `card.js` | PF2e Search Automation, Hazard Detection (11) |
 | `test13.js` | Planned catalog entries, Turn Announcer new rounds, Lock Combat Toggle (12) |
 | `test14.js` | Hidden Until Started, Defeat at 0 HP (13) |
-| `test15.js` | Combat Tracker Window, free-spot placement (14) |
+| `test15.js` | Combat Tracker Window (Foundry's pop-out style), free-spot placement (14) |
 | `test16.js` | Combat Movement, Paused Movement Notice (15) |
 | `test17.js` | Active Effect Highlight, Scene Navigation, Scene Palette (16) |
 | `test18.js` | Hidden Track Names (17) |
@@ -130,6 +130,7 @@ sets `game.system.id`.
 | `test101.js` | 13th Age: HP-threshold targeting (valid / not valid per target, no HP shown; Apply skips invalid targets) (101) |
 | `test102.js` | 13th Age Chat Cards: the restyled power card (one title, stored fields with our labels, fade and open), attack first and Roll damage in the same message (the `_rollRender` wrap, ongoing and flat values left to the system), the per-target control (Apply / ½ / ×2 / Heal, ticked effects, Undo, Apply all, author-only), the player's view (hidden tokens left out, hidden names, no HP or defenses), saves / death save / recharge / icons / recovery / rest / end of turn, switched off gives the system's card back; screenshots `test102-attack.png`, `test102-targets.png`, `test102-other.png` (102) |
 | `test103.js` | 13th Age: Character Sheet (power rail): registration with the feature, wizard and fighter in light and dark, rows generated from power fields, cards, long text, use pips, system rolls, edit mode, tabs, 0 HP, limited/observer, switching off (103) |
+| `test104.js` | Combat Tracker Window, docked style: full / collapsed, GM / player (hidden combatants, HP only when observable), buttons, place by the sidebar and above the 4e HUD, drag and reset, PF2e HUD yield, 13th Age escalation die, 4e pips, pop-out style still works; screenshots `test104-*.png` (104) |
 
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.

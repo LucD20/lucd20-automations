@@ -46,6 +46,9 @@ async function setupMocks(page) {
     await page.waitForFunction(() => window.__done);
     await page.evaluate(() => { document.querySelector(".lucd20-hub").style.display = "none"; document.getElementById("core-config").style.display = "none"; });
     await setupMocks(page);
+    // The first style (Foundry's pop-out); the docked tracker (default) is test104.
+    await page.evaluate(() => game.settings.set("lucd20-automations", "combatTrackerWindow_style", "popout"));
+    await page.waitForTimeout(100); // the feature restarts with the new style
     return page;
   };
   const rect = page => page.$eval(".combat-popout", e => { const r = e.getBoundingClientRect(); return { right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left), top: Math.round(r.top) }; });

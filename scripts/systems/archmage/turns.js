@@ -2,6 +2,7 @@ import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { onTurns } from "../pf2e/rules.js";
 import { is2e } from "./card.js";
+import { d20For } from "./conditions.js";
 
 /**
  * 13th Age: Turn Automation (PLAN §31.3 item 2). On the active GM's client:
@@ -46,7 +47,8 @@ async function post(combatant, title, lines, rolls) {
 
 async function rollD20(actor) {
   const bonus = saveBonus(actor);
-  return new Roll(bonus ? `1d20 + ${bonus}` : "1d20").evaluate();
+  const d20 = d20For(actor); // shocked: 2d20 keep lowest
+  return new Roll(bonus ? `${d20} + ${bonus}` : d20).evaluate();
 }
 
 async function endOfTurn(feature, combatant) {

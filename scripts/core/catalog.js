@@ -138,7 +138,8 @@ export const FEATURE_ORDER = [
   { id: "archmageApply", category: "archmage", phase: 86, systems: ["archmage"] },
   { id: "archmageTurns", category: "archmage", phase: 86, systems: ["archmage"] },
   { id: "archmageMooks", category: "archmage", phase: 87, systems: ["archmage"] },
-  { id: "archmageEngagement", category: "archmage", phase: 88, systems: ["archmage"] }
+  { id: "archmageEngagement", category: "archmage", phase: 88, systems: ["archmage"] },
+  { id: "archmageConditions", category: "archmage", phase: 89, systems: ["archmage"] }
 ];
 
 /** Whether a category / feature entry applies to the active game system. */

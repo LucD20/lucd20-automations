@@ -118,3 +118,4 @@ checks.
 | `test86.js` | 13th Age: Apply Attack Results (hit, crit, miss, natural 1, vulnerable, resistance, per-roll triggers, undo), Turn Automation (ongoing, saves, death saves, death) (86) |
 | `test87.js` | 13th Age: Mooks (mob of a scene's visible mook tokens, overflow damage, mob staggered, tracker count) (87) |
 | `test88.js` | 13th Age: Engagement (marks while dragging, opportunity cards for moving away and ranged attacks, once per turn, no-trigger attack, disengage) (88) |
+| `test89.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (89) |

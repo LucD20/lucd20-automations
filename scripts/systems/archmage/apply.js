@@ -5,6 +5,7 @@ import { waitForDice } from "../../core/dice.js";
 import {
   readAttackCard, triggerFires, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e
 } from "./card.js";
+import { engagedWith, areEnemies, isRanged } from "./engagement.js";
 
 /**
  * 13th Age: Apply Attack Results (PLAN §31.3 item 1). The system marks each target as hit, crit or missed
@@ -47,11 +48,15 @@ export function resolveAttack(message, options = {}) {
     else if (twoWeapon) outcome = "hit";
     else if (defense === null) outcome = "unknown";
     else outcome = roll.total >= defense ? "hit" : "miss";
+    // An invisible target (Conditions): the 50% flat miss rolled when the card appeared.
+    const invisible = message.getFlag?.(MODULE_ID, "amInvisible")?.[roll.targetUuid];
+    if (invisible?.missed && outcome !== "unknown") outcome = "invisible";
 
     const entry = { tokenUuid: roll.targetUuid, actorUuid: actor.uuid, name: token.name ?? actor.name, hidden: !!token.hidden,
       natural: roll.natural, total: roll.total, defense, outcome, damage: 0, notes: [], effects: [], crit: outcome === "crit" };
     results.push(entry);
-    if (outcome === "fumble" || outcome === "unknown") continue;
+    if (invisible) entry.notes.push(L(invisible.missed ? "NoteInvisibleMiss" : "NoteInvisibleHit", { roll: invisible.roll }));
+    if (["fumble", "unknown", "invisible"].includes(outcome)) continue;
 
     const side = outcome === "miss" ? card.miss : card.hit;
     const noTrigger = !!message.getFlag?.(MODULE_ID, "noTrigger");
@@ -168,6 +173,31 @@ async function applyMessage(feature, messageId, userId) {
       }
     }
   }
+  // Shooting into melee: a natural 1 with a ranged or close-quarters attack at an enemy that is engaged
+  // with the attacker's allies (and not with the attacker) hits one of those allies, at random, for half damage.
+  if (feature.get("intoMelee")) {
+    const item = resolved.card.itemUuid ? fromUuidSync(resolved.card.itemUuid) : null;
+    const attackerToken = message.speaker?.token ? canvas.tokens?.get?.(message.speaker.token) : null;
+    const ranged = isRanged(item) || /close|cq\b/i.test(String(item?.system?.range?.value ?? ""));
+    const hitDamage = Number(resolved.card.hit.damage) || 0;
+    for (const r of [...resolved.results]) {
+      if (r.outcome !== "fumble" || !ranged || !attackerToken || !hitDamage) continue;
+      const target = fromUuidSync(r.tokenUuid)?.object;
+      if (!target || engagedWith(target).includes(attackerToken)) continue;
+      const allies = engagedWith(target).filter(t => t !== attackerToken && !areEnemies(t, attackerToken) && t.document.disposition === attackerToken.document.disposition);
+      if (!allies.length) continue;
+      const victim = allies[Math.floor(Math.random() * allies.length)];
+      const damage = Math.ceil(hitDamage / 2);
+      const actor = victim.actor;
+      if (!touched.has(actor.uuid)) {
+        const hp = actor.system.attributes.hp;
+        touched.set(actor.uuid, { actorUuid: actor.uuid, hp: Number(hp.value) || 0, temp: Number(hp.temp) || 0, effects: [] });
+      }
+      await actor.update({ "system.attributes.hp.value": (Number(actor.system.attributes.hp.value) || 0) - damage });
+      resolved.results.push({ name: victim.name, hidden: !!victim.document.hidden, natural: r.natural, outcome: "intoMelee", damage,
+        notes: [L("NoteIntoMelee", { target: r.name })], effects: [] });
+    }
+  }
   undo.push(...touched.values());
 
   const anyHidden = resolved.results.some(r => r.hidden);
@@ -274,6 +304,7 @@ defineFeature({
     vulnerability: { kind: "boolean", default: true },
     resistance: { kind: "boolean", default: true },
     critOngoing: { kind: "boolean", default: true },
+    intoMelee: { kind: "boolean", default: true },
     summaryPublic: { kind: "boolean", default: false }
   },
 

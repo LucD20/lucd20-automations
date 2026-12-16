@@ -146,9 +146,47 @@
             "Name": "Crits double ongoing damage (2e)",
             "Hint": "A crit doubles the first tick of its ongoing damage."
           },
+          "intoMelee": {
+            "Name": "Shooting into melee",
+            "Hint": "A natural 1 with a ranged or close-quarters attack at an enemy engaged with your allies (not with you) hits one of those allies at random for half damage."
+          },
           "summaryPublic": {
             "Name": "Summary for everyone",
             "Hint": "Everyone sees the summary card (never when a target is a hidden token). Off: the GM and the attacker."
+          }
+        }
+      },
+      "archmageConditions": {
+        "Name": "Conditions",
+        "Hint": "The 2e conditions do what they say. Shocked: every d20 is rolled twice, keeping the lower (attacks and the saves Turn Automation rolls). Hindered: only a basic (no-trigger) attack; anything else asks first. Stunned: no actions; charmed: no attacks (both ask first). Stuck or grabbed: players can't move the token. Confused: at the start of its turn a random nearby ally is named as its target. Invisible targets: a 50% chance the attack misses outright, rolled when the card appears and used by Apply Attack Results.",
+        "Setting": {
+          "shocked": {
+            "Name": "Shocked",
+            "Hint": "Roll 2d20 and keep the lower for a shocked creature's attacks and saves."
+          },
+          "hindered": {
+            "Name": "Hindered",
+            "Hint": "Ask before a hindered creature uses anything but a basic attack; that one becomes a no-trigger attack."
+          },
+          "stunned": {
+            "Name": "Stunned",
+            "Hint": "Ask before a stunned creature uses a power or action."
+          },
+          "charmed": {
+            "Name": "Charmed",
+            "Hint": "Ask before a charmed creature attacks."
+          },
+          "stuck": {
+            "Name": "Stuck and grabbed",
+            "Hint": "Players can't move a stuck or grabbed token (the GM still can, for a teleport)."
+          },
+          "confused": {
+            "Name": "Confused",
+            "Hint": "At the start of a confused creature's turn, name a random ally within 6 squares as its target."
+          },
+          "invisible": {
+            "Name": "Invisible targets",
+            "Hint": "Roll the 50% miss chance for each invisible target of an attack."
           }
         }
       },
@@ -2134,11 +2172,14 @@
         "NoteVulnerable": "vulnerable +{bonus}",
         "NoteResisted": "resists {type} {min}+: halved",
         "NoteNoTrigger": "no-trigger attack: riders ignored",
+        "NoteInvisibleMiss": "invisible: misses outright (d100 {roll})",
+        "NoteInvisibleHit": "invisible: d100 {roll}, the attack goes on",
+        "NoteIntoMelee": "natural 1 shooting into melee at {target}: half damage",
         "Outcome": {
           "hit": "hit",
           "crit": "crit",
           "miss": "miss",
-          "fumble": "natural 1: no effect",
+          "fumble": "natural 1: no effect", "invisible": "missed (invisible)", "intoMelee": "hit by a friend",
           "unknown": "no defense to compare"
         },
         "Reason": {
@@ -2178,6 +2219,17 @@
         "Pass": "Pass",
         "NoAttack": "{name} has no melee attack to use.",
         "DisengageHint": "Engaged with {count}: take −{penalty} on the disengage check."
+      },
+      "Conditions": {
+        "ConfirmTitle": "Condition",
+        "Stunned": "{name} is stunned and can't take actions (unless the start-of-turn save succeeded). Use {item} anyway?",
+        "Hindered": "{name} is hindered: only a no-trigger basic attack. Use {item} anyway?",
+        "Charmed": "{name} is charmed and can't attack. Use {item} anyway?",
+        "StuckMove": "Stuck",
+        "GrabbedMove": "Grabbed",
+        "ConfusedTitle": "{name} is confused",
+        "ConfusedPick": "{name} moves to {ally} and makes a no-trigger attack at half damage (an ally may intercept).",
+        "ConfusedNone": "{name} has no ally nearby and does nothing."
       }
     },
     "PF2eRules": {

@@ -4622,3 +4622,34 @@ everyone (the marks show on each client).
 - **Not yet:** intercepting (an unengaged creature stopping a mover with its interrupt action), and
   "moving past" an enemy without ever being next to it. Both wait for the action tracker (item 7).
 - Test 88.
+
+### 31.9 Order agreed, and Conditions (v0.99.0, owner 2026-12-16)
+
+**Order (owner: "Rules features first"):** the action tracker and intercept go into a 13th Age
+**Action HUD**, built after the owner's mockups (done in another chat, with the sheet mockups). Until
+then, the rules features that need no new UI, in this order: conditions (this), rally / assist / fight
+in spirit, end of battle and the arc, usage rules, monster triggers, HP-threshold targeting.
+
+`archmageConditions` (`scripts/systems/archmage/conditions.js`), item 3 of 31.3. On by default.
+
+- **Shocked:** a shocked creature's attack text has every d20 term (d20, 1d20, 2d20kh) turned into
+  2d20kl, on the system's throwaway copy of the item (wrapping `ItemArchmage#_handleFighterMomentum`,
+  the step just before targeting; momentum's 2d20kh is replaced too, as the rule switches off extra
+  d20s). The saves Turn Automation rolls use 2d20kl too (`d20For`). Not covered: skill checks, the
+  system's own save / recovery buttons.
+- **Hindered, stunned, charmed:** `ItemArchmage#roll` is wrapped. Stunned: anything asks first (a
+  successful start-of-turn save allows one action). Charmed: attacks ask first. Hindered: a basic
+  attack (name with "basic"; a monster's first melee action) goes through as a no-trigger attack;
+  anything else asks first. Asking, not blocking: the GM and players keep the last word.
+- **Stuck, grabbed:** players can't move the token (core `movement-block`; the GM can, for a
+  teleport or a forced move).
+- **Confused:** at the start of its turn (active GM), a random ally within 6 squares is named as the
+  target of its half-damage no-trigger attack; "no ally nearby" otherwise. GM-only when either token is
+  hidden.
+- **Invisible targets:** when an attack card with targets appears, the attacker's client rolls a d100
+  per invisible target (50 or less: misses outright); the result is a card flag (`amInvisible`) that
+  Apply Attack Results reads (outcome "missed (invisible)", no miss damage).
+- **Shooting into melee** (in Apply Attack Results, option, on): a natural 1 with a ranged or
+  close-quarters attack against an enemy engaged with the attacker's allies but not with the attacker:
+  one of those allies, at random, takes half the hit damage (rounded up). In the summary and its Undo.
+- Test 89.

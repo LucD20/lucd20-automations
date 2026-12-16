@@ -205,6 +205,7 @@ button { font: inherit; cursor: pointer; }
 .pc-h .us { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 600 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
 .pc-h .upip { border-color: var(--l13a-on-band); } .pc-h .upip.on { background: var(--l13a-on-band); }
 .pc-h .spentg { color: var(--l13a-on-band); opacity: .8; }
+.pc-h .upip.cyc { outline-color: var(--l13a-on-band); }
 .pc-h .rbtn, .pc-h .roll { color: var(--l13a-on-band); border-color: #fff8ec99; }
 .pc-b { padding: 5px 10px 6px; font: 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
 .pc-b .rg { font-style: italic; color: var(--l13a-muted); }
@@ -248,7 +249,7 @@ button { font: inherit; cursor: pointer; }
 .tabs2 button { border: 0; background: transparent; padding: 0 10px; font: 600 11.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs2 button.on { color: var(--l13a-ink); border-bottom-color: var(--l13a-crimson); }
 .tabs2 .lead { margin-right: auto; align-self: center; }
-.grid3 { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr 222px; }
+.grid3 { flex: 1; min-height: 0; display: grid; grid-template-columns: 216px 1fr 222px; }
 .col { padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .col + .col { border-left: 1px solid var(--l13a-line); }
 .outbox { font: italic 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
@@ -264,6 +265,8 @@ button { font: inherit; cursor: pointer; }
 .sub-h { display: flex; align-items: center; gap: 6px; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); letter-spacing: .04em; padding: 7px 0 3px; border-bottom: 1.5px solid var(--l13a-gold-rule); }
 .sub-h .r { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .ptab .strip { margin-bottom: 0; }
+.ptab .acts { grid-template-columns: 1fr 1fr; }
+.ptab .acts .pr .mid { padding: 0; }
 /* right column */
 .wreath { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: center; gap: 4px; }
 .oval { position: relative; width: 96px; height: 64px; }
@@ -363,6 +366,7 @@ const iconRow = ([sym, nm, rel, dice]) => `<button class="ic" title="Roll the ic
 
 const turn = (used, cls, crit) => `<div class="strip">${["Std", "Move", "Qck", "Int"].map(a => `<button class="act${used.includes(a) ? " used" : ""}">${a}</button>`).join("")}<!-- new: flags.lucd20.turn.{std,move,quick} (reset at turn start), .interrupt (per round) -->
   <span class="vsep"></span>${cls}
+  ${crit ? `<span class="push sm">crit <b>${crit}</b></span><!-- 20 - system.attributes.critMod.atk.value -->` : ""}</div>`;
 const F = { name: "Torvi Ashgrip", hue: 25, out: "Carries the only key to a vault that no longer exists, and is sure it will again.",
   ab: { str: [20, 5], con: [18, 4], dex: [15, 2], int: [10, 0], wis: [13, 1], cha: [12, 1] } };
 const ab = (k, a) => `<button class="ab" title="${k.toUpperCase()} check"><span class="md">${medal()}<b>${a[1] >= 0 ? "+" : "−"}${Math.abs(a[1])}</b><span class="sc">${a[0]}</span></span><span class="k">${k.toUpperCase()}</span></button><!-- system.abilities.${k}.value / .nonKey.mod -->`;

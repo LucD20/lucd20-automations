@@ -205,6 +205,7 @@ button { font: inherit; cursor: pointer; }
 .pc-h .us { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 600 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
 .pc-h .upip { border-color: var(--l13a-on-band); } .pc-h .upip.on { background: var(--l13a-on-band); }
 .pc-h .spentg { color: var(--l13a-on-band); opacity: .8; }
+.pc-h .upip.cyc { outline-color: var(--l13a-on-band); }
 .pc-h .rbtn, .pc-h .roll { color: var(--l13a-on-band); border-color: #fff8ec99; }
 .pc-b { padding: 5px 10px 6px; font: 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
 .pc-b .rg { font-style: italic; color: var(--l13a-muted); }
@@ -246,7 +247,7 @@ button { font: inherit; cursor: pointer; }
 .theme-dark .pcw.spent .pc-h { background: color-mix(in srgb, var(--l13a-muted) 42%, var(--l13a-paper)); }
 .trg.lit { background: var(--l13a-trigger-lit); border-left-color: var(--l13a-gold-rule); color: var(--l13a-on-crit); }
 .theme-dark .trg.lit { border-left-color: var(--l13a-on-band); }
-.trg.lit .who { font: 600 10.5px/1 var(--l13a-f-ui); margin-left: 6px; padding: 1px 5px; border-radius: 8px; background: #2B1A0018; }
+.trg.lit .who { font: 600 11px/1 var(--l13a-f-ui); margin-left: 8px; }
 .trg.no { opacity: .45; }
 .trg.unk i { text-decoration: underline dashed; text-underline-offset: 3px; }
 .legend { display: grid; gap: 3px; }
@@ -335,6 +336,7 @@ const iconRow = ([sym, nm, rel, dice]) => `<button class="ic" title="Roll the ic
 
 const turn = (used, cls, crit) => `<div class="strip">${["Std", "Move", "Qck", "Int"].map(a => `<button class="act${used.includes(a) ? " used" : ""}">${a}</button>`).join("")}<!-- new: flags.lucd20.turn.{std,move,quick} (reset at turn start), .interrupt (per round) -->
   <span class="vsep"></span>${cls}
+  ${crit ? `<span class="push sm">crit <b>${crit}</b></span><!-- 20 - system.attributes.critMod.atk.value -->` : ""}</div>`;
 const A7 = cr("+7"), A10 = cr("+10"), W = cr("5d10+10");
 const trg = (k, v, cls = "", path = "") => `<div class="trg${cls ? " " + cls : ""}"><i>${k}:</i> ${v}${cls === "met" ? `<span class="ok">✓</span>` : ""}</div>${path ? `<!-- ${path} -->` : ""}`;
 const SHIELD = `hit vs AC: the attacker rerolls against AC +3, you pick`;

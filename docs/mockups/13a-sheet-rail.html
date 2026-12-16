@@ -204,6 +204,7 @@ button { font: inherit; cursor: pointer; }
 .pc-h .us { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 600 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
 .pc-h .upip { border-color: var(--l13a-on-band); } .pc-h .upip.on { background: var(--l13a-on-band); }
 .pc-h .spentg { color: var(--l13a-on-band); opacity: .8; }
+.pc-h .upip.cyc { outline-color: var(--l13a-on-band); }
 .pc-h .rbtn, .pc-h .roll { color: var(--l13a-on-band); border-color: #fff8ec99; }
 .pc-b { padding: 5px 10px 6px; font: 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
 .pc-b .rg { font-style: italic; color: var(--l13a-muted); }
@@ -313,6 +314,7 @@ const iconRow = ([sym, nm, rel, dice]) => `<button class="ic" title="Roll the ic
 const turn = (used, cls, crit) => `<div class="strip">${["Std", "Move", "Qck", "Int"].map(a => `<button class="act${used.includes(a) ? " used" : ""}">${a}</button>`).join("")}<!-- new: flags.lucd20.turn.{std,move,quick} (reset at turn start), .interrupt (per round) -->
   <span class="vsep"></span>${cls}
   ${crit ? `<span class="push sm">crit <b>${crit}</b></span><!-- 20 - system.attributes.critMod.atk.value -->` : ""}</div>`;
+
 /* ===== the rail ===== */
 function rail(c, opts = {}) {
   const half = Math.floor(c.max / 2);

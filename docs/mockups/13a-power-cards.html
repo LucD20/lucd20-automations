@@ -234,6 +234,18 @@ button { font: inherit; cursor: pointer; }
 .theme-dark .dsave { box-shadow: inset 0 0 0 1px var(--l13a-miss); }
 .dz { color: var(--l13a-miss); font: 700 9px/1 var(--l13a-f-ui); vertical-align: 1px; }
 .hp-sub b.dying-lab { color: var(--l13a-miss); }
+/* a text field: over two lines it is cut to two, the second fading into the card; a click opens it, another closes it */
+.fx { position: relative; }
+.fx.long { cursor: pointer; }
+.fx.clip .fxi { max-height: 2lh; overflow: hidden; -webkit-mask-image: linear-gradient(#000 48%, transparent 96%); mask-image: linear-gradient(#000 48%, transparent 96%); }
+.fx.long::after { content: "▾"; position: absolute; right: -9px; bottom: 1px; font: 11px/1 var(--l13a-f-ui); color: var(--l13a-muted); }
+.fx.long:not(.clip)::after { content: "▴"; }
+.pc-b .fx b { font-weight: 600; }
+.feat .fx { min-width: 0; }
+/* a row of a power without an attack: the start of its first field, faded */
+.pr .s.ff { opacity: .78; text-overflow: clip; }
+.pr .s.ff.cut { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+.pr .s.ff .tg { font-size: 12.5px; margin-right: 2px; }
 /* ===== catalogue only ===== */
 .panel { width: 580px; padding: 10px 12px 12px; border-radius: 4px; box-shadow: 0 0 10px #0009; box-sizing: border-box; }
 .panel .cap { font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); margin: 0 0 6px; }
@@ -260,7 +272,7 @@ button { font: inherit; cursor: pointer; }
 </style></head>
 <body class="mock">
 <h1 class="page">13th Age 2e power cards: collapsed rows and expanded cards</h1>
-<p class="lead">Every usage state, at the rail's power-pane width; light left, dark right. Escalation die 2. Wizard spells at level 3 (attack +7), fighter powers at level 5 (attack +10), from the 2e Hero's Handbook with the effects shortened in our words. Data paths are in HTML comments.</p>
+<p class="lead">Every usage state, at the rail's power-pane width; light left, dark right. Escalation die 2. Wizard spells at level 3 (attack +7), fighter powers at level 5 (attack +10), from the 2e Hero's Handbook. Each card lists the power's stored fields in the system's order, each at full length in our words; only the field labels are ours, one per field for every power. Data paths are in HTML comments.</p>
 <div id="out"></div>
 <script>
 /* ===== small SVG kit (shapes from the official sheet, drawn by us) ===== */
@@ -310,7 +322,7 @@ function usage(p) { // usage marks at the right of a row or in a card header
 function row(p) {
   return `<div class="pr u-${p.u}${p.spent ? " spent" : ""}${p.glow ? " glow" : ""}${p.wrap ? " wrap" : ""}">
     <i class="ub"></i><span class="at">${p.act || ""}</span><!-- system.actionType.value -->
-    <span class="mid"><span class="n">${p.n}</span><!-- item.name --><span class="s">${p.s}</span><!-- ${p.path || "system.attack.value · system.hit.value"} --></span>
+    <span class="mid"><span class="n">${p.n}</span><!-- item.name --><span class="s${p.ff ? " ff" : ""}">${p.s}</span><!-- ${p.path || "system.attack.value · system.hit.value"} --></span>
     ${usage(p) || "<span></span>"}
     ${p.noroll ? "<span></span>" : `<button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() -->`}
   </div>`;
@@ -319,16 +331,138 @@ function actRow(p) {
   return `<div class="pr u-action"><i class="ub"></i><span class="at">${p.act}</span><span class="mid"><span class="n">${p.n}</span></span>${p.r || "<span></span>"}</div>`;
 }
 const USAGE_TXT = { atwill: "At-will", battle: "Per battle", arc: "Per arc", recharge: "Recharge", cyclic: "Cyclic", desperate: "Arc / desperate" };
-function card(p) {
-  return `<div class="pcw u-${p.u}${p.spent ? " spent" : ""}"><i class="ub"></i><div class="pc">
-    <div class="pc-h"><span class="at">${p.act}</span><!-- system.actionType.value --><span class="t">${p.n}</span>
-      <span class="us">${p.ut || USAGE_TXT[p.u]}${p.u === "recharge" && p.left ? ` ${p.rch}+` : ""} ${usage({ ...p, u: p.u === "desperate" ? "arc" : p.u, desp: false })}</span><!-- CONFIG.ARCHMAGE.powerUsages[system.powerUsage.value] --><button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() --></div>
-    <div class="pc-b">${p.body}</div>
-    ${p.feats || ""}
+/* ===== power text: shown field by field, as the system stores it ===== */
+// Field order: the system's module/item/power-fields.mjs. Only these labels are ours: one per field, the same for every power.
+const FIELDS = [["trigger", "Trigger"], ["target", "Target"], ["always", "Effect"], ["attack", "Attack"], ["hit", "Hit"], ["hitEven", "Even hit"], ["hitOdd", "Odd hit"], ["crit", "Crit"],
+  ["miss", "Miss"], ["missEven", "Even miss"], ["missOdd", "Odd miss"], ["special", "Special"], ["effect", "Effect"]];
+const PARITY = ["hitEven", "hitOdd", "missEven", "missOdd"];
+const ordn = n => n + (n === 2 ? "nd" : n === 3 ? "rd" : "th");
+const rich = t => t.replace(/\[\[([^\]]+)\]\]/g, (_, x) => cr(x));                           // [[inline roll]]
+const atkLine = (p, c = {}) => { const b = p.atk[0] - (c.pen || 0); return `${cr((b < 0 ? "−" : "+") + Math.abs(b))}${c.pen ? dn : ""} vs ${p.atk[1]}`; };
+const firstField = p => FIELDS.find(([k]) => p.f[k]);
+// Collapsed-row summary, generated: attack line · damage. Dice come from the line of the power's level when it has a roll, else from hit; the damage type comes from hit.
+const DMG = /(?:\[\[([^\]]+)\]\]|(\d+)(?= ongoing))( ongoing)?(?: (acid|cold|fire|force|holy|lightning|negative energy|poison|psychic|thunder))? damage/g;
+function summary(p, c = {}) {
+  if (!p.atk) { const [k, lab] = firstField(p); return `<i class="tg">${lab}</i> ${p.f[k].replace(/\[\[([^\]]+)\]\]/g, "$1")}`; }
+  const types = [...(p.f.hit || "").matchAll(DMG)].map(m => m[4] || "");
+  const src = p.lv && p.lv[1].includes("[[") ? p.lv[1] : p.f.hit || "";
+  const dmg = [...src.matchAll(DMG)].map((m, i) => `${cr(m[1] || m[2])}${m[3] || ""}${m[4] || types[i] ? " " + (m[4] || types[i]) : ""}`);
+  return [atkLine(p, c), ...(dmg.length ? [dmg.join(", ")] : [])].join(" · ");
+}
+const prow = (p, c = {}, st = {}) => row({ ...p, ...st, s: summary(p, c), ff: !p.atk,
+  path: p.atk ? `generated: system.attack.value · dice from system.${p.lv && p.lv[1].includes("[[") ? "spellLevel" + p.lv[0] : "hit"}.value · damage type from system.hit.value` : `generated: the start of system.${firstField(p)[0]}.value, the first field with text` });
+// Expanded card: every field with text, in full. st.open = fields shown opened, st.met = natural-roll fields met by the last roll, st.feats = indexes of the feats listed.
+function card(p, c = {}, st = {}) {
+  const u = { ...p, ...st }, open = st.open || [], met = st.met || [];
+  const line = (k, lab, txt, cls = "") => `<div class="fx${cls}${met.includes(k) ? " met" : ""}"${open.includes(k) ? " data-open" : ""}><div class="fxi">${PARITY.includes(k) ? `<i>${lab}:</i>` : `<b>${lab}:</b>`} ${txt}${met.includes(k) ? `<span class="ok">✓</span>` : ""}</div></div><!-- system.${k}.value -->`;
+  const body = (p.range ? `<div class="rg">${p.range}</div><!-- system.range.value -->` : "")
+    + FIELDS.map(([k, lab]) => k === "attack" ? (p.atk ? line(k, lab, atkLine(p, c)) : "") : p.f[k] ? line(k, lab, rich(p.f[k]), PARITY.includes(k) ? " trg" : "") : "").join("")
+    + (p.lv ? line("spellLevel" + p.lv[0], ordn(p.lv[0]) + " level", rich(p.lv[1])) + `<!-- only the line for the power's level shows (isPowerFieldVisible, spellLevelN.hide) -->` : "");
+  const feats = (st.feats || []).map(i => { const [t, txt] = p.feats[i]; return `<div class="feat${t === "C" ? " champ" : t === "E" ? " epic" : ""}"><span class="tier">${t}</span><div class="fx"${open.includes("feat" + i) ? " data-open" : ""}><div class="fxi">${rich(txt)}</div></div></div><!-- system.feats.${i}.{tier,isActive,description}.value -->`; }).join("");
+  return `<div class="pcw u-${u.u}${u.spent ? " spent" : ""}"><i class="ub"></i><div class="pc">
+    <div class="pc-h"><span class="at">${u.act}</span><!-- system.actionType.value --><span class="t">${u.n}</span>
+      <span class="us">${USAGE_TXT[u.u]}${u.u === "recharge" && u.left ? ` ${u.rch}+` : ""} ${usage({ ...u, u: u.u === "desperate" ? "arc" : u.u, desp: false })}</span><!-- CONFIG.ARCHMAGE.powerUsages[system.powerUsage.value] --><button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() --></div>
+    <div class="pc-b">${body}</div>
+    ${feats}
   </div></div>`;
 }
-const ln = (k, v, path) => `<div class="ln"><b>${k}:</b> ${v}</div><!-- system.${path}.value -->`;
-const feat = (t, txt, i) => `<div class="feat${t === "C" ? " champ" : t === "E" ? " epic" : ""}"><span class="tier">${t}</span><span>${txt}</span></div><!-- system.feats.${i}.{tier,isActive,description}.value -->`;
+// A long field: more than two lines are cut to two, the second fading out; a click opens it, another closes it.
+function fxInit() {
+  for (const e of document.querySelectorAll(".fx")) {
+    const i = e.firstElementChild, lh = parseFloat(getComputedStyle(i).lineHeight);
+    if (i.scrollHeight > 2 * lh + 3) { e.classList.add("long"); e.title = "Click to open or close"; if (!e.hasAttribute("data-open")) e.classList.add("clip"); }
+  }
+  for (const e of document.querySelectorAll(".pr .s.ff")) if (e.scrollWidth > e.clientWidth + 1) e.classList.add("cut");
+  document.addEventListener("click", ev => { const e = ev.target.closest(".fx.long"); if (e) e.classList.toggle("clip"); });
+}
+
+/* ===== the powers (2e Hero's Handbook rules, each field written out in our words) ===== */
+const W7 = { range: "Ranged spell", act: "Std" }, M10 = { range: "Melee attack", act: "Std", atk: [10, "AC"] }, FLEX = { range: "Flexible melee attack", act: "" };
+const WPN = "[[5d10+10]] damage", MISS5 = "[[5]] damage.";
+const PW = {
+  dagger: { n: "Dagger", u: "basic", act: "Std", atk: [3, "AC"], f: { target: "One enemy.", hit: "[[3d4]] damage.", miss: "[[3]] damage." } },
+  crossbow: { n: "Light crossbow", u: "basic", act: "Std", atk: [4, "AC"], f: { target: "One enemy.", hit: "[[3d6+2]] damage." } },
+  greataxe: { n: "Greataxe", u: "basic", ...M10, f: { target: "One enemy.", hit: WPN + ".", miss: MISS5 } },
+  longbow: { n: "Longbow", u: "basic", act: "Std", atk: [7, "AC"], f: { target: "One enemy.", hit: "[[5d8+4]] damage." } },
+  manaStorm: { n: "Mana Storm", u: "atwill", ...W7, atk: [7, "PD"], lv: [3, "[[4d6]] force damage, or [[2d12]] lightning damage."],
+    f: { target: "Escalation die even or not in play: one nearby enemy. Die odd: 1d3 nearby enemies in a group.",
+      hit: "Die even: [[2d8]] force damage. Die odd: [[3d4]] lightning damage.",
+      miss: "Die even: [[3]] damage. Die odd: no damage.",
+      special: "The spell has two forms: force against a single target while the escalation die is even (0 counts as even), lightning against several targets while it is odd. A feat taken for the spell improves both forms." },
+    feats: [["A", "The targets can be far away, and the lightning form reaches 1d3 + 1 enemies."], ["C", "Once per arc, reroll one attack made with the spell."]] },
+  rayOfFrost: { n: "Ray of Frost", u: "atwill", ...W7, atk: [7, "PD"], lv: [3, "[[4d6]] damage."],
+    f: { target: "One nearby or far-away enemy.", hit: "[[2d8]] cold damage.", miss: "[[3]] damage." },
+    feats: [["A", "When the attack roll is a natural even hit and the target is staggered after taking the damage, the target is also dazed until the end of your next turn."],
+      ["C", "You can aim the spell at exactly six enemies. It then deals half damage, hit or miss, and the damage is fire, not cold. With any other number of targets you can't use this version."]] },
+  colorSpray: { n: "Color Spray", u: "cyclic", range: "Close-quarters spell", act: "Std", atk: [7, "MD"], lv: [3, "[[2d12]] damage; 16 hp."],
+    f: { target: "1d4 nearby enemies in a group.", hit: "[[2d8]] psychic damage. A target that has 10 hit points or fewer after the damage is also weakened until the end of your next turn." },
+    feats: [["A", "The hit point threshold for weakening a target goes up by 5 (by 10 from level 5, by 20 from level 8)."], ["C", "The spell targets 1d4 + 1 nearby enemies in a group."]] },
+  counterMagic: { n: "Counter-magic", u: "battle", range: "Close-quarters spell", act: "Int", atk: [7, "MD"],
+    f: { trigger: "A nearby creature you can see starts to use magic: it casts a spell, breathes, or sets off an optional magical power or defense.",
+      target: "The nearby creature using the magic.",
+      hit: "The spell or power is cancelled, and the target loses the action it was spending on it. A limited use isn't spent, but the target can't try that spell or power again this turn. Stronger targets can save to undo the cancellation: an elite target with a hard save (16+), a double-strength target with a normal save (11+), a triple-strength target with an easy save (6+).",
+      special: "Action cost: if the magic stays cancelled, holding the counter costs you your next move action. If the target's save undoes it, you act as normal on your next turn." },
+    feats: [["A", "You can cast the spell one more time each arc."], ["C", "Double- and triple-strength targets make their saves one step harder, and an elite target needs a natural 20."], ["E", "When you cancel a limited-use spell or power with a natural even roll, the target loses that use as well."]] },
+  shield: { n: "Shield", u: "recharge", rch: 11, range: "Close-quarters spell", act: "Free", lv: [3, "You have +3 AC against the rerolled attack."],
+    f: { trigger: "An attack hits your AC.", effect: "The attacker rolls the attack again, and you choose which of the two rolls counts. Or cast the spell to take no damage from one magic missile attack." },
+    feats: [["A", "Hit or miss, you take half damage from the attack you cast the spell against."], ["C", "You can cast the spell when an ally next to you is hit, in place of yourself."]] },
+  acidArrow: { n: "Acid Arrow", u: "arc", ...W7, atk: [7, "PD"], lv: [3, "[[5d8]] damage, and 5 ongoing damage."],
+    f: { target: "One nearby or far-away creature.", hit: "[[2d12]] acid damage, and 5 ongoing acid damage.", miss: "5 ongoing acid damage, and the spell comes back at your next quick rest." },
+    feats: [["A", "A hit deals twice the ongoing damage."], ["C", "While the escalation die is 3 or higher, the spell's crit range is 2 wider."]] },
+  lightningBolt: { n: "Lightning Bolt", u: "arc", range: "Close-quarters spell", act: "Std", atk: [7, "PD"],
+    f: { target: "1d3 + 1 nearby enemies, in a group or in a rough line.", hit: "[[4d10]] lightning damage.", miss: "Half damage." }, feats: [] },
+  utility: { n: "Utility Spell", u: "arc", act: "Std",
+    f: { effect: "When you prepare spells at a full heal-up, you can take this in place of a standard spell. It lets you cast one of the utility spells open to its level, always at your own level: disguise self, feather fall and hold portal from level 1; levitate, message and speak with item from level 3; pierce resistance and water breathing from level 5; invisibility purge and scrying from level 7." },
+    feats: [["A", "Each utility spell you take gives two castings from the list, not one."]] },
+  evocation: { n: "Evocation", u: "battle", act: "Qck",
+    f: { effect: "Once per battle, when the escalation die is 2 or higher, you can spend a quick action to add one more target to a spell that targets PD." }, feats: [] },
+  defensive: { n: "Defensive Fighting", u: "atwill", ...FLEX,
+    f: { trigger: "A natural odd hit or miss, or a natural even hit.",
+      effect: "Odd hit or miss: +1 AC until the end of your next turn, or +2 if you use a shield. Even hit: +2 AC until the end of your next turn, or +3 if you use a shield." }, feats: [] },
+  hack: { n: "Hack &amp; Slash", u: "atwill", ...FLEX,
+    f: { trigger: "A natural 11+, or a natural 16+.",
+      effect: "Natural 11+: deal [[10]] damage to a different engaged enemy, one that isn't the target of the attack (your Strength modifier; twice that from level 5, four times from level 8). Natural 16+: as a free action, make a half-damage melee attack that triggers nothing against a different engaged enemy." }, feats: [] },
+  steady: { n: "Steady Iron", u: "battle", ...FLEX,
+    f: { trigger: "A natural even hit, or a natural even miss.",
+      effect: "Even hit: you gain [[8]] temporary hit points (your Constitution modifier; twice that from level 5, four times from level 8). Even miss: you have Momentum on your next turn unless you fall unconscious first; being hit doesn't take it away." },
+    feats: [["A", "You can use the power twice per battle."]] },
+  slice: { n: "Slice an Opening", u: "atwill", ...FLEX,
+    f: { trigger: "A natural odd hit or miss, or a natural 14+.",
+      effect: "Odd hit or miss: your melee crit range is 1 wider until you score a critical hit. Natural 14+: it is 2 wider until you score a critical hit." }, feats: [] },
+  heavyBlow: { n: "Heavy Blow", u: "battle", ...FLEX,
+    f: { trigger: "A natural odd hit, or a natural even hit against an enemy that was already staggered before the hit.",
+      effect: "Odd hit: the target's AC is 2 lower until the end of the battle. Even hit: the target is dazed until the end of your next turn, or weakened if you fight with a two-handed melee weapon." }, feats: [] },
+  carve: { n: "Carve an Opening", u: "atwill", ...M10,
+    f: { target: "One enemy.", hit: WPN + ". Your crit range with melee attacks grows by 1 for the rest of the battle, each hit adding to the last, until you score a melee critical hit. A melee critical hit sets the range back to normal.", miss: MISS5 },
+    feats: [["A", "Once per battle, a miss with this attack also widens your crit range by 1."]] },
+  grit: { n: "Grit &amp; Scrap", u: "battle", ...M10,
+    f: { target: "One enemy.", hit: WPN + ". You gain +2 to all defenses until the end of your next turn, and [[7]] temporary hit points (your level plus the escalation die).", miss: MISS5 },
+    feats: [["A", "If the attack misses, you can use the maneuver again later in the battle."], ["C", "While you have one or more Skulls, you have one more use of the maneuver each battle."]] },
+  poised: { n: "Poised Defense", u: "battle", ...M10,
+    f: { target: "One enemy.", hit: WPN + ".", hitEven: "You can heal using a recovery.",
+      hitOdd: "You can heal half of what a recovery gives, then roll a normal save: on a success the recovery isn't spent, on a failure it is. You can also choose not to heal and keep the recovery.",
+      miss: MISS5, missEven: "You can heal using a recovery.",
+      missOdd: "You can heal half of what a recovery gives, then roll a normal save: on a success the recovery isn't spent, on a failure it is. You can also choose not to heal and keep the recovery." },
+    feats: [["C", "If the attack misses, you can use the maneuver again later in the battle."], ["E", "While the escalation die is 5 or higher you can use the maneuver at will, even after spending its use for the battle."]] },
+  battleDrill: { n: "Battle Drill", u: "arc", ...M10,
+    f: { target: "One enemy.", hit: WPN + ", and you make a bonus attack: a basic melee attack that triggers nothing. If the bonus attack hits on a natural even roll you make another one, and so on for as long as they hit on even rolls, up to as many bonus attacks as your highest mental ability modifier.",
+      miss: MISS5, special: "You can't use your Cleave talent in the same turn as this maneuver." },
+    feats: [["A", "If none of the maneuver's attacks hit, you can use it again later in the battle."]] },
+  thump: { n: "Thump &amp; Bash", u: "battle", ...M10,
+    f: { target: "One enemy.", hit: WPN + ".", hitEven: "The target is dazed until the end of your next turn.", miss: "[[5]] damage. If you fight with a two-handed weapon, this use isn't spent.",
+      special: "From level 7, a natural even hit weakens the target; it doesn't daze it." }, feats: [["C", "You can use the maneuver twice per battle."]] },
+  escStrike: { n: "Escalation Strike", u: "battle", ...M10, lv: [5, "+4 damage for each point."],
+    f: { target: "One enemy.", hit: WPN + ", plus 2 damage for each point on the escalation die, added up.", miss: MISS5 }, feats: [] },
+  blood: { n: "Blood &amp; Blades", u: "arc", ...M10,
+    f: { target: "One enemy.", hit: WPN + ".", miss: "Half damage.",
+      special: "Roll a d8 with the attack. If the d8 equals or beats the number of recoveries you have left, the result of the attack moves up one step: a fumble becomes a miss, a miss a hit, a hit a crit, and a crit deals triple damage." },
+    feats: [["C", "If the d8 roll fails, the maneuver comes back after the battle, ready for the next fight."]] },
+  heavyWarrior: { n: "Heavy Warrior", u: "battle", act: "Free",
+    f: { effect: "Once per battle, as a free action, while you wear heavy armor or use a shield: when an attack against your AC hits you, you take half damage from it." },
+    feats: [["A", "Once per arc, you can use the talent twice in one battle, against different attacks."]] },
+  neverDefeated: { n: "Never Defeated", f: { effect: "When you heal by spending one of your own recoveries, you gain +2 AC until the end of the combat round after this one." } },
+  threatening: { n: "Threatening", f: { effect: "An enemy that tries to disengage from you takes a penalty to its check equal to your Dexterity or Constitution modifier, whichever is higher. The penalty doesn't apply while you are stunned, grabbed or otherwise unable to make an opportunity attack." } },
+};
 const grp = (name, right = "", open = true, pin = false) => `<div class="gh${open ? "" : " closed"}"><span class="car">${open ? "▼" : "▶"}</span>${pin ? `<span class="pin">${G.pin}</span>` : ""}<span class="gn">${name}</span><span class="r">${right}</span></div>`;
 const filters = on => `<!-- filter state: flags.archmage.sheetDisplay.powers (user flag) -->` + ["All", "At-will", "Battle", "Arc", "Recharge"].map(f => `<button class="pill${f === on ? " on" : ""}">${f}</button>`).join("");
 const condRow = ([t, sv, till]) => `<div class="cnd"><span>${t}</span><i class="ld"></i>${sv ? roll("save " + sv, "Roll the save") + `<!-- actor.rollSave() -->` : `<span class="till">${till || ""}</span>`}</div>`;
@@ -337,69 +471,50 @@ const iconRow = ([sym, nm, rel, dice]) => `<button class="ic" title="Roll the ic
 const turn = (used, cls, crit) => `<div class="strip">${["Std", "Move", "Qck", "Int"].map(a => `<button class="act${used.includes(a) ? " used" : ""}">${a}</button>`).join("")}<!-- new: flags.lucd20.turn.{std,move,quick} (reset at turn start), .interrupt (per round) -->
   <span class="vsep"></span>${cls}
   ${crit ? `<span class="push sm">crit <b>${crit}</b></span><!-- 20 - system.attributes.critMod.atk.value -->` : ""}</div>`;
-const A7 = cr("+7"), A10 = cr("+10"), W = cr("5d10+10");
-const trg = (k, v, cls = "", path = "") => `<div class="trg${cls ? " " + cls : ""}"><i>${k}:</i> ${v}${cls === "met" ? `<span class="ok">✓</span>` : ""}</div>${path ? `<!-- ${path} -->` : ""}`;
-const SHIELD = `hit vs AC: the attacker rerolls against AC +3, you pick`;
+const trg = (k, v, cls = "") => `<div class="trg${cls ? " " + cls : ""}"><i>${k}:</i> ${v}${cls === "met" ? `<span class="ok">✓</span>` : ""}</div>`;
 const ROWS = () => [
-  row({ u: "atwill", act: "Std", n: "Ray of Frost", s: `${A7} vs PD · ${cr("4d6")} cold · miss ${cr("3")}` }),
-  row({ u: "battle", act: "Std", n: "Thump &amp; Bash", s: `${A10} vs AC · ${W} · ${tg("even hit")} dazed · miss ${cr("5")}`, max: 1, left: 1 }),
-  row({ u: "battle", act: "Std", n: "Escalation Strike", s: `${A10} vs AC · ${W}, ${tg("escalation", true)} +4 a point`, max: 2, left: 1 }),
-  row({ u: "recharge", act: "Free", n: "Shield", s: SHIELD, rch: 11, left: 1, noroll: true }),
-  row({ u: "recharge", act: "Free", n: "Shield", s: SHIELD, rch: 11, left: 0, spent: true, noroll: true }),
-  row({ u: "cyclic", act: "Std", n: "Color Spray", s: `${A7} vs MD · 1d4 foes · ${cr("2d12")} psychic`, free: true, glow: true }),
-  row({ u: "arc", act: "Std", n: "Acid Arrow", s: `${A7} vs PD · ${cr("5d8")} acid and 5 ongoing · miss 5 ongoing`, max: 1, left: 1 }),
-  row({ u: "arc", act: "Std", n: "Blood &amp; Blades", s: `d8 at or over your recoveries left: one step better`, max: 1, left: 1, desp: true, path: "powerUsage = daily-desperate" }),
-  row({ u: "battle", act: "Free", n: "Heavy Warrior", s: `halve the damage of a hit against your AC`, max: 1, left: 0, spent: true, noroll: true }),
+  prow(PW.rayOfFrost),
+  prow(PW.thump, {}, { max: 1, left: 1 }),
+  prow(PW.escStrike, {}, { max: 2, left: 1 }),
+  prow(PW.shield, {}, { left: 1, noroll: true }),
+  prow(PW.shield, {}, { left: 0, spent: true, noroll: true }),
+  prow(PW.colorSpray, {}, { free: true, glow: true }),
+  prow(PW.acidArrow, {}, { max: 1, left: 1 }),
+  prow(PW.blood, {}, { max: 1, left: 1, desp: true }),
+  prow(PW.heavyWarrior, {}, { max: 1, left: 0, spent: true, noroll: true }),
 ].join("");
 
 const SPEC = [
-  ["Collapsed rows: at-will · per battle with a trigger · 2 per battle, 1 left · recharge ready, then spent · cyclic, free now · per arc · arc / desperate · spent", () => `<div class="grp">${grp("Powers", filters("All"))}${ROWS()}</div>`],
-  ["At-will, feat A", () => card({ u: "atwill", act: "Std", n: "Ray of Frost",
-    body: `<div class="rg">Ranged spell</div>${ln("Target", "one nearby or far-away enemy", "target")}${ln("Attack", `${A7} vs PD`, "attack")}${ln("Hit", `${cr("4d6")} cold damage.`, "hit")}${ln("Miss", `${cr("3")} damage.`, "miss")}`,
-    feats: feat("A", "Natural even hit: a target left staggered is dazed until the end of your next turn.", 0) })],
-  ["Per battle, with natural-roll rows and feat C", () => card({ u: "battle", act: "Std", n: "Poised Defense", max: 1, left: 1,
-    body: `<div class="rg">Melee attack</div>${ln("Attack", `${A10} vs AC`, "attack")}${ln("Hit", `${W} damage.`, "hit")}
-      ${trg("Natural even roll", "you can heal using a recovery.", "", "system.hitEven.value / missEven")}
-      ${trg("Natural odd roll", "you can heal half as much; a save (11+) keeps the recovery.", "", "system.hitOdd.value / missOdd")}
-      ${ln("Miss", `${cr("5")} damage.`, "miss")}`,
-    feats: feat("C", "A miss doesn't spend it.", 0) })],
-  ["Per battle interrupt, feats A / C / E", () => card({ u: "battle", act: "Int", n: "Counter-magic", max: 1, left: 1,
-    body: `<div class="rg">Close-quarters spell</div>${ln("Trigger", "a nearby creature you can see starts a spell or a magical power.", "trigger")}${ln("Attack", `${A7} vs MD`, "attack")}
-      ${ln("Hit", "the spell or power is cancelled and its action is lost; a limited use isn't spent. Elite targets undo this with a hard save, double-strength ones with a normal save, triple-strength ones with an easy save. If it stays cancelled, you lose your next move action.", "hit")}`,
-    feats: feat("A", "One more use each arc.", 0) + feat("C", "Each of those saves is a step harder; elite targets need a natural 20.", 1) + feat("E", "Natural even hit: the target's use is spent as well.", 2) })],
-  ["2 per battle, 1 left; an escalation row that is met", () => card({ u: "battle", act: "Std", n: "Escalation Strike", max: 2, left: 1,
-    body: `<div class="rg">Melee attack</div>${ln("Attack", `${A10} vs AC`, "attack")}${ln("Hit", `${W} damage.`, "hit")}
-      ${trg("Escalation 1+", `${cr("+4")} damage for each point of the die (${cr("+8")} now).`, "met", "trigger text parsed from system.hit.value")}
-      ${ln("Miss", `${cr("5")} damage.`, "miss")}` })],
-  ["Recharge 11+, ready", () => card({ u: "recharge", rch: 11, act: "Free", n: "Shield", left: 1,
-    body: `<div class="rg">Close-quarters spell</div>${ln("Trigger", "an attack hits your AC.", "trigger")}${ln("Effect", "the attacker rerolls with your AC 3 higher; you choose which roll counts.", "effect")}` })],
-  ["Recharge, spent: the mark becomes the recharge roll", () => card({ u: "recharge", rch: 11, act: "Free", n: "Shield", left: 0, spent: true,
-    body: `<div class="rg">Close-quarters spell</div>${ln("Trigger", "an attack hits your AC.", "trigger")}${ln("Effect", "the attacker rerolls with your AC 3 higher; you choose which roll counts.", "effect")}` })],
-  ["Per arc, feat A", () => card({ u: "arc", act: "Std", n: "Acid Arrow", max: 1, left: 1,
-    body: `<div class="rg">Ranged spell</div>${ln("Target", "one nearby or far-away creature", "target")}${ln("Attack", `${A7} vs PD`, "attack")}${ln("Hit", `${cr("5d8")} acid damage and 5 ongoing acid damage.`, "hit")}${ln("Miss", "5 ongoing acid damage; the spell returns at your next quick rest.", "miss")}`,
-    feats: feat("A", "A hit doubles the ongoing damage.", 0) })],
-  ["Cyclic: not spent while the escalation die is even", () => card({ u: "cyclic", act: "Std", n: "Color Spray", free: true,
-    body: `<div class="rg">Close-quarters spell</div>${ln("Target", "1d4 nearby enemies in a group", "target")}${ln("Attack", `${A7} vs MD`, "attack")}${ln("Hit", `${cr("2d12")} psychic damage; a target left at 16 hp or fewer is weakened until the end of your next turn.`, "hit")}` })],
-  ["Arc / desperate (a 7th-level fighter maneuver)", () => card({ u: "desperate", act: "Std", n: "Blood &amp; Blades", max: 1, left: 1,
-    body: `<div class="rg">Melee attack, as the basic attack</div>${ln("Special", "roll a d8. At or over your recoveries left, the result goes up a step: fumble, miss, hit, crit, triple damage.", "special")}${ln("Miss", "half damage.", "miss")}<!-- back once per arc when you become desperate: system.attributes.saves.desperateTriggered; actor.rechargeDesperate -->` })],
-  ["Spent, per battle", () => card({ u: "battle", act: "Free", n: "Heavy Warrior", max: 1, left: 0, spent: true,
-    body: `${ln("Trigger", "an attack hits your AC while you wear heavy armor or carry a shield.", "trigger")}${ln("Effect", "you take half damage from it.", "effect")}` })],
-  ["Trigger rows: idle · met (sheet) · lit (chat, with the targets) · roll not made · not met", () => `<div class="legend">
-      ${trg("Natural even hit", "the target is dazed until the end of your next turn.")}
-      ${trg("Escalation 2+", "one more target for a spell against PD.", "met")}
-      <div class="trg lit"><i>Natural even hit:</i> the target is dazed until the end of your next turn.<span class="who">Hobgoblin, Bugbear</span></div>
-      ${trg("Natural 16+", "roll the attack again against a second target.", "unk")}
-      ${trg("Escalation 3+", "crit range +2.", "no")}
+  ["Collapsed rows, generated from the fields: at-will · per battle · 2 per battle, 1 left · recharge ready, then spent · cyclic, free now · per arc · arc / desperate · spent", () => `<div class="grp">${grp("Powers", filters("All"))}${ROWS()}</div>`],
+  ["Long text closed: over two lines it fades (Hit)", () => card(PW.counterMagic, {}, { max: 1, left: 1 })],
+  ["The same card with Hit opened by a click; another click closes it", () => card(PW.counterMagic, {}, { max: 1, left: 1, open: ["hit"] })],
+  ["At-will spell, feat A; the line of the spell's level follows the fields", () => card(PW.rayOfFrost, {}, { feats: [0] })],
+  ["Per battle, with natural-roll fields and feat C", () => card(PW.poised, {}, { max: 1, left: 1, feats: [0] })],
+  ["Per battle interrupt, feats A / C / E", () => card(PW.counterMagic, {}, { max: 1, left: 1, feats: [0, 1, 2], open: ["trigger", "hit", "special"] })],
+  ["2 per battle, 1 left", () => card(PW.escStrike, {}, { max: 2, left: 1 })],
+  ["Recharge 11+, ready", () => card(PW.shield, {}, { left: 1 })],
+  ["Recharge, spent: the mark becomes the recharge roll", () => card(PW.shield, {}, { left: 0, spent: true })],
+  ["Per arc, feat A", () => card(PW.acidArrow, {}, { max: 1, left: 1, feats: [0] })],
+  ["Cyclic: not spent while the escalation die is even", () => card(PW.colorSpray, {}, { free: true })],
+  ["Arc / desperate (a 7th-level fighter maneuver), Special closed", () => card(PW.blood, {}, { u: "desperate", max: 1, left: 1 }) + `<!-- back once per arc when you become desperate: system.attributes.saves.desperateTriggered; actor.rechargeDesperate -->`],
+  ["Spent, per battle", () => card(PW.heavyWarrior, {}, { max: 1, left: 0, spent: true })],
+  ["Natural-roll fields (Even hit, Odd hit, Even miss, Odd miss): idle · met by the last roll (sheet) · lit (chat, with the targets) · not met", () => `<div class="legend">
+      ${trg("Even hit", PW.thump.f.hitEven)}
+      ${trg("Even hit", PW.thump.f.hitEven, "met")}
+      <div class="trg lit"><i>Even hit:</i> ${PW.thump.f.hitEven}<span class="who">Hobgoblin, Bugbear</span></div>
+      ${trg("Even miss", PW.poised.f.missEven, "no")}
     </div>
     <div class="gly" style="margin-top:10px"><span>${G.atwill} at-will</span><span>${G.battle} back after the battle</span><span>${G.arc} back next arc</span><span>${G.cyc} cyclic</span></div>`],
 ];
 document.getElementById("out").innerHTML = SPEC.map(([cap, f], i) => `
   <div class="mock-label">${i + 1} · ${cap}</div>
   <div class="mock-pair"><div class="panel l13a">${f()}</div><div class="panel l13a theme-dark">${f()}</div></div>`).join("") +
-  `<p class="mock-note" style="margin-top:14px"><b>Reading a row.</b> Usage bar, action, name, one-line summary (attack and damage in crimson, natural-roll triggers in italic), use marks, roll button. The name opens the card in place.<br>
+  `<p class="mock-note" style="margin-top:14px"><b>Reading a row.</b> Usage bar, action, name, summary, use marks, roll button. The summary is generated: the attack against its defense, then the damage dice (from the line of the power's level if it has dice, else from Hit) with the damage type named in Hit. A power without an attack shows the start of its first field, faded. The name opens the card in place.<br>
+  <b>Reading a card.</b> Range, then Trigger, Target, Effect, Attack, Hit, Even hit, Odd hit, Crit, Miss, Even miss, Odd miss, Special, the line of the power's level, then the feats taken. Empty fields are left out. Text over two lines is cut to two, the second fading; a click opens it and another closes it (▾ / ▴).<br>
   <b>Use marks.</b> Filled = available; a spent mark shows what brings it back. Left click spends, right click restores. A spent recharge power shows its roll instead.<br>
   <b>Bands.</b> The system's usage colours, the same hex in both modes: green at-will, red per battle, slate arc, blue recharge, plum cyclic.<br>
-  <b>Trigger rows.</b> Gold edge and ✓ = met by the escalation die; dimmed = not met; the gold fill is for chat, where a roll lit the row. Feats show once taken, in their tier tint (A blue, C mauve, E sand).<br>
-  <b>Sources.</b> Thump &amp; Bash, Escalation Strike and Blood &amp; Blades aren't on the rail mockup's fighter; Counter-magic's C and E feats and Blood &amp; Blades need a higher level than the two heroes have. The row 12 lines come from Thump &amp; Bash, Evocation, Curse of Greater Pain and Acid Arrow's champion feat; the two target names are monsters' common names.</p>`;
+  <b>Natural-roll fields.</b> Gold edge and ✓ = met by the last attack roll; dimmed = not met; the gold fill is for chat, where a roll lit the row. Feats show once taken, in their tier tint (A blue, C mauve, E sand).<br>
+  <b>Sources.</b> Thump &amp; Bash, Escalation Strike and Blood &amp; Blades aren't on the rail mockup's fighter; Counter-magic's and Poised Defense's feats and Blood &amp; Blades need a higher level than the two heroes have. The two target names in row 14 are monsters' common names.</p>`;
+document.fonts.ready.then(fxInit);
 </script>
 </body></html>

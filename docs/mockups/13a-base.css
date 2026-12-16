@@ -1,0 +1,50 @@
+/* 13th Age 2e mockups: shared tokens (docs/design/13th-age/style-guide.md §3). Light = "book page", dark = "gilded night". */
+@import url("https://fonts.googleapis.com/css2?family=Almendra+SC&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Sofia+Sans+Condensed:wght@400;500;600;700&display=swap");
+.l13a {                                  /* LIGHT: book page */
+  --l13a-paper:      #FBF3E4;  /* window/body background (book cream) */
+  --l13a-paper-2:    #F1E4CB;  /* alt rows, inset panels */
+  --l13a-card:       #FFFDF8;  /* power card body (premium-module white) */
+  --l13a-ink:        #2B221A;  /* body text, warm near-black */
+  --l13a-muted:      #6A5A48;  /* labels, secondary text */
+  --l13a-line:       #C9B38A;  /* hairlines (decorative, not text) */
+  --l13a-gold:       #8A6714;  /* section heads, ornaments (text-safe gold) */
+  --l13a-gold-rule:  #977219;  /* thick head rules (book value) */
+  --l13a-crimson:    #9E1F2C;  /* H1, attack bonus/damage numbers, run-in heads */
+  --l13a-navy:       #1F3A7F;  /* sheet-ink labels, shields, stars (official sheet ink) */
+  --l13a-plum:       #5B2D51;  /* damask band / title bar */
+  --l13a-on-band:    #FFF8EC;  /* text on any filled band */
+  --l13a-link:       #1F4F99;
+  /* usage (band fills, white text) */
+  --l13a-atwill:     #2F6B3A;  --l13a-battle: #8A1C1C;  --l13a-arc: #3E4466;
+  --l13a-recharge:   #2E5E8C;  --l13a-other:  #5B2D51;  --l13a-item: #7A3418;
+  /* tiers (feat rows) */
+  --l13a-adv:        #DCEBF4;  --l13a-champ: #EADCEA;  --l13a-epic: #F3E3BE;
+  /* results */
+  --l13a-hit:        #2E6B2E;  --l13a-miss: #9A2A2A;  --l13a-crit: #E3B341; --l13a-on-crit: #2B1A00;
+  --l13a-trigger-lit:#F6D98A;  /* lit trigger row fill */
+  --l13a-esc:        #A3202F;  /* escalation die face */
+  --l13a-staggered:  #F2C46B;  --l13a-dead: #5A1414;
+}
+.theme-dark .l13a, .l13a.theme-dark {   /* DARK: gilded night */
+  --l13a-paper:      #17130F;  --l13a-paper-2: #2C251D;  --l13a-card: #221D17;
+  --l13a-ink:        #EDE3CF;  --l13a-muted:   #B3A68E;  --l13a-line: #4A3F30;
+  --l13a-gold:       #D8B25E;  --l13a-gold-rule: #8C6E2E;
+  --l13a-crimson:    #EF8A8F;  --l13a-navy:    #A9BCEB;  --l13a-plum: #5B2D51;
+  --l13a-on-band:    #FFF8EC;  --l13a-link:    #8FB6F0;
+  /* usage fills unchanged (same hex in both modes = recognisable) */
+  --l13a-adv:        #1E2E3A;  --l13a-champ: #33233A;  --l13a-epic: #3A2F15;
+  --l13a-hit:        #7FD08A;  --l13a-miss: #F08C84;  --l13a-crit: #E3B341; --l13a-on-crit: #17130F;
+  --l13a-trigger-lit:#E3B341;  /* lit row turns gold with dark ink */
+  --l13a-esc:        #A3202F;
+}
+.l13a {
+  --l13a-f-head: "Almendra SC", "mason-serif", serif;
+  --l13a-f-body: "warnock-pro", "Crimson Pro", Georgia, serif;
+  --l13a-f-ui: "Sofia Sans Condensed", "Signika", "Arial Narrow", sans-serif;
+  background: var(--l13a-paper); color: var(--l13a-ink); font: 13px/1.35 var(--l13a-f-body);
+}
+/* mockup page: light and dark side by side */
+body.mock { margin: 0; padding: 16px; background: #3a3a40; font: 13px/1.35 var(--l13a-f-ui, sans-serif); color: #ddd; }
+.mock-pair { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.mock-label { font: 600 11px/1 "Sofia Sans Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #bbb; margin: 0 0 6px; }
+.mock-note { max-width: 1700px; font: 12px/1.45 "Sofia Sans Condensed", sans-serif; color: #ccc; margin: 4px 0 16px; }

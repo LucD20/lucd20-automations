@@ -2549,6 +2549,10 @@
       },
       "Cards": {
         "RollDamage": "Roll damage",
+        "Retarget": "Retarget",
+        "RetargetHint": "Retarget: this card's targets become your current targets (its attack rolls go to them in order)",
+        "RetargetNone": "Target one or more tokens first, then click Retarget.",
+        "RetargetFewerRolls": "This card has {n} attack roll(s): only the first {n} of your targets get one.",
         "Apply": "Apply",
         "ApplyN": "Apply {n}",
         "HealN": "Heal {n}",

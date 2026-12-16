@@ -535,6 +535,76 @@ const path = require("path");
     const on = [li(m1).classList.contains("lucd20-13a"), !!li(m1).querySelector(".lucd20-am-apply"), li(m1).querySelectorAll(".l13a-t").length];
     return { off, on };
   });
+  // ======== 9. After the first Foundry test (PLAN §33.21): run-in block text, no targets, a free-text label, Retarget ========
+  // The sheet's stylesheet, Foundry's core CSS and the system's chat CSS (stand-ins) are all on this page.
+  const r5 = await page.evaluate(async () => {
+    const M = "lucd20-automations";
+    const { clearLogs, show, li, txt, settle } = window.__t87;
+    clearLogs();
+    const mk = (content, flags) => {
+      const m = { id: `x${Math.random().toString(36).slice(2, 8)}`, author: { id: game.user.id, avatar: "" }, flags, whisper: [], rolls: [], content,
+        speaker: { alias: "Divine Paladin" },
+        get isAuthor() { return this.author.id === game.user.id; }, get alias() { return this.speaker.alias; },
+        getFlag(ns, k) { return this.flags[ns]?.[k]; }, async setFlag(ns, k, v) { (this.flags[ns] ??= {})[k] = v; window.ui.chat.updateMessage(this); },
+        async update(changes) { for (const [k, v] of Object.entries(changes)) foundry.utils.setProperty(this, k, v); window.ui.chat.updateMessage(this); } };
+      game.messages.push(m);
+      show(m);
+      return m;
+    };
+    const roll = (expr, cls = "") => { const a = new Roll(expr, {}).evaluateSync().toAnchor(); if (cls) a.classList.add(cls); return a.outerHTML; };
+    const card = (usage, name, rows) => `<div class="archmage chat-card item-card"><header class="card-header flexrow"><img src="i.svg" width="36" height="36"/>
+      <h3 class="ability-usage ability-usage--${usage}">${name}</h3></header><div class="item-summary"><div class="card-content"><div class="card-row">${rows}</div></div>
+      <footer class="card-footer"><span>Free</span></footer></div></div>`;
+    const out = {};
+
+    // The owner's Halo card from Foundry: an effect field whose text is a <p>, a hidden feat.
+    const halo = mk(card("once-per-battle", "Halo", `<div class="card-row"><em>(Embedded Macro)</em></div>
+      <div class="card-row"><div class="card-prop"><strong class="card-label">Effect:</strong> <p>As a free action during your turn, gain a +2 bonus to all defenses until you are hit by an attack (or until the battle ends).</p></div></div>
+      <div class="tag tag--feat tag--inactive hide tag--champion"><strong>Champion Feat:</strong><div class="description"><p>Halo also activates automatically any time you heal using a recovery.</p></div></div>`),
+      { archmage: { actor: "Actor.harg", item: "Item.Halo" } });
+    await settle(150);
+    let el = li(halo, "dark");
+    const dd = el.querySelector('[data-l13a-label="effect"] .l13a-dd');
+    const dt = dd.querySelector(".l13a-dt"), p = dd.querySelector("p");
+    out.halo = { ddDisplay: getComputedStyle(dd).display, pDisplay: getComputedStyle(p).display, sameLine: Math.abs(dt.getBoundingClientRect().top - p.getClientRects()[0].top) < 3,
+      pMargin: getComputedStyle(p).marginBottom, featShown: getComputedStyle(el.querySelector(".tag--feat")).display, ed: el.querySelectorAll(".l13a-ed").length,
+      bg: getComputedStyle(el).backgroundColor };
+
+    // An attack with no targets: a row with the d20 and the total against the defense.
+    window.__d20 = [17];
+    const solo = mk(card("at-will", "Melee attack", `<div class="card-prop"><strong>Target:</strong> One enemy</div>
+      <div class="card-prop"><strong>Attack:</strong> ${roll("d20+12")} vs. AC</div>
+      <div class="card-prop"><strong>Hit:</strong> ${roll("1d8+4")} damage</div>
+      <div class="card-prop"><strong>1d6 Improved Sneak Attack Damage:</strong> +${roll("1d6")} damage</div>`),
+      { archmage: { actor: "Actor.harg", item: "Item.Melee", targets: [] } });
+    await settle(150);
+    el = li(solo, "dark");
+    out.solo = { rows: [...el.querySelectorAll(".l13a-t")].map(txt), natural: el.querySelectorAll(".natural-rolls").length,
+      scale: getComputedStyle(el.querySelector(".l13a-tot a.inline-result")).transform };
+    const free = el.querySelector('[data-l13a-label="1d6 improved sneak attack damage"]');
+    out.freeLabel = [free?.classList.contains("l13a-blk"), free?.classList.contains("l13a-run"),
+      el.querySelector('[data-f="hit"] .l13a-dt').getBoundingClientRect().width < 60];
+    out.rtButtons = el.querySelectorAll(".l13a-rt").length;
+
+    // Retarget: no targets yet → a warning; with a target → the flag and a target row.
+    const warned = [];
+    const warn = ui.notifications.warn;
+    ui.notifications.warn = t => warned.push(t);
+    game.user.targets = new Set();
+    el.querySelector(".l13a-rt").click();
+    await settle(50);
+    const orcUuid = game.messages.find(m => /Thump/.test(m.content))?.flags.archmage.targets[0];
+    game.user.targets = new Set([{ document: fromUuidSync(orcUuid) }]);
+    li(solo, "dark").querySelector(".l13a-rt").click();
+    await settle(150);
+    ui.notifications.warn = warn;
+    el = li(solo, "dark");
+    out.retarget = { warned: warned.length, flag: solo.flags.archmage.targets, rows: [...el.querySelectorAll(".l13a-t")].map(txt) };
+    return out;
+  });
+  await page.locator("#stage").screenshot({ path: path.join(__dirname, "test102-foundry.png") });
+  console.log(JSON.stringify(r5, null, 1));
+
   console.log(JSON.stringify({ r2, r3, r4 }, null, 1));
   console.log(JSON.stringify(r, null, 1));
   assert.deepStrictEqual(errors, []);
@@ -605,6 +675,15 @@ const path = require("path");
   assert.deepStrictEqual(r3.recovery.slice(0, 2), ["Recovery", "4 of 9 left"]);
   assert.deepStrictEqual(r3.ongoing, ["Harg: end of turn", ["10 ongoing fire · save ends, 11+", "Weakened · hard save ends, 16+"]]);
   assert.deepStrictEqual(r3.hidden, ["none"]);
+  // After the first Foundry test: with the sheet's CSS, Foundry's and the system's on the page.
+  assert.deepStrictEqual(r5.halo, { ddDisplay: "block", pDisplay: "inline", sameLine: true, pMargin: "0px", featShown: "none", ed: 0, bg: "rgb(36, 24, 33)" },
+    "the label runs into its text; the sheet's .l13a-dd and the system's #chat-log rules do not reach the card");
+  assert.deepStrictEqual(r5.solo, { rows: ["17 29 vs AC"], natural: 0, scale: "none" });
+  assert.deepStrictEqual(r5.freeLabel, [true, true, true], "a free-text label runs in and leaves the label column narrow");
+  assert.strictEqual(r5.rtButtons, 1);
+  assert.strictEqual(r5.retarget.warned, 1, "Retarget without targets warns");
+  assert.deepStrictEqual(r5.retarget.flag, ["Scene.s.Token.orc"]);
+  assert.ok(/^17 Orc berserker 29 vs AC 20 ?Hit/.test(r5.retarget.rows[0]), r5.retarget.rows[0]);
   // Off: the system's card (its title, apply.js's button), nothing of ours; the stored rolls stay. On again.
   assert.deepStrictEqual(r4.off, [false, true, true, 0, true]);
   assert.deepStrictEqual(r4.on, [true, false, 1]);

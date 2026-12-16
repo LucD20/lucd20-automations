@@ -7,6 +7,7 @@
 /* Foundry sizes every box border-box; the card's sizes are the mockup's, drawn content-box (rules that want
    border-box say so below and win by coming later). */
 .chat-message.lucd20-13a, .chat-message.lucd20-13a *, .chat-message.lucd20-13a *::before, .chat-message.lucd20-13a *::after { box-sizing: content-box; }
+/* :not(#l13a-none) adds an ID's weight: the system styles `#chat-log .message` (background, font, p margins). */
 .chat-message.lucd20-13a {
   --u: var(--l13a-other);
   position: relative;
@@ -14,11 +15,10 @@
   border: 1px solid var(--l13a-line);
   border-radius: 4px;
   overflow: hidden;
-  background: var(--l13a-card);
   color: var(--l13a-ink);
-  font: 13px/1.35 var(--l13a-f-ui);
   box-shadow: 0 1px 2px #0003;
 }
+.chat-message.lucd20-13a:not(#l13a-none) { background: var(--l13a-card); font: 13px/1.35 var(--l13a-f-ui); }
 .theme-light .chat-message.lucd20-13a, .chat-message.lucd20-13a.theme-light { border-color: #a89a7c; }
 .chat-message.lucd20-13a.l13a-u-atwill   { --u: var(--l13a-atwill); }
 .chat-message.lucd20-13a.l13a-u-battle   { --u: var(--l13a-battle); }
@@ -86,6 +86,8 @@
 .lucd20-13a .l13a-pl .l13a-dd { min-width: 0; padding: 1px 8px; font: 13px/18px var(--l13a-f-body); max-height: 36px; overflow: hidden; }
 .lucd20-13a .l13a-pl .l13a-blk, .lucd20-13a .l13a-pl .l13a-ft { grid-column: 1 / -1; }
 .lucd20-13a .l13a-pl .l13a-blk .l13a-dd strong { font-weight: 600; margin-right: 3px; }
+/* run-in: the label, then the first paragraph on the same line */
+.chat-message.lucd20-13a .l13a-pl .l13a-blk .l13a-dd > p:first-of-type { display: inline; }
 /* closed: two lines, the end of the second line fades (only on text that is really cut: .l13a-clip is measured) */
 .lucd20-13a .l13a-pl .l13a-dd.l13a-clip {
   -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 19px no-repeat, linear-gradient(90deg, #000 20%, transparent 96%) 0 19px / 100% 18px no-repeat;
@@ -315,3 +317,34 @@
 .lucd20-13a .l13a-pl .flexible-attacks .card-prop { margin: 0; padding: 1px 0; border: 0; background: none; }
 .lucd20-13a .l13a-pl .flexible-attacks .card-prop.trigger-active { background: var(--l13a-trigger-lit); color: #2B221A; }
 .lucd20-13a .l13a-pl .flexible-attacks img { border: 0; vertical-align: -4px; }
+
+/* ---------- what the system's chat CSS still reaches (archmage 1.42 global styles) ---------- */
+.chat-message.lucd20-13a:not(#l13a-none) p { margin: 0; }
+.chat-message.lucd20-13a:not(#l13a-none) .l13a-pl .l13a-dd > p + p, .chat-message.lucd20-13a:not(#l13a-none) .l13a-pl .l13a-dd > p + div { margin-top: 2px; }
+.chat-message.lucd20-13a a.inline-roll, .chat-message.lucd20-13a a.inline-result,
+.chat-message.lucd20-13a a.inline-roll:hover, .chat-message.lucd20-13a a.inline-result:hover { transform: none; transition: none; z-index: auto; text-shadow: none; }
+.chat-message.lucd20-13a .l13a-pl a.inline-result, .chat-message.lucd20-13a .l13a-pl a.inline-roll { line-height: inherit; }
+/* (the fighter's flexible-attack list keeps its own lit rows) */
+.chat-message.lucd20-13a .l13a-pl .card-prop[class*="trigger-"]:not(.flexible-attacks *) {
+  color: inherit; border-radius: 0; text-decoration: none; opacity: 1;
+}
+.chat-message.lucd20-13a .l13a-pl .card-prop[class*="trigger-"]:not(.l13a-lit):not(.flexible-attacks *) { background: none; }
+.chat-message.lucd20-13a .l13a-pl .l13a-dd a.effect-link, .chat-message.lucd20-13a .l13a-fxr > a.effect-link {
+  text-decoration: none; transition: none; line-height: inherit; cursor: grab;
+}
+.chat-message.lucd20-13a .l13a-pl .l13a-dd a.effect-link { padding: 0; }
+.chat-message.lucd20-13a .l13a-pl .l13a-dd a.effect-link:hover, .chat-message.lucd20-13a .l13a-pl .l13a-dd a.effect-link:focus {
+  background: none; color: inherit; text-shadow: none; border: 0; border-bottom: 1px solid var(--l13a-muted);
+}
+.chat-message.lucd20-13a .l13a-pl .l13a-dd a.effect-link i { display: none; }
+
+/* ---------- an attack with no targets; Retarget ---------- */
+.chat-message.lucd20-13a .l13a-tr.l13a-tr-solo { grid-template-columns: 26px 1fr; }
+.chat-message.lucd20-13a .l13a-tr-solo .l13a-vs { justify-self: start; }
+.chat-message.lucd20-13a .l13a-pl .l13a-rt {
+  float: right; display: inline-grid; place-items: center; width: 20px; height: 18px; min-height: 0; margin: 0 0 0 6px; padding: 0;
+  border: 1px solid var(--l13a-line); border-radius: 3px; background: none; box-shadow: none; color: var(--l13a-muted);
+  font-size: 11px; line-height: 1; cursor: pointer;
+}
+.chat-message.lucd20-13a .l13a-pl .l13a-rt:hover { color: var(--l13a-ink); border-color: var(--l13a-muted); box-shadow: none; text-shadow: none; background: none; }
+.chat-message.lucd20-13a .l13a-pl .l13a-rt:disabled { opacity: .5; cursor: default; }

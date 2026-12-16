@@ -5116,7 +5116,7 @@ Owner feedback on the mockups (2026-12-16):
 
 ### 33.17 Built: 13th Age Chat Cards (`archmageCards`, v0.97.0; owner 2026-12-16: build the approved mockups)
 
-`scripts/systems/archmage/cards.js`, `styles/archmage-cards.css`, test 87. On by default, "Look" page.
+`scripts/systems/archmage/cards.js`, `styles/archmage-cards.css`, test 102. On by default, "Look" page.
 - **The message is the card.** At render time only (`renderChatMessageHTML`): our header (speaker portrait,
   name, Foundry's own time and delete moved in; then the title, usage and the escalation die at roll time) on
   a band in the usage colour; Foundry's message header, the system's card title and its tag footer hidden.
@@ -5148,7 +5148,7 @@ Owner feedback on the mockups (2026-12-16):
 
 ### 33.18 Built: 13th Age Character Sheet (`archmageSheet`, v0.97.0)
 
-`scripts/systems/archmage/sheet.js`, `templates/archmage/sheet.hbs`, `styles/archmage-sheet.css`, test 88.
+`scripts/systems/archmage/sheet.js`, `templates/archmage/sheet.hbs`, `styles/archmage-sheet.css`, test 103.
 The "power rail" layout (owner confirmed 2026-12-16; the dashboard stays a mockup). An AppV2 sheet for
 `character`, not the default: picked per actor ("LucD20 13th Age"); switched off it is unregistered and open
 copies close. Reads the system's data paths, writes stored fields only, rolls through the system's methods
@@ -5181,3 +5181,42 @@ NPC sheet: waits for the Gamemaster's Guide PDF.
 `main` fast-forwarded to this branch, which by then held every other branch (the 4e work, the look
 branch and the older ones). From now on new work branches from `main`, and §33.15's advice to
 branch from the latest release no longer applies.
+
+### 33.21 Repairs after the first Foundry test (v1.5.1, owner 2026-12-16: "it looks very broken"; plan made on Fable, owner: "go ahead")
+
+The owner's first test of the cards and the sheet in Foundry (V14, archmage 1.42.1, dark theme). Causes found:
+- **Tabs did nothing**: `data-action="tab"` is ApplicationV2's own action (it calls `changeTab`, which throws
+  "You must pass both the tab and tab group identifier" without `data-group`); ours never ran. The same was
+  true of the 4e Party Stash. Both now use `showTab`. Foundry also handles `close` and `toggleControls` itself.
+- **Card text broken ("Ef / fe / ct")**: the sheet's stylesheet had unscoped rules whose class names the cards
+  also use (`.l13a-dd` made each card field a flex row). Rule now: every selector in `archmage-sheet.css` names
+  `.l13a-sheet` (unscoped ones got `:where(.l13a-sheet)`, so their weight is unchanged), every one in
+  `archmage-cards.css` names `.lucd20-13a`; `tools/harness/tests/lint-13a-css.js` checks both, and the reserved
+  action names.
+- **Sizes 1–3 px off (portrait frame lost its bottom edge)**: Foundry sizes every box `border-box`; the mockups
+  and the harness were content-box. The sheet and the cards declare `content-box` for themselves, so the
+  mockup's sizes hold in both.
+- **The system's chat CSS** still reached the cards: its `#chat-log .message` rules (an ID: background, font,
+  `p` margins; answered with `:not(#l13a-none)`), the roll links' hover scale, the purple effect-link underline,
+  the trigger rows' underline. Reset in `archmage-cards.css`.
+- **Foundry's own buttons, inputs and checkboxes**: the sheet's button reset now covers display, gap, hover and
+  shadows; the sheet and the card tick boxes are drawn by us (the mockup's `.ck`).
+Also changed:
+- A block field's label runs into its first paragraph ("Effect As a free action…"); a row whose label is no
+  stored field ("1d6 Improved Sneak Attack Damage") runs in too (class `l13a-run`, still lit per roll).
+- **An attack with no targets** gets one row per d20: the die, the total and "vs AC" (owner: "first option").
+- **Retarget** (owner: "add a target button on all cards so we can retarget", as 2d12 does): a crosshair button
+  on the Target row of every attack card (GM and the author, until a target has been applied). The card's
+  targets become the user's targets; its d20 rolls go to them in order (`readAttackCard`), a target past the
+  last roll gets none (a notice says so), and the old names the system wrote after the Target text are removed
+  from the stored content.
+- The sheet: a click anywhere on a power row, or on an open card's header, opens / closes it. HP: the field is
+  sized by `field-sizing` where the browser has it (no gap before "/ 30").
+- The ability score tag stays upper left (owner).
+Harness: the mock ApplicationV2 handles `close` / `tab` / `toggleControls` as Foundry does;
+`foundry-core-standin.css` and `archmage-system-standin.css` (hand-written approximations, loaded unlayered,
+which is stricter than Foundry) are loaded by tests 102 and 103, whose pages also carry both stylesheets; one
+chat column has `id="chat-log"`. With the stand-ins the sheet renders pixel-identical to the content-box harness
+except the harness's own window frame.
+Not done: delegated chat listeners (the card's listeners are per render; the owner's DOM showed the click works);
+whether V14 loads module CSS in a cascade layer or still has `#chat-log` is not known here (both handled).

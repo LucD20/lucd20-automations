@@ -230,12 +230,14 @@ const path = require("path");
     rowOf(wl, "Color Spray").querySelector('[data-action="toggleCard"]').click();
     await settle(150);
     out.colorSpray = txt(rowOf(wl, "Color Spray").querySelector(".l13a-pc-h"));
-    // collapse and re-open Color Spray: the row comes back
-    rowOf(wl, "Color Spray").querySelector('[data-action="toggleCard"]').click();
+    // collapse and re-open Color Spray, clicking the header's usage text and then the row's summary (not the name):
+    // the whole row and the whole header open and close the card
+    rowOf(wl, "Color Spray").querySelector(".l13a-pc-h .l13a-us").click();
     await settle(150);
     out.collapsedAgain = !!rowOf(wl, "Color Spray").querySelector(".l13a-pr");
-    rowOf(wl, "Color Spray").querySelector('[data-action="toggleCard"]').click();
+    rowOf(wl, "Color Spray").querySelector(".l13a-pr .l13a-s").click();
     await settle(150);
+    out.reopenedByRow = !!rowOf(wl, "Color Spray").querySelector(".l13a-pc-h");
 
     /* ---- 4. a use pip, a roll, the recharge, rail buttons ---- */
     rowOf(wl, "Lightning Bolt").querySelector('[data-action="spendUse"]').click();
@@ -286,6 +288,7 @@ const path = require("path");
 
   // Assertions (phase 1)
   assert.deepStrictEqual(errors, []);
+  assert.strictEqual(r.reopenedByRow, true, "a click on the row's text opens the card");
   assert.deepStrictEqual(r.registered[0], ["lucd20-automations", "LucD20ArchmageCharacterSheet", "character", false, "LucD20 13th Age"]);
   assert.deepStrictEqual(r.wizHeader.slice(0, 2), ["Corin Vale", "Human wizard"]);
   assert.ok(r.wizHeader[2].startsWith("One unique thingSpeaks every language"));

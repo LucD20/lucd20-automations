@@ -313,9 +313,12 @@ function decoratePower(feature, message, li, card) {
       const m = last?.nodeType === Node.TEXT_NODE ? last.textContent.match(/\s*\(([^()]*)\)\s*$/) : null;
       if (m && names.some(n => m[1].includes(n))) last.textContent = last.textContent.slice(0, m.index);
     }
-    if (inEffects || row.classList.contains("l13a-blk")) {
+    // A label that is not one of the stored fields ("1d6 Improved Sneak Attack Damage") runs in, full width:
+    // in the label column it would squeeze every row's text.
+    if (inEffects || !key || row.classList.contains("l13a-blk")) {
       row.classList.add("l13a-f", "l13a-blk");
-      row.parentElement.classList.add("l13a-grp");
+      if (!inEffects && !key) row.classList.add("l13a-run");
+      if (row.parentElement !== box) row.parentElement.classList.add("l13a-grp");
       wrapText(row, { from: strong, include: true });
     } else {
       row.classList.add("l13a-f");
@@ -360,23 +363,11 @@ function decoratePower(feature, message, li, card) {
   acts.className = "l13a-acts";
 
   if (attackRow && results.length) {
-    attackRow.classList.add("l13a-atk");
-    const dd = attackRow.querySelector(".l13a-dd");
-    for (const s of dd.querySelectorAll(".natural-rolls")) s.remove();
-    const anchors = [...dd.querySelectorAll("a.inline-result")].filter(a => naturalOf(rollJSON(a)) !== null);
-    if (anchors.length) {
-      const fm = document.createElement("span");
-      fm.className = "l13a-afm";
-      fm.textContent = attackFormula(rollJSON(anchors[0]));
-      anchors[0].before(fm);
-      // The separators between the rolls ("26, 17 vs. PD").
-      for (let n = anchors[0].nextSibling; n && n !== anchors.at(-1); n = n.nextSibling) {
-        if (n.nodeType === Node.TEXT_NODE && /^[\s,]*$/.test(n.textContent)) n.textContent = "";
-      }
-    }
+    const anchors = prepareAttackRow(attackRow);
     // Trigger rows, lit per roll (the system lights them for the card as a whole).
     for (const { row, key, label } of rows) {
-      if (["attack", "hit", "miss", "target", "always"].includes(key) || row.classList.contains("l13a-blk")) continue;
+      if (["attack", "hit", "miss", "target", "always"].includes(key)
+        || (row.classList.contains("l13a-blk") && !row.classList.contains("l13a-run"))) continue;
       if (!/natural|even|odd|crit|hit|miss|escalation/.test(label)) continue;
       const trigger = { label, active: row.classList.contains("trigger-active") };
       const fired = results.filter(r => r.outcome !== "fumble" && r.outcome !== "unknown"
@@ -401,7 +392,10 @@ function decoratePower(feature, message, li, card) {
     buildTargets(feature, applyFeature, message, attackRow, anchors, resolved, acts);
   } else {
     for (const row of box.querySelectorAll(".trigger-active")) row.classList.add("l13a-lit");
+    // No targets: each attack roll still gets its row (d20, total, "vs AC"), with no token and no verdict.
+    if (attackRow && !flags.targets?.length) buildUntargeted(attackRow, prepareAttackRow(attackRow));
   }
+  if (attackRow) addRetarget(message, rows, attackRow);
 
   // Roll damage: something still held back that a target needs (or no targets at all).
   const held = box.querySelectorAll(HELD_SELECTOR).length;
@@ -431,6 +425,108 @@ function decoratePower(feature, message, li, card) {
     box.classList.toggle("l13a-open");
   });
   measureLater(li);
+}
+
+/** The Attack row: the system's "natural rolls" line out, the formula before the first roll; its d20 rolls. */
+function prepareAttackRow(attackRow) {
+  attackRow.classList.add("l13a-atk");
+  const dd = attackRow.querySelector(".l13a-dd");
+  if (!dd) return [];
+  for (const s of dd.querySelectorAll(".natural-rolls")) s.remove();
+  const anchors = [...dd.querySelectorAll("a.inline-result")].filter(a => naturalOf(rollJSON(a)) !== null);
+  if (anchors.length) {
+    const fm = document.createElement("span");
+    fm.className = "l13a-afm";
+    fm.textContent = attackFormula(rollJSON(anchors[0]));
+    anchors[0].before(fm);
+    // The separators between the rolls ("26, 17 vs. PD").
+    for (let n = anchors[0].nextSibling; n && n !== anchors.at(-1); n = n.nextSibling) {
+      if (n.nodeType === Node.TEXT_NODE && /^[\s,]*$/.test(n.textContent)) n.textContent = "";
+    }
+  }
+  return anchors;
+}
+
+/** The defense the Attack row names ("vs. PD"), as the system labels it; AC when none is named. */
+function defenseLabelOf(attackRow) {
+  const text = (attackRow.textContent ?? "").toUpperCase();
+  for (const k of ["ac", "pd", "md"]) {
+    const label = sysL(`ARCHMAGE.${k}.key`, k.toUpperCase());
+    if (new RegExp(`\\b${label.toUpperCase()}\\b`).test(text)) return label;
+  }
+  return sysL("ARCHMAGE.ac.key", "AC");
+}
+
+/** An attack rolled with no targets: one row per roll, as a target's row without the token and the verdict. */
+function buildUntargeted(attackRow, anchors) {
+  const def = defenseLabelOf(attackRow);
+  for (const [index, anchor] of anchors.entries()) {
+    const natural = naturalOf(rollJSON(anchor));
+    const d20 = anchor.classList.contains("dc-crit") ? "crit" : anchor.classList.contains("dc-fail") ? "fumble" : "";
+    const block = document.createElement("div");
+    block.className = "l13a-t l13a-o-none";
+    block.dataset.index = index;
+    block.innerHTML = `<div class="l13a-tr l13a-tr-solo"><span class="l13a-d20 ${d20}"><b>${esc(natural)}</b></span>
+      <span class="l13a-vs"><span class="l13a-tot"></span> ${esc(L("Vs", { def }))}</span></div>`;
+    block.querySelector(".l13a-tot").append(anchor);
+    attackRow.append(block);
+  }
+}
+
+/** "Retarget" (GM and the author, until a target has been applied): this card's targets become your targets. */
+function addRetarget(message, rows, attackRow) {
+  if (!mayControl(message)) return;
+  if (Object.values(appliedTargets(message)).some(Boolean)) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "l13a-rt";
+  button.dataset.tooltip = L("RetargetHint");
+  button.setAttribute("aria-label", L("Retarget"));
+  button.innerHTML = `<i class="fa-solid fa-crosshairs"></i>`;
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    retarget(message, button);
+  });
+  const host = rows.find(r => r.key === "target")?.row ?? attackRow;
+  host.querySelector(".l13a-dd")?.prepend(button);
+}
+
+/** Store the user's current targets on the message; the card is drawn again with their rows. */
+export async function retarget(message, button = null) {
+  const tokens = [...(game.user.targets ?? [])].map(t => t.document ?? t).filter(Boolean);
+  if (!tokens.length) {
+    ui.notifications.warn(L("RetargetNone"));
+    return false;
+  }
+  // The card's d20 rolls go to the targets in order (card.js readAttackCard); a target past the last roll has none.
+  const root = document.createElement("div");
+  root.innerHTML = message.content ?? "";
+  const attackLabel = sysL("ARCHMAGE.CHAT.attack", "Attack").toLowerCase();
+  const attackRow = [...root.querySelectorAll(".card-prop")].find(r => rowLabel(r) === attackLabel);
+  const rolls = attackRow ? [...attackRow.querySelectorAll("a.inline-result")].filter(a => naturalOf(rollJSON(a)) !== null).length : 0;
+  if (rolls && tokens.length > rolls) ui.notifications.info(L("RetargetFewerRolls", { n: rolls }));
+  // The system wrote the old targets' names after the Target row's text ("One enemy (Orc)"): out with them.
+  const update = { "flags.archmage.targets": tokens.map(t => t.uuid) };
+  const targetLabel = sysL("ARCHMAGE.CHAT.target", "Target").toLowerCase();
+  const targetRow = [...root.querySelectorAll(".card-prop")].find(r => rowLabel(r) === targetLabel);
+  const oldNames = (message.flags?.archmage?.targets ?? []).map(u => fromUuidSync(u)?.name).filter(Boolean);
+  const last = targetRow?.lastChild;
+  const m = last?.nodeType === Node.TEXT_NODE ? last.textContent.match(/\s*\(([^()]*)\)\s*$/) : null;
+  if (m && oldNames.some(n => m[1].includes(n))) {
+    last.textContent = last.textContent.slice(0, m.index);
+    update.content = root.innerHTML;
+  }
+  if (button) button.disabled = true;
+  try {
+    await message.update(update);
+    return true;
+  } catch (err) {
+    error("archmageCards: retarget failed.", err);
+    ui.notifications.error(err.message);
+    if (button) button.disabled = false;
+    return false;
+  }
 }
 
 /** One block per attack roll: the roll, then (damage known) the effects and the apply control. */

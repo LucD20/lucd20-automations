@@ -1,6 +1,7 @@
 import { MODULE_ID, TEMPLATE_PATH, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { is2e } from "./card.js";
+import { rallyState, rallyActor } from "./rally.js";
 
 /**
  * 13th Age: Character Sheet (PLAN §33.16; mockups docs/mockups/13a-sheet-rail.html, 13a-power-cards.html).
@@ -614,11 +615,13 @@ function sheetClass() {
     }
 
     #combatActions(actor, canAct) {
-      const rallied = actor.getFlag?.(MODULE_ID, "rallied");
-      const ralliedNow = !!game.combat && rallied === game.combat.id;
+      // One record of rallies: Rally, Combat Assist, Fight in Spirit (rally.js, the combatant's `amRally`).
+      // Outside an encounter (or with that feature off) the first rally shows as free.
+      const state = rallyState(actor);
       return {
         canAct,
-        rally: { label: L("Rally"), act: L("Act.std"), free: !ralliedNow, save: L("SaveN", { n: 11 }), freeLabel: L("Free") },
+        rally: { label: L("Rally"), act: L("Act.std"), free: state ? state.free : true, save: L("SaveN", { n: 11 }), freeLabel: L("Free"),
+          count: state?.count ?? 0, blocked: !!state?.failedThisRound },
         disengage: { label: L("Disengage"), act: L("Act.move"), target: `${num(actor.system.attributes?.disengage) || 11}+` },
         intercept: { label: L("Intercept"), act: L("Act.int") },
         assist: { label: L("Assist"), act: L("Act.std"), bonus: "+2" }
@@ -970,10 +973,12 @@ function sheetClass() {
       const cur = num(this.actor.system.attributes?.recoveries?.value);
       await this.actor.update({ "system.attributes.recoveries.value": i < cur ? i : i + 1 });
     }
-    static #onRally(event) {
+    static async #onRally(event) {
       if (!this.canAct) return;
+      // In an encounter with Rally on: that feature counts it (free first, 11+ save after) and spends the
+      // recovery. Otherwise the system's recovery dialog, as before.
+      if (await rallyActor(this.actor)) return;
       this.actor.rollRecoveryDialog?.(event);
-      if (game.combat) this.actor.setFlag(MODULE_ID, "rallied", game.combat.id);
     }
     static #onSave(event, target) { if (this.canAct) this.actor.rollSave(target.dataset.kind ?? "normal"); }
     static #onDeathSave() { if (this.canAct) this.actor.rollSave("death"); }

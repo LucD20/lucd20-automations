@@ -210,6 +210,39 @@ async function onAssist() {
   return ask("archmageRally", { op: "assist", fromUuid: token.document.uuid, toUuid: target.document.uuid });
 }
 
+/* -------------------------------------------- */
+/*  Shared with the character sheet             */
+/* -------------------------------------------- */
+
+/** The encounter's combatant for this actor (its token's, for an unlinked token). */
+function combatantFor(actor, combat = game.combat) {
+  if (!actor || !combat) return null;
+  return combat.combatants?.find(c => c.actor === actor) ?? combat.combatants?.find(c => c.actor?.uuid === actor.uuid) ?? null;
+}
+
+/**
+ * Rally state for the sheet (the one record: the combatant flag `amRally`).
+ * null when Rally is off or the actor is not in a running encounter; else { count, free, failedThisRound }.
+ */
+export function rallyState(actor) {
+  const combat = game.combat;
+  if (!active?.get("rally") || !combat?.started) return null;
+  const combatant = combatantFor(actor, combat);
+  if (!combatant) return null;
+  const data = combatant.getFlag?.(MODULE_ID, "amRally") ?? { count: 0 };
+  const count = Number(data.count) || 0;
+  return { count, free: count === 0, failedThisRound: data.failRound === combat.round };
+}
+
+/** Rally from the sheet: through this feature (free first, 11+ save after). false when it does not apply. */
+export async function rallyActor(actor) {
+  if (!rallyState(actor)) return false;
+  const token = combatantFor(actor)?.token;
+  if (!token) return false;
+  await ask("archmageRally", { op: "rally", tokenUuid: token.uuid });
+  return true;
+}
+
 /** May this user fight in spirit? Their character is out of the fight (dead) or has no part in it. */
 export function canFightInSpirit(user = game.user) {
   if (user.isGM) return true;
@@ -271,6 +304,15 @@ defineFeature({
       id: "archmageSpirit", icon: "fa-solid fa-ghost", tooltip: L("SpiritControl"), order: 62,
       visible: () => fighting() && feature.get("spirit") && canFightInSpirit(), onClick: () => onSpirit()
     }));
+    // The character sheet shows the rally record: draw it again when the record or the round changes.
+    const redraw = combatant => { const sheet = combatant?.actor?.sheet; if (sheet?.rendered) sheet.render(); };
+    feature.on("updateCombatant", (combatant, change) => {
+      if (foundry.utils.hasProperty(change ?? {}, `flags.${MODULE_ID}.amRally`)) redraw(combatant);
+    });
+    feature.on("updateCombat", (combat, change) => {
+      if (!("round" in (change ?? {}))) return;
+      for (const c of combat.combatants ?? []) if (c.getFlag?.(MODULE_ID, "amRally")?.failRound) redraw(c);
+    });
     feature.on("createChatMessage", message => { spendAssistOn(message).catch(err => error("archmageRally: assist failed.", err)); });
     for (const hook of ["createCombat", "deleteCombat", "updateActor"]) feature.on(hook, () => refreshChatControls());
     feature.on("updateCombat", (combat, change) => {

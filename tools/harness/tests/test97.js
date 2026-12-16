@@ -68,6 +68,13 @@ const assert = require("assert");
     await R._test.onRally();
     out.second = [rogue.actor.recoveries, text()];
 
+    // The character sheet reads the same record and rallies through it.
+    out.state = R.rallyState(rogue.actor);
+    combatants[0].token = rogue.document;
+    window.__dice = [5];
+    out.viaSheet = [await R.rallyActor(rogue.actor), rogue.actor.recoveries, R.rallyState(rogue.actor)];
+    out.notInFight = [R.rallyState({ uuid: "Actor.x" }), await R.rallyActor({ uuid: "Actor.x" })];
+
     // Combat assist: no target → warning; the Paladin targeted → +2 attack effect; a second → refused.
     await R._test.onAssist();
     out.noTarget = warnings.at(-1);
@@ -119,6 +126,9 @@ const assert = require("assert");
   assert.ok(/try again next round/.test(r.retry), r.retry);
   assert.strictEqual(r.second[0], 2);
   assert.ok(/Rally save: 14 \(11\+\), made.*Rallies this battle: 2/.test(r.second[1]), r.second[1]);
+  assert.deepStrictEqual(r.state, { count: 2, free: false, failedThisRound: false });
+  assert.deepStrictEqual(r.viaSheet, [true, 2, { count: 2, free: false, failedThisRound: true }]);
+  assert.deepStrictEqual(r.notInFight, [null, false]);
   assert.ok(/Target one ally/.test(r.noTarget));
   assert.deepStrictEqual(r.assist[0], [["Combat Assist (Rogue)", "system.attributes.attackMod.value", "2"]]);
   assert.ok(/Paladin gets \+2/.test(r.assist[1]), r.assist[1]);

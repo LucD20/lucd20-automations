@@ -5169,5 +5169,15 @@ NPC sheet: waits for the Gamemaster's Guide PDF.
   test93); catalog phases 102–103; the "Look" settings page kept.
 - Their branch's version 0.97.0 was never released (the 4e branch had the tag). Not released yet.
 - All harness tests pass on the merge.
-- To look at together: the sheet's own rally mark (`rallied` flag) and Rally, Combat Assist, Fight in
-  Spirit (§33.10, combatant flag `amRally`) both track rallies.
+- Rally is one record (owner: "make them become one"): the sheet's own `rallied` mark is gone. The sheet
+  reads Rally, Combat Assist, Fight in Spirit's combatant flag `amRally` (`rallyState`: free while none
+  this battle, "Save 11+" after, that button disabled after a failed save this round), and both its Rally
+  buttons rally through that feature (`rallyActor`). Outside an encounter, or with Rally off, the sheet's
+  button opens the system's recovery dialog as before. The sheet redraws when the record or the round
+  changes.
+
+### 33.20 Everything in `main` (v1.5.0, owner 2026-12-16: "then merge")
+
+`main` fast-forwarded to this branch, which by then held every other branch (the 4e work, the look
+branch and the older ones). From now on new work branches from `main`, and §33.15's advice to
+branch from the latest release no longer applies.

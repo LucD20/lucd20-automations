@@ -4608,3 +4608,9 @@ Owner feedback on the mockups (2026-12-16):
   merged with its header, not a template inside a chat box.
 - The Apply button and the damage buttons need a better, tidier section.
 - Examples use real 2e content (class powers, spells, monsters from the books), not invented names.
+- Power text is shown **as the system stores it**, field by field (`target, attack, hit, hitEven,
+  hitOdd, crit, miss, missEven, missOdd, always`, feats; order from the system's `power-fields.mjs`),
+  never rewritten per power. Only field labels are ours ("Even hit" for `hitEven`, for every power).
+  Condition tick boxes come from the system's `effect-link`s (condition + duration). Collapsed sheet
+  rows show a generated summary (action, attack line, dice, damage type), no effect text.
+  Long text fades after one or two lines; a click opens it and closes it again (as PF2e and 2d12 do).

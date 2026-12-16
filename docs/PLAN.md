@@ -4614,3 +4614,7 @@ Owner feedback on the mockups (2026-12-16):
   Condition tick boxes come from the system's `effect-link`s (condition + duration). Collapsed sheet
   rows show a generated summary (action, attack line, dice, damage type), no effect text.
   Long text fades after one or two lines; a click opens it and closes it again (as PF2e and 2d12 do).
+  To check in Foundry with the 2e module (the mockups assume the 1e compendium's shape): which field
+  holds "Special" and breath text; whether spells keep base dice in `hit` with `spellLevelN` rows
+  (the sheet mockups show the row for the caster's level; Roll damage must roll that row); and
+  whether flexible attacks are `trigger` + `effect`.

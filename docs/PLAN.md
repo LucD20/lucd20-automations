@@ -11,6 +11,7 @@ package list).
 | Foundry VTT | V14, build 368 |
 | PF2e (primary) | 8.7 |
 | D&D 4e (testing) | 0.9.3 |
+| 13th Age 2e (`archmage`, planned, §31) | 1.42.1, "Use 2e Rules" on, with the premium `13th-age-core-2e` module |
 | Shadow of the Demon Lord | planned |
 
 ---
@@ -4311,3 +4312,234 @@ Plan:
 
 - v0.95.1 (owner): "At the table" did nothing but scroll the window up. Cause: the view area carried `data-view`, so a click anywhere without its own button counted as "show this view" (a redraw). The marker is now `data-current`, and only buttons and links act on clicks. Test 85 checks the fold and a click on plain text.
 - v0.95.2 (owner): the chronicle could not be moved and sat above every window (the file picker opened under it). It is now an ordinary Foundry window (ApplicationV2 `lucd20-chronicle`: move, resize, minimise, normal stacking; the card stays full screen). Its shortcuts (/, Esc, arrows) act only while the pointer or focus is in it, so the canvas keeps its arrow keys; the website uses `keys: "always"`. Portrait rings were clipped at the column edge: padding, no sideways scroll. Test 85.
+
+## 31. 13th Age 2e — what the system automates and what we add (owner, 2026-12-16; analysis, nothing built)
+
+The owner will run 13th Age **2nd edition**: the Foundry system `archmage`
+(Asacolips) with its "Use 2e Rules" world setting, plus the premium
+`13th-age-core-2e` module (Pelgrane), which brings the 2e books, class and
+monster content and art. This section compares the 2e Hero's Handbook (in
+the private repo; paraphrased here, no book text) with the system's code and
+lists what our module should automate. The detailed notes, with page
+references, are in `LucD20/lucd20-personal`, `notes/13th-age-2e/`.
+
+### 31.1 The system today (1.42.1, Foundry 14 only)
+
+- **Source.** The live code is `github.com/asacolips-projects/13th-age`; the
+  GitLab repository is stale (1.29, Foundry 12).
+- **How it works.** Powers and monster actions are text with inline rolls.
+  Rolling one makes a chat card, and the system then *marks up* that card:
+  hit, miss or crit per targeted token (against AC/PD/MD, with crit-range
+  modifiers), and which trigger rows fire (natural even/odd, 16+, ranges,
+  escalation thresholds). Almost every consequence is left to a manual
+  click or drag.
+- **Automated already:**
+  - escalation die (display, GM offset, `@ed`, Fear sets it to 0)
+  - temp HP rules
+  - automatic staggered, dead and unconscious states
+  - recoveries, including the half-healing penalty when none are left
+  - save buttons (6+/11+/16+)
+  - death saves with 2e skulls; last-gasp saves
+  - power uses, recharge rolls, cyclic spells, resource costs (momentum, bravado, ki, command points)
+  - quick rest and full heal-up, per character
+  - effect durations that expire on turn change, with an end-of-turn card that has buttons
+  - icon rolls (2e 5s and 6s)
+  - background checks (no DC)
+  - a flexible-attack list on the attack card
+  - fighter momentum (gained at end of turn, 2d20 while held)
+  - dragon Stoke
+  - about 14 class macros (bard song, Carve an Opening, Skirmisher, …)
+- **Partly done:**
+  - Damage is never applied by itself. The user right-clicks the number and picks a multiplier. Crits are not doubled and miss damage is not applied.
+  - A successful save does not remove its effect.
+  - Ongoing damage needs a click and ignores resistance.
+  - Conditions are dragged onto each target by hand.
+  - 2e vulnerability is only a note in chat. The code doesn't know the attack's damage type.
+  - Death saves are not prompted.
+  - Monster actions have no use counts.
+  - A reroll drops crit modifiers.
+- **Not there at all:**
+  - mook mob HP
+  - resistance (a text field nobody reads)
+  - engagement, opportunity attacks, intercept
+  - rally as an action
+  - action economy
+  - start-of-turn prompts
+  - monster triggered abilities ("when staggered…")
+  - party-wide end of battle and rests
+  - skill DCs
+  - combat assist and fight in spirit
+- **Conditions in 2e:**
+  - Only dazed, weakened, stunned, helpless and fear carry numbers.
+  - Confused, charmed, hindered, shocked, stuck and grabbed are icons and text.
+  - The 2e stunned start-of-turn save and 2e grab damage are text only.
+- **Extension points:**
+  - The system fires no hooks for attacks, damage or rests.
+  - Message flags carry only actor, item and target uuids. Hit results exist only in the card HTML (`dc-crit`, `dc-fail`, `trigger-active`, `span.dc-target`, `a.effect-link[data-*]`).
+  - `game.archmage` (`ArchmageUtility`, `MacroUtils`, `ArchmageMacros`) is meant for modules.
+  - Methods worth wrapping with `feature.wrap`: `ItemArchmage#roll`, `#recharge`, and `ActorArchmage#rollSave`, `#rollRecovery`, `#restQuick`, `#restFull`, `#rollDisengage`.
+- **Unknown:** whether the premium module's powers carry embedded macros or Active Effects. The owner can check in Foundry (a power's Macro tab / Effects).
+
+### 31.2 2e rules that matter for automation (changes from 1e)
+
+- **Usage:** "arc" replaces daily. An arc is four battles, or three hard ones, and the GM decides.
+- **New usage "arc/desperate":** a power comes back once per arc on the first failed death save, or when you spend your last recovery.
+- **No-trigger attacks:** opportunity attacks and some bonus attacks ignore all riders and talents. A monster's no-trigger attack rolls as many d20s as its attack normally rolls and keeps the best.
+- **Interrupt action:** one per round; intercepting uses it.
+- **Opportunity attacks:** ranged attacks and non-close-quarters spells always provoke while engaged.
+- **Two-weapon fighting:** a natural 2 is a hit. The system still flags it as a 1e reroll.
+- **Crits and ongoing damage:** a crit doubles ongoing damage for its first tick.
+- **Vulnerable:** +2× attacker level damage on a hit or miss, 3× on a crit, nothing on a natural 1; mooks and weaklings add only their level. It no longer widens the crit range.
+- **Resist X N+:** halves damage when the natural roll is under N. Ongoing damage uses the original roll.
+- **Death:**
+  - Dropping to 0 adds a skull; five skulls kill.
+  - Death save bands: 15 or less adds a skull; 16–19 heals and you wake; 20+ also lets you act.
+  - Dead at negative half HP.
+  - A quick rest leaves one skull.
+- **Conditions:**
+  - Hindered replaces hampered: no powers or limited abilities, only no-trigger attacks.
+  - Shocked: roll every d20 twice and keep the lower.
+  - Charmed: cannot attack; ends when an enemy attacks you.
+  - Confused is reworked: attack a random nearby ally at half damage, and it ends at end of turn.
+  - Stunned: a hard save at the start of your turn allows one action.
+  - Bonus saves now work against timed effects too.
+- **Other changes:**
+  - Combat assist: a standard action giving an ally +2 on one roll.
+  - Icon dice are rolled per arc and can be used in combat.
+  - "Retreat" replaces flee.
+- **Classes:**
+  - Barbarian rage is a battle-long state: free once per arc, or a d12 + escalation 9+ roll at the start of a turn. While raging, crit range is +4.
+  - Fighter momentum: on/off, lost when hit.
+  - Fighter flexible attacks are a talent, chosen after the roll.
+  - Rogue Bravado replaces momentum: points from a natural-even initiative roll and the first hit each turn, reset at quick rest.
+  - Sorcerer gather power: a chosen "overspill" effect, not a random table.
+  - Chain spells are not spent unless they chain.
+  - Wizard cyclic spells are spent only at escalation 0 or odd.
+  - Bard songs are sustained with a d20 each turn. Riffs fire after hits; miss-effect interrupts fire on enemy misses.
+  - Cleric heal: twice per battle, once per round. Only one invocation per side per battle.
+  - Spells are cast at the caster's level and add no ability modifier to damage.
+
+### 31.3 Proposed features (system code in `scripts/systems/archmage/`)
+
+Ranked by how often they come up at the table. Every item is togglable. A GM's client does the writes (`executeAsGM`). Nothing reveals hidden HP, hidden tokens or secret rolls.
+
+**Every turn**
+
+1. **Apply attack results** (`archmageApply`). A button on each attack card ("Apply to targets") does the following:
+   - reads the system's per-target result from the card
+   - applies hit damage, crit damage (multipliers add: double + double = triple) and miss damage; a natural 1 does nothing
+   - adds 2e vulnerability from the attacker's level and the target's damage types
+   - halves damage for resistance when the natural roll is under N, and stores that result for the attack's ongoing damage
+   - applies the card's conditions and ongoing damage to the targets that were hit, with their durations (system issue #560)
+
+   Options: automatic or button; the GM confirms. Damage type comes from the power's text or keywords. This is the 4e `damage-apply` pattern.
+2. **Turn engine** (`archmageTurns`).
+   - At the start of a turn:
+     - death save with the 2e bands, applied
+     - stunned hard save
+     - grab damage from the grabber
+     - barbarian rage roll (d12 + escalation)
+     - bard song sustain
+     - confused random-ally pick
+   - At the end of a turn:
+     - apply ongoing damage (resistance, crit first tick, mooks immune)
+     - roll each save
+     - remove the effect on a success
+     - then expire timed effects
+
+   This replaces clicking through the system's end-of-turn card. Options: roll for players or prompt them.
+3. **2e conditions with teeth** (`archmageConditions`).
+   - shocked: every d20 is rolled twice, keep the lower
+   - hindered: a warning or block on powers other than no-trigger attacks
+   - stunned and charmed: no actions, or no attacks; charmed ends when an enemy attacks
+   - stuck and grabbed: block token movement, except teleport
+   - two-weapon fighting: a natural 2 counts as a hit in 2e
+   - shooting into melee: on a natural 1, a random engaged ally takes half damage
+   - invisible target: a 50% check before the roll
+4. **Mooks** (`archmageMooks`).
+   - Group selected tokens into a mob with one HP pool.
+   - Damage beyond one mook's HP kills the next.
+   - Defeated tokens are removed or marked.
+   - The mob is staggered when half its bodies are gone.
+   - A tracker badge shows the bodies left.
+   - Mooks are immune to ongoing damage.
+5. **Escalation die extras.**
+   - a per-monster "uses the escalation die" switch
+   - escalation 0 counts as neither even nor odd
+   - an effect snapshots the die when it is created
+   - our Turn Announcer shows the die each round
+
+**Every battle**
+
+6. **Engagement and opportunity attacks** (`archmageEngagement`).
+   - Adjacent hostile tokens count as engaged. 13th Age has no squares, but our tables use a grid and "next to" means adjacent.
+   - Warnings when moving away, or making a ranged or non-close-quarters attack, would provoke.
+   - A monster no-trigger opportunity attack button (roll N, keep best, no riders).
+   - An intercept prompt for unengaged enemies that still have their interrupt.
+   - Disengage counts the engaged enemies itself.
+   - Built on the 4e Opportunity Attack Warning (§15) and Pathfinding.
+7. **Actions and interrupt** (`archmageActions`). A small per-turn tracker: standard, move, quick and interrupt. A standard can be spent as a move or quick, and the interrupt lasts until the end of your next turn. It feeds the opportunity-attack and intercept rules, plus rally, combat assist and coup de grace.
+8. **Rally, assist, fight in spirit** (`archmageRally`).
+   - Rally button: the first in a battle is free; later ones need a quick action and an 11+ save.
+   - Combat assist: a one-use +2 on the ally.
+   - Fight in spirit: +1, or +2 for the first use each battle.
+9. **End of battle and the arc** (`archmageArc`). A GM "End battle" button does the following:
+   - clears conditions, ongoing damage and temp HP
+   - resolves dying PCs
+   - counts the battle toward the arc (4, or 3 hard; a retreat counts too)
+   - runs a party quick rest: recharge rolls for everyone, skulls down to one, staggered PCs reminded to spend a recovery
+   - when the arc is earned, offers a party full heal-up and new icon dice
+
+   "Retreat" ends the battle and logs a loss.
+10. **Usage rules the system misses.**
+    - 2/arc never twice in one battle
+    - arc/desperate on a failed death save or the last recovery
+    - per-battle resources reset at combat start
+    - extra uses that unlock mid-battle
+    - use counts for monster actions
+11. **Monster triggers.**
+    - The GM gets a whisper when an NPC first becomes staggered, or meets an "escalation N+" or "first time each battle" condition.
+    - Read from the action's text, with a list of the nastier specials.
+    - Fits Encounter Visibility and NPC Health Bars, without leaking HP.
+12. **HP-threshold targeting.** Many 2e control spells (wizard, bard, sorcerer) only work on targets with N HP or fewer. The caster gets a yes/no per target. Never the number, unless the HP would be visible anyway.
+
+**Class helpers** (after the core, in the order the party's classes need)
+
+13. **Fighter:** lose momentum when hit; the flexible-attack chooser locks out a second flexible in the same turn; Carve an Opening counter.
+14. **Barbarian:** rage state (crit +4, misses deal double level); rage roll; Building Frenzy counter.
+15. **Bard:**
+    - The song sustain d20, with the final verse on a fail.
+    - A reaction tray: riffs after the bard's own hits, miss-effect interrupts on enemy misses.
+16. **Cleric:** heal counter (2 per battle, 1 per round); "for power / for broad effect" choice; one invocation per side per battle; Life and War domain passive reminders.
+17. **Paladin:**
+    - a smite pool (1 per battle + Charisma per arc)
+    - Paladin's Challenge, a paired −4
+    - Bastion damage split
+18. **Ranger:** double attack (2d20, outcome by even/odd and hit/miss); Skirmisher's second turn (system macro); companion damage threshold and call-in save.
+19. **Rogue:** Bravado gained automatically (natural-even initiative, first hit each turn); Sneak Attack or Rush Attack once per turn.
+20. **Sorcerer:** gather power state (doubles the next spell) and the overspill choice; chain spells only spent once they chain.
+21. **Wizard:** careful or reckless casting; cantrips per battle; utility slot; HP-threshold check (12).
+
+**Generic features to check in `archmage`.** Most of ours declare no system and should run as they are: Turn Announcer, Damage Log, Encounter Report, NPC Health Bars, Defeat Automation, Token Tooltip, Combat Cards and others. Those limited to `["pf2e", "dnd4e"]` need an adapter: Roll Chances (hit chance against AC/PD/MD), Damage Estimate, Modifiers Matter and Party Load. Each gets a quick check before the first 13th Age session.
+
+### 31.4 Open questions for the owner
+
+1. Which classes are in the party? That orders the class helpers (13–21).
+2. Do the premium module's powers already have macros or Active Effects? In Foundry: open a few 2e powers (fighter flexible, bard spell) and check the Macro and Effects tabs.
+3. Five skulls (the book's default) or four?
+4. Engagement on the grid by adjacency (proposed), or set by hand?
+5. Apply attack results automatically, or with a GM-confirmed button?
+6. Recoveries: roll or take the average? The book lets the GM fix one per player.
+7. Optional rules: three-battle arcs, base crit range 18+, crits doubling ongoing damage, honorable combat.
+
+### 31.5 Notes for building
+
+- System id `archmage`; features declare `systems: ["archmage"]` and check
+  `CONFIG.ARCHMAGE.is2e`, so 1e tables stay untouched.
+- The harness needs an `archmage` mock: card HTML as the system makes it,
+  actors with `system.attributes.hp`, `recoveries`, `escalation`, AEs with
+  `flags.archmage.duration`.
+- Reading results: prefer the card markup listed in 31.1; re-run the
+  system's `HitEvaluation` only if the markup proves unreliable.
+- Before building, check how the system and the premium module write
+  resistance and vulnerability text on monsters, so (1) can parse it.

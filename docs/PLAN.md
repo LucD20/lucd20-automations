@@ -4733,3 +4733,31 @@ Added:
 - Not done: extra uses that unlock mid-battle (e.g. "at escalation 5+ you may use it again"), feats'
   own use counts, a use counter shown on NPC sheets.
 - Test 92.
+
+### 31.13 Monster Triggers (v1.3.0, owner 2026-12-16: "yes", go on to monster triggers)
+
+`archmageTriggers` (`scripts/systems/archmage/triggers.js`), item 11 of 31.3. GM only, on by default.
+The system keeps a monster's conditional abilities as text only. This reads the descriptions of an
+NPC's traits, nastier specials, actions and powers (and a parenthesis in the name, e.g. "(1/battle
+while staggered)"), splits them into sentences, and sorts each sentence by pattern:
+- **staggered:** "when / whenever / the first time / once ... staggered" (not "if the target is
+  staggered"; "not staggered at the start of its turn" counts as turn start);
+- **while staggered:** "while (it is) staggered";
+- **escalation N:** "escalation die is N+ / reaches N / becomes N" (not after "unless" / "until", not
+  "N or below");
+- **death:** "when ... dies / drops to 0", unless the subject is an ally, enemy, creature or mob member;
+- **turn start:** "at the start of each of its turns".
+
+GM-whispered cards: the sentence, with the monster and ability names, when it comes up:
+- staggered and while-staggered lines when the system adds the Staggered status (its "automate HP
+  conditions" setting; once per battle per token, ability and sentence, combat flag `amTriggers`);
+- death lines when the system adds Dead;
+- escalation lines when a new round brings the die (`ArchmageUtility.getEscalation`) to N for the
+  first time in the battle;
+- turn-start lines at the start of the monster's turn, plus its while-staggered lines once staggered.
+Each kind has its own setting. Nothing about HP is shown; the cards are GM-only.
+Checked against the system's 3,637 sample monster items: 46 staggered, 14 while-staggered, 32
+escalation, 57 death and 58 turn-start sentences, almost all real triggers; some turn-start ones are
+about an enemy engaged with the monster at the start of *its* (the enemy's) turn, which still reads
+as a useful reminder.
+- Test 93.

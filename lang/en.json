@@ -252,6 +252,28 @@
           }
         }
       },
+      "archmageTriggers": {
+        "Name": "Monster Triggers",
+        "Hint": "Reads each monster's traits, nastier specials and actions, and whispers the GM the sentence when it comes up: when the monster is first staggered, when the escalation die reaches the number it names, when it dies, and at the start of each of its turns (with its \"while staggered\" lines once staggered). Staggered and dead come from the system's own HP conditions.",
+        "Setting": {
+          "staggered": {
+            "Name": "When staggered",
+            "Hint": "Whisper a monster's staggered abilities the first time it is staggered in a battle."
+          },
+          "escalation": {
+            "Name": "Escalation die",
+            "Hint": "Whisper abilities that begin at an escalation die number when the die first reaches it."
+          },
+          "death": {
+            "Name": "When it dies",
+            "Hint": "Whisper what happens when a monster dies."
+          },
+          "turnStart": {
+            "Name": "Start of its turn",
+            "Hint": "Whisper a monster's start-of-turn abilities, and its while-staggered ones once it is staggered."
+          }
+        }
+      },
       "archmageEngagement": {
         "Name": "Engagement and Opportunity Attacks",
         "Hint": "On a square grid, hostile tokens next to each other are engaged. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
@@ -2354,6 +2376,13 @@
         "ConfirmTitle": "Usage rule",
         "MonsterLimit": "{name} is limited to {limit} per battle (used this battle: {used}). Use it anyway?",
         "TwicePerArc": "{name} (2 per arc) was already used this battle, and can't be used twice in the same battle. Use it anyway?"
+      },
+      "Triggers": {
+        "Speaker": "Monster triggers",
+        "Staggered": "{name} is staggered",
+        "Death": "{name} dies",
+        "Escalation": "Escalation die {die}",
+        "TurnStart": "{name}: start of turn"
       }
     },
     "PF2eRules": {

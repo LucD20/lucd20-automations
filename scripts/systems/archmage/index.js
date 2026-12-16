@@ -10,3 +10,4 @@ import "./conditions.js";
 import "./rally.js";
 import "./battle.js";
 import "./usage.js";
+import "./triggers.js";

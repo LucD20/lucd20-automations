@@ -122,3 +122,4 @@ checks.
 | `test90.js` | 13th Age: Rally (free first, 11+ save after, one try a round), Combat Assist, Fight in Spirit (90) |
 | `test91.js` | 13th Age: End of battle (harmful effects, dying PCs), battle count, quick rest, retreat, full heal-up with icon dice (91) |
 | `test92.js` | 13th Age: Usage rules (monster N/battle, 2 per arc once a battle, per-battle resources at round 1) (92) |
+| `test93.js` | 13th Age: Monster triggers (staggered, escalation N+, death, start of turn; GM whispers) (93) |

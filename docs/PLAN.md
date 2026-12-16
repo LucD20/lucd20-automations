@@ -4619,7 +4619,7 @@ Owner feedback on the mockups (2026-12-16):
   (the sheet mockups show the row for the caster's level; Roll damage must roll that row); and
   whether flexible attacks are `trigger` + `effect`.
 
-### 31.8 Built: 13th Age Chat Cards (`archmageCards`, owner 2026-12-16: build the approved chat mockups)
+### 31.8 Built: 13th Age Chat Cards (`archmageCards`, v0.97.0; owner 2026-12-16: build the approved mockups)
 
 `scripts/systems/archmage/cards.js`, `styles/archmage-cards.css`, test 87. On by default, "Look" page.
 - **The message is the card.** At render time only (`renderChatMessageHTML`): our header (speaker portrait,
@@ -4650,3 +4650,14 @@ Owner feedback on the mockups (2026-12-16):
   Turn Automation / summary cards. The skull row and the recoveries are the actor's now, not at roll time.
 - Not done: mook mob ("kills 3"), reroll link on a miss (mockup §5), the opportunity-attack card, the
   escalation line between rounds.
+
+### 31.9 Built: 13th Age Character Sheet (`archmageSheet`, v0.97.0)
+
+`scripts/systems/archmage/sheet.js`, `templates/archmage/sheet.hbs`, `styles/archmage-sheet.css`, test 88.
+The "power rail" layout (owner's recommended pick; the dashboard stays a mockup). An AppV2 sheet for
+`character`, not the default: picked per actor ("LucD20 13th Age"); switched off it is unregistered and open
+copies close. Reads the system's data paths, writes stored fields only, rolls through the system's methods
+(item roll, recharge, saves, recovery, rests, disengage, icons). Power rows are generated from the fields and
+expand to the full stored text (two lines, fade, click). Our flags: `turn` (turn strip), `rallied`, `pinned`.
+Unsure: coins shape (`system.coins.<k>.value` written), 2e incremental keys `classFeature`/`md`/`pd`.
+NPC sheet: waits for the Gamemaster's Guide PDF.

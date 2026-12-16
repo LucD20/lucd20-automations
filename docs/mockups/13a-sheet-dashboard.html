@@ -1,0 +1,447 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>13th Age 2e PC sheet, direction 2: dashboard (mockup)</title>
+<link rel="stylesheet" href="13a-base.css">
+<style>
+/* ===== shared with 13a-sheet-rail.html (copied so each page stands alone) ===== */
+/* ---------- page ---------- */
+h1.page { margin: 0 0 4px; font: 22px "Almendra SC", serif; color: #f0e2c0; letter-spacing: .03em; }
+p.lead { margin: 0 0 18px; color: #c8c8c8; max-width: 1660px; font: 13px/1.45 "Sofia Sans Condensed", sans-serif; }
+.mock-pair + .mock-label { margin-top: 18px; }
+button { font: inherit; cursor: pointer; }
+
+/* ---------- Foundry V14 window stand-in ---------- */
+.win { width: 820px; height: 760px; display: flex; flex-direction: column; border: 1px solid #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 14px #000b; }
+.win-h { flex: none; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 600 13.5px/1 var(--l13a-f-ui); background: #DCD6CA; color: #1d1a16; border-bottom: 1px solid #A89F8C; }
+.theme-dark .win-h, .win.theme-dark .win-h { background: #0B0A09; color: #EDE3CF; border-bottom-color: #3A3226; }
+.win-h .ttl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win-h .ctl { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; border: 0; background: transparent; color: inherit; font: 700 16px/1 sans-serif; }
+.win-h .ctl:hover { background: #0002; }
+.win-h svg { flex: none; }
+
+/* ---------- sheet frame ---------- */
+.sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.band { flex: none; height: 6px; background-color: var(--l13a-plum); background-image: radial-gradient(circle at 3px 3px, #ffffff14 0 2px, transparent 2.5px), radial-gradient(circle at 9px 3px, #0000001a 0 1.5px, transparent 2px); background-size: 12px 6px; }
+.theme-dark .band, .theme-dark.band { height: 5px; background: #000; border-bottom: 1px solid var(--l13a-gold-rule); }
+.hdr { flex: none; height: 96px; box-sizing: border-box; display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: center; padding: 6px 12px 6px 10px; border-bottom: 1px solid var(--l13a-line); }
+.portrait { width: 84px; height: 84px; padding: 2px; border: 1px solid var(--l13a-gold); background: var(--l13a-paper); box-sizing: content-box; }
+.portrait svg { display: block; }
+.who { min-width: 0; }
+.who .nm { font: 22px/1.05 var(--l13a-f-head); color: var(--l13a-ink); -webkit-text-stroke: .025em currentColor; letter-spacing: .02em; }
+.who .sub { font: 500 12.5px/1.3 var(--l13a-f-ui); color: var(--l13a-muted); margin: 2px 0 3px; }
+.who .out { font: italic 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.who .out .lbl { font: 600 9.5px/1 var(--l13a-f-ui); font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-gold); margin-right: 5px; }
+.hright { display: flex; align-items: center; gap: 10px; }
+.lvl { position: relative; width: 46px; height: 46px; }
+.lvl b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 20px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.lvl small { position: absolute; left: 0; right: 0; bottom: -11px; text-align: center; font: 600 9.5px/1 var(--l13a-f-ui); color: var(--l13a-muted); text-transform: uppercase; letter-spacing: .06em; }
+.adv { display: grid; gap: 3px; justify-items: start; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 10px; font: 500 11px/1 var(--l13a-f-ui); color: var(--l13a-ink); white-space: nowrap; background: transparent; }
+.tri { display: inline-flex; gap: 1px; color: var(--shape); font-size: 9px; letter-spacing: -1px; }
+.editbtn { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-muted); }
+
+/* shape colour: navy outlines on light, gold on dark (guide §4.3) */
+.l13a { --shape: var(--l13a-navy); --temp: #2A8FA0; }
+.l13a.theme-dark, .theme-dark .l13a { --shape: var(--l13a-gold); --temp: #5CC6D6; }
+
+/* ---------- body: rail + pane ---------- */
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px 1fr; }
+.rail { border-right: 1px solid var(--l13a-line); padding: 8px 10px 8px 10px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; background: var(--l13a-paper); }
+.pane { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+
+/* section title with curled ends (guide §4.1) */
+.st { display: flex; align-items: center; gap: 6px; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); letter-spacing: .06em; margin: 1px 0 2px; white-space: nowrap; }
+.st::before, .st::after { content: ""; flex: 1; height: 8px; min-width: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23977219' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
+              linear-gradient(var(--l13a-gold-rule), var(--l13a-gold-rule)) 7px 4.5px / calc(100% - 7px) 1px no-repeat; }
+.st::after { transform: scaleX(-1); }
+.theme-dark .st::before, .theme-dark .st::after { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23B08A3A' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
+  linear-gradient(var(--l13a-gold-rule), var(--l13a-gold-rule)) 7px 4.5px / calc(100% - 7px) 1px no-repeat; }
+.st .gl { color: var(--l13a-gold); display: inline-flex; }
+
+/* labels */
+.lab { font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); }
+.num { font-family: var(--l13a-f-ui); font-variant-numeric: tabular-nums; }
+
+/* ---------- vitals ---------- */
+.hp-top { display: flex; align-items: baseline; gap: 6px; }
+.hp-top .big { font: 500 26px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
+.hp-top .big small { font-size: 16px; color: var(--l13a-muted); }
+.hp-top .tmp { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 600 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.hp-top .tmp::before { content: ""; width: 9px; height: 9px; background: var(--temp); border-radius: 2px; }
+.bar { position: relative; height: 14px; margin: 5px 0 2px; border: 1px solid var(--l13a-muted); background: var(--l13a-paper-2); border-radius: 2px; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--l13a-hit); }
+.bar .fill.stag { background: var(--l13a-staggered); }
+.bar .fill.dying { background: var(--l13a-dead); right: 0; left: auto; }
+.bar .temp { position: absolute; left: 0; top: 0; height: 4px; background: var(--temp); }
+.bar .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--l13a-ink); }
+.hp-sub { display: flex; justify-content: space-between; font: 500 11px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+.hp-sub b { color: var(--l13a-ink); font-weight: 600; }
+.rec { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
+.pips { display: inline-flex; gap: 3px; align-items: center; }
+.sq { width: 11px; height: 11px; border: 1.5px solid var(--shape); box-sizing: border-box; }
+.sq.on { background: var(--shape); }
+.rdie { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--l13a-ink); padding: 0; }
+.rdie .c { width: 30px; height: 30px; border: 1.5px solid var(--shape); border-radius: 50%; display: grid; place-items: center; text-align: center; line-height: .9; }
+.rdie .c b { font: 600 13px/1 var(--l13a-f-ui); display: block; }
+.rdie .c small { font: 600 7.5px/1 var(--l13a-f-ui); text-transform: uppercase; color: var(--l13a-muted); display: block; }
+.rdie .f { font: 500 12px/1.1 var(--l13a-f-ui); text-align: left; }
+.rdie .f small { display: block; color: var(--l13a-muted); font-size: 10.5px; }
+
+/* defenses */
+.defs { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2px; }
+.shield { position: relative; display: grid; justify-items: center; gap: 2px; }
+.shield .v { position: absolute; left: 0; right: 0; top: 9px; text-align: center; font: 500 18px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
+.shield.ac .v { font-size: 22px; top: 11px !important; }
+.shield .mk { position: absolute; right: -6px; top: -3px; font: 700 10px/1 var(--l13a-f-ui); }
+.mk.up { color: var(--l13a-hit); } .mk.dn { color: var(--l13a-miss); }
+.init { display: grid; justify-items: center; gap: 2px; border: 0; background: transparent; padding: 0; color: var(--l13a-ink); }
+.init .c { width: 34px; height: 34px; border: 1.5px solid var(--shape); border-radius: 50%; display: grid; place-items: center; font: 500 16px/1 var(--l13a-f-ui); margin-bottom: 7px; }
+.edrow { display: flex; align-items: center; gap: 9px; }
+.ed { width: 40px; height: 40px; border-radius: 6px; background: var(--l13a-esc); box-shadow: inset 0 0 0 2px var(--l13a-esc), inset 0 0 0 3px #E3B341; display: grid; place-items: center; font: 700 24px/1 var(--l13a-f-ui); color: #fff; flex: none; }
+.ed.zero { background: transparent; box-shadow: none; border: 1.5px solid var(--l13a-muted); color: var(--l13a-muted); }
+.edtx { display: grid; gap: 3px; }
+.edtx .t { font: 600 12.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.par { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border-radius: 9px; font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; border: 1px solid var(--shape); color: var(--shape); }
+
+/* conditions (guide §5.14) */
+.conds { display: flex; flex-wrap: wrap; gap: 4px; }
+.cnd { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 0 0 6px; border: 1px solid; border-radius: 10px; font: 500 11px/1 var(--l13a-f-ui); background: var(--l13a-paper); overflow: hidden; white-space: nowrap; }
+.cnd.bad { color: var(--l13a-miss); border-color: var(--l13a-miss); }
+.cnd.good { color: var(--l13a-hit); border-color: var(--l13a-hit); }
+.cnd.neu { color: var(--shape); border-color: var(--shape); }
+.cnd .sv { align-self: stretch; display: grid; place-items: center; padding: 0 6px; margin-left: 1px; border-left: 1px solid currentColor; font-weight: 700; }
+.cnd.nosv { padding-right: 7px; }
+
+/* abilities */
+.abil { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 0; }
+.ab { position: relative; display: grid; justify-items: center; border: 0; background: transparent; padding: 0; color: var(--l13a-ink); }
+.ab .md { position: relative; width: 40px; height: 40px; }
+.ab .md b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 17px/1 var(--l13a-f-ui); }
+.ab .sc { position: absolute; left: 7px; top: -1px; min-width: 15px; height: 13px; padding: 0 1px; box-sizing: border-box; display: grid; place-items: center; font: 600 9.5px/1 var(--l13a-f-ui); background: var(--l13a-paper); border: 1px solid var(--shape); color: var(--l13a-ink); }
+.ab .k { font: 600 10px/1 var(--l13a-f-ui); letter-spacing: .06em; color: var(--l13a-muted); margin-top: 1px; }
+.brk { grid-column: 1 / -1; position: relative; height: 13px; margin: 4px 6px 4px; }
+.brk::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 4px; border: 1px solid var(--shape); border-top: 0; }
+.brk span { position: absolute; left: -2px; top: -1px; padding: 0 3px; background: var(--l13a-paper); font: 700 10px/1 var(--l13a-f-ui); color: var(--shape); letter-spacing: .06em; }
+.brk i { position: absolute; top: 3.5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--shape); }
+
+/* icon chips (compact, rail footer) */
+.icons { display: grid; gap: 3px; }
+.ic { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 3px; border: 1px solid var(--l13a-line); border-radius: 11px; font: 500 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); background: transparent; }
+.ic .med { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--l13a-gold); display: grid; place-items: center; color: var(--l13a-gold); flex: none; }
+.ic .rel { font-weight: 700; width: 9px; text-align: center; }
+.rel.p { color: var(--l13a-hit); } .rel.c { color: var(--l13a-gold); } .rel.n { color: var(--l13a-miss); }
+.ic .dd { margin-left: auto; display: inline-flex; gap: 2px; }
+.d6 { width: 10px; height: 10px; border: 1.3px solid var(--l13a-gold); box-sizing: border-box; border-radius: 1.5px; }
+.d6.six { background: var(--l13a-gold); }
+.d6.five { background: linear-gradient(135deg, var(--l13a-gold) 50%, transparent 50%); }
+
+/* ---------- pane ---------- */
+.tabs { flex: none; display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--l13a-line); height: 32px; align-items: stretch; }
+.tabs button { border: 0; background: transparent; padding: 0 10px; font: 600 12px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: var(--l13a-ink); border-bottom-color: var(--l13a-crimson); }
+.scroll { flex: 1; min-height: 0; overflow: hidden; padding: 8px 12px 8px 12px; position: relative; }
+.scroll::after { content: ""; position: absolute; right: 2px; top: 8px; width: 4px; height: 58%; border-radius: 2px; background: var(--l13a-line); }
+
+/* turn strip + class tracker */
+.strip { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--l13a-paper-2); border: 1px solid var(--l13a-line); border-radius: 3px; margin-bottom: 6px; flex-wrap: wrap; }
+.strip .lab { margin-right: 1px; }
+.act { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1.5px solid var(--shape); border-radius: 3px; font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--shape); background: transparent; }
+.act.used { border-color: var(--l13a-muted); color: var(--l13a-muted); text-decoration: line-through; border-style: dashed; }
+.vsep { width: 1px; align-self: stretch; background: var(--l13a-line); }
+.strip .push { margin-left: auto; }
+.cls { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--l13a-line); border-left: 4px solid var(--l13a-gold-rule); border-radius: 3px; margin-bottom: 8px; background: var(--l13a-card); }
+.cls .cn { grid-row: span 2; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .08em; }
+.cls .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; }
+.cls .row + .row { border-top: 1px solid var(--l13a-line); padding-top: 4px; margin-top: 3px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--shape); box-sizing: border-box; }
+.dot.on { background: var(--shape); }
+.free { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 2px; background: var(--l13a-crit); color: var(--l13a-on-crit); font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.tgl { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 3px; border-radius: 11px; border: 1.5px solid var(--l13a-gold-rule); background: var(--l13a-crit); color: var(--l13a-on-crit); font: 700 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.tgl i { width: 16px; height: 16px; border-radius: 50%; background: var(--l13a-on-crit); }
+.sm { font: 500 11.5px/1.25 var(--l13a-f-ui); color: var(--l13a-muted); }
+.sm b { color: var(--l13a-ink); font-weight: 600; }
+.opt { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 3px; font: 500 11px/1 var(--l13a-f-ui); color: var(--l13a-ink); background: var(--l13a-paper); }
+.opt.lit { background: var(--l13a-trigger-lit); border-color: var(--l13a-gold-rule); color: var(--l13a-on-crit); font-weight: 600; }
+
+/* power groups (guide §5.8) */
+.grp { margin-bottom: 7px; }
+.gh { display: flex; align-items: center; gap: 6px; height: 24px; border-bottom: 1.5px solid var(--l13a-gold-rule); }
+.gh .car { color: var(--l13a-gold); font-size: 10px; width: 10px; }
+.gh .gn { font: 14px/1 var(--l13a-f-head); color: var(--l13a-ink); letter-spacing: .03em; }
+.gh .cnt { font: 600 11px/1 var(--l13a-f-ui); color: var(--l13a-muted); }
+.gh .r { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.pill { height: 18px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--l13a-muted); background: transparent; color: var(--l13a-ink); font: 600 10.5px/1 var(--l13a-f-ui); }
+.pill.on { background: var(--shape); border-color: var(--shape); color: var(--l13a-paper); }
+.pin { color: var(--l13a-gold); display: inline-flex; }
+.gh.closed { border-bottom-color: var(--l13a-line); }
+
+/* power row (guide §5.7) */
+.pr { display: grid; grid-template-columns: 5px 34px minmax(0, 1fr) auto auto 24px; column-gap: 7px; align-items: center; min-height: 28px; border-bottom: 1px solid var(--l13a-line); background: var(--l13a-card); }
+.pr .ub { align-self: stretch; background: var(--u); }
+.pr .at { font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .04em; color: var(--l13a-muted); text-transform: uppercase; }
+.pr .mid { min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.pr .n { font: 600 13.5px/1.2 var(--l13a-f-body); color: var(--l13a-ink); }
+.pr .s { font: 500 12px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); overflow: hidden; text-overflow: ellipsis; }
+.cr { color: var(--l13a-crimson); font-weight: 700; }
+.pr .tc { display: inline-flex; gap: 3px; }
+.tchip { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border: 1px solid var(--l13a-muted); border-radius: 2px; font: 600 10px/1 var(--l13a-f-ui); color: var(--l13a-muted); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.tchip.met { border-color: var(--l13a-gold-rule); color: var(--l13a-ink); box-shadow: inset 3px 0 0 var(--l13a-gold-rule); padding-left: 7px; }
+.tchip.prov { border-style: dashed; color: var(--l13a-miss); border-color: var(--l13a-miss); }
+.up2 { display: inline-flex; gap: 3px; align-items: center; }
+.rbtn { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-crimson); padding: 0; }
+.upip { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--shape); box-sizing: border-box; display: grid; place-items: center; }
+.upip.on { background: var(--shape); }
+.upip.cyc { outline: 1.5px dotted var(--shape); outline-offset: 2px; }
+.spentg { color: var(--l13a-muted); display: inline-flex; }
+.rch { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 2px; background: transparent; border: 1px solid var(--l13a-recharge); color: var(--l13a-ink); font: 700 10.5px/1 var(--l13a-f-ui); }
+.theme-dark .rch { border-color: var(--l13a-navy); }
+.pr.spent .n { text-decoration: line-through; }
+.pr.spent > *:not(.up2) { opacity: .55; }
+.pr.spent .ub { background: var(--l13a-muted); }
+.pr.glow { box-shadow: inset 0 0 0 1px var(--l13a-gold-rule); background: linear-gradient(90deg, color-mix(in srgb, var(--l13a-crit) 22%, var(--l13a-card)), var(--l13a-card) 60%); }
+
+/* combat action rows: 2 x 2 */
+.acts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+.acts .pr { grid-template-columns: 5px 34px minmax(0, 1fr) auto; }
+
+/* expanded power card */
+.pc { border: 1px solid var(--l13a-line); background: var(--l13a-card); margin: 0 0 0; border-left: 0; }
+.pc-h { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 8px; background: var(--u); color: var(--l13a-on-band); }
+.pc-h .at { font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; border: 1px solid #fff8ec99; padding: 2px 4px; border-radius: 2px; }
+.pc-h .t { font: 15px/1 var(--l13a-f-head); letter-spacing: .03em; }
+.pc-h .us { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 600 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.pc-h .rbtn { color: var(--l13a-on-band); border-color: #fff8ec99; }
+.pc-b { padding: 5px 10px 6px; font: 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
+.pc-b .rg { font-style: italic; color: var(--l13a-muted); }
+.pc-b .ln b { font-weight: 600; }
+.trg { margin: 2px 0 2px 12px; padding: 1px 7px; border-left: 3px solid transparent; }
+.trg i { font-style: italic; font-weight: 600; }
+.trg.met { border-left-color: var(--l13a-gold-rule); }
+.trg.met .ok { font: 700 10px/1 var(--l13a-f-ui); color: var(--l13a-ink); border: 1px solid var(--l13a-gold-rule); border-radius: 2px; padding: 1px 4px; margin-left: 5px; text-transform: uppercase; vertical-align: 1px; }
+.feat { display: grid; grid-template-columns: 16px 1fr; gap: 7px; align-items: start; padding: 3px 10px; font: 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-ink); background: var(--l13a-adv); border-top: 1px solid var(--l13a-line); }
+.feat.champ { background: var(--l13a-champ); } .feat.epic { background: var(--l13a-epic); }
+.tier { width: 14px; height: 14px; border-radius: 50%; border: 1.2px solid var(--l13a-ink); display: grid; place-items: center; font: 700 9px/1 var(--l13a-f-ui); margin-top: 1px; }
+.morefeat { display: block; width: 100%; text-align: left; padding: 2px 10px; border: 0; border-top: 1px solid var(--l13a-line); background: var(--l13a-card); color: var(--l13a-link); font: 600 11px/1.4 var(--l13a-f-ui); }
+.pc-f { display: flex; border-top: 1px solid var(--l13a-line); }
+.pc-f span { flex: 1; text-align: center; padding: 3px 0; font: 600 10px/1.2 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); border-left: 1px solid var(--l13a-line); }
+.pc-f span:first-child { border-left: 0; }
+.pcw { display: grid; grid-template-columns: 5px 1fr; border-bottom: 1px solid var(--l13a-line); }
+.pcw .ub { background: var(--u); }
+
+/* usage colours */
+.u-atwill { --u: var(--l13a-atwill); } .u-battle { --u: var(--l13a-battle); } .u-arc { --u: var(--l13a-arc); }
+.u-recharge { --u: var(--l13a-recharge); } .u-cyclic { --u: var(--l13a-other); } .u-basic { --u: var(--l13a-item); } .u-action { --u: var(--l13a-muted); }
+
+/* ---------- third variant: rail at 0 HP ---------- */
+.mini { width: 232px; border: 1px solid #000; border-radius: 4px; overflow: hidden; box-shadow: 0 0 10px #000a; }
+.mini .rail { border-right: 0; height: auto; }
+.skulls { display: flex; align-items: center; gap: 5px; }
+.skull { width: 18px; height: 18px; color: var(--l13a-muted); }
+.skull.on { color: var(--l13a-ink); }
+.dsave { margin-left: auto; height: 24px; padding: 0 9px; border: 0; border-radius: 3px; background: var(--l13a-dead); color: #fff; font: 700 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.theme-dark .dsave { box-shadow: inset 0 0 0 1px var(--l13a-miss); }
+.dz { color: var(--l13a-miss); font-weight: 600; font-size: 11px; }
+.dying-lab { color: var(--l13a-miss); font-weight: 700; }
+/* ===== dashboard only ===== */
+.win.dash { width: 900px; height: 780px; }
+.top { flex: none; display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 6px 12px 12px 10px; border-bottom: 1px solid var(--l13a-line); }
+.top .id { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; min-width: 0; }
+.top .portrait { width: 60px; height: 60px; }
+.top .portrait svg { width: 60px; height: 60px; }
+.top .who .nm { font-size: 20px; }
+.top .abil { grid-template-columns: repeat(6, 44px); column-gap: 2px; }
+.top .abil .brk { grid-column: span 3; grid-row: 2; margin: 2px 4px 0; }
+.top .abil .brk span { top: -1px; }
+.top .defs { gap: 8px; align-items: flex-end; }
+.tabs2 { flex: none; display: flex; justify-content: flex-end; gap: 2px; padding: 0 12px; height: 26px; border-bottom: 1px solid var(--l13a-line); }
+.tabs2 button { border: 0; background: transparent; padding: 0 10px; font: 600 11.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs2 button.on { color: var(--l13a-ink); border-bottom-color: var(--l13a-crimson); }
+.tabs2 .lead { margin-right: auto; align-self: center; }
+.grid3 { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr 222px; }
+.col { padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; min-width: 0; }
+.col + .col { border-left: 1px solid var(--l13a-line); }
+.outbox { font: italic 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
+.bg { display: flex; align-items: baseline; gap: 4px; font: 13px/1.3 var(--l13a-f-body); color: var(--l13a-ink); border: 0; background: transparent; padding: 1px 0; text-align: left; width: 100%; }
+.bg .ld { flex: 1; border-bottom: 1px dotted var(--l13a-muted); transform: translateY(-3px); min-width: 10px; }
+.bg .b { font: 500 14px/1 var(--l13a-f-ui); color: var(--l13a-ink); border: 1px solid var(--l13a-muted); border-radius: 2px; padding: 1px 4px; }
+.skill { display: flex; align-items: center; gap: 8px; }
+.skill .s8 { position: relative; width: 38px; height: 38px; flex: none; }
+.skill .s8 b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 10px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+/* centre power table */
+.ptab .pr { grid-template-columns: 5px 34px minmax(0, 1fr) auto auto 24px; }
+.ptab .pr .mid { flex-direction: column; align-items: flex-start; gap: 0; padding: 3px 0; white-space: normal; }
+.ptab .pr .s { white-space: nowrap; max-width: 100%; }
+.thead { display: grid; grid-template-columns: 5px 34px 1fr auto; column-gap: 7px; padding: 0 0 3px; border-bottom: 1.5px solid var(--l13a-gold-rule); }
+.thead span { font: 600 10px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); }
+.sub-h { font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); letter-spacing: .04em; padding: 6px 0 3px; }
+/* right column */
+.wreath { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: center; gap: 4px; }
+.oval { position: relative; width: 96px; height: 64px; }
+.oval svg { position: absolute; inset: 0; }
+.oval .in { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.oval .in b { font: 500 24px/1 var(--l13a-f-ui); color: var(--l13a-ink); display: block; }
+.oval .in small { font: 500 11px/1 var(--l13a-f-ui); color: var(--l13a-muted); }
+.thr { text-align: center; font: 600 9.5px/1.15 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .04em; color: var(--l13a-muted); }
+.thr b { display: block; font: 500 15px/1.1 var(--l13a-f-ui); color: var(--l13a-ink); letter-spacing: 0; }
+.utab { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--l13a-line); }
+.utab > div { padding: 3px 4px 4px; border-left: 1px solid var(--l13a-line); display: grid; align-content: start; gap: 3px; }
+.utab > div:first-child { border-left: 0; }
+.utab .uh { font: 700 9.5px/1.1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .04em; color: var(--l13a-on-band); background: var(--u); margin: -3px -4px 1px; padding: 3px 4px; display: flex; align-items: center; gap: 4px; }
+.utab .ui { display: flex; align-items: center; gap: 3px; font: 500 11px/1.15 var(--l13a-f-ui); color: var(--l13a-ink); }
+.utab .ui .sq { width: 10px; height: 10px; flex: none; }
+.utab .ui.sp { color: var(--l13a-muted); text-decoration: line-through; }
+.featl { display: grid; gap: 3px; }
+.featl .f { display: grid; grid-template-columns: 16px 1fr; gap: 6px; align-items: start; font: 12.5px/1.25 var(--l13a-f-body); color: var(--l13a-ink); }
+.featl .f small { display: block; font: 500 10.5px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+</style></head>
+<body class="mock">
+<h1 class="page">13th Age 2e character sheet: direction 2, "dashboard" (for comparison)</h1>
+<p class="lead">The official 2e sheet digitised: a fixed grid, everything for a turn on one screen, only Inventory and Bio behind tabs. Same fighter as the rail mockup (level 5 dwarf, escalation die 2), window 900 × 780 because this layout needs ≥ 860px. Left light, right dark. Made-up names, powers and numbers; data paths are in HTML comments.</p>
+<div id="out"></div>
+<script>
+/* ===== small SVG kit (shapes from the official sheet, drawn by us) ===== */
+const starPts = (cx, cy, R, r, n = 8) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, d = i % 2 ? r : R; return `${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`; }).join(" ");
+const star8 = (s = 46, dash = false) => `<svg width="${s}" height="${s}" viewBox="0 0 46 46"><polygon points="${starPts(23, 23, 22, 17.5)}" fill="none" stroke="var(--shape)" stroke-width="1.5" ${dash ? 'stroke-dasharray="2 2"' : ""}/></svg>`;
+const shieldSvg = w => { const h = Math.round(w * 1.14); return `<svg width="${w}" height="${h}" viewBox="0 0 40 46"><path d="M3 3.5 Q20 0.5 37 3.5 V20 C37 33 29 40 20 44.5 C11 40 3 33 3 20 Z" fill="none" stroke="var(--shape)" stroke-width="${(1.5 * 40 / w).toFixed(2)}"/></svg>`; };
+const medal = () => { const pts = []; for (let i = 0; i < 96; i++) { const a = 2 * Math.PI * i / 96; const dd = [45, 135, 225, 315].map(x => Math.abs(((a * 180 / Math.PI - x + 540) % 360) - 180)); const m = Math.min(...dd); const r = m < 7 ? 17.5 - (7 - m) * 0.45 : 17.5; pts.push(`${(20 + r * Math.cos(a)).toFixed(2)},${(20 + r * Math.sin(a)).toFixed(2)}`); } return `<svg width="40" height="40" viewBox="0 0 40 40"><polygon points="${pts.join(" ")}" fill="none" stroke="var(--shape)" stroke-width="1.5"/></svg>`; };
+const G = { /* 14px glyphs, currentColor */
+  battle: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M4.5 4.5l7 7M11.5 4.5l-7 7M3.8 7.2l2 -2M10.2 5.2l2 2"/></svg>`,
+  arc: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-4"/><path d="M12.6 1.3v3.2H9.4"/></svg>`,
+  cyc: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.8"><circle cx="8" cy="8" r="6.2"/></svg>`,
+  atwill: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8c2-3.5 4-3.5 6 0s4 3.5 6 0"/></svg>`,
+  d20: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1l6 3.5v7L8 15l-6-3.5v-7z"/><path d="M8 4.2l3.6 6.2H4.4z"/><path d="M8 1v3.2M14 11.5l-2.4-1.1M2 11.5l2.4-1.1"/></svg>`,
+  pin: `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M10.5 1.5l4 4-2 1-2.5 2.5.5 3.5-1.5 1.5-3-3L2 15l-1-1 4-4-3-3L3.5 5.5 7 6l2.5-2.5z"/></svg>`,
+  pencil: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M11 2.5l2.5 2.5L6 12.5 2.8 13.2 3.5 10z"/></svg>`,
+  swirl: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 8.2c.8-.4.6-1.6-.4-1.6-1.4 0-1.9 1.8-.9 2.8 1.4 1.4 4.2.4 4.2-1.8C10.9 5 8.6 3.6 6.4 4.2 3.5 5 2.8 9 4.6 11.2c2.4 2.9 8 2.3 9.2-1.5"/></svg>`,
+  flame: `<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1c1 3 4 4.5 4 8.3A4 4 0 0 1 4 9.5C4 7.3 5.3 6 6 4.5c.4 1.6 1.2 2.3 2 2.6C8.6 5.2 8.5 3 8 1z"/></svg>`,
+  cross: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l10 10M13 3L3 13"/></svg>`,
+  shieldg: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 2.5h11V8c0 3.3-2.6 5.2-5.5 6.5C5.1 13.2 2.5 11.3 2.5 8z"/></svg>`,
+  user: `<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 15c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5z"/></svg>`,
+};
+const skull = on => `<svg class="skull${on ? " on" : ""}" viewBox="0 0 18 18"><path d="M9 1.5C5 1.5 2.5 4.2 2.5 7.6c0 2.1 1 3.6 2.3 4.4V15h8.4v-3c1.3-.8 2.3-2.3 2.3-4.4C15.5 4.2 13 1.5 9 1.5z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.3"/><circle cx="6.4" cy="8" r="1.6" fill="${on ? "var(--l13a-paper)" : "currentColor"}"/><circle cx="11.6" cy="8" r="1.6" fill="${on ? "var(--l13a-paper)" : "currentColor"}"/><path d="M7.5 15v-2M10.5 15v-2" stroke="${on ? "var(--l13a-paper)" : "currentColor"}" stroke-width="1"/></svg>`;
+const ICONSYM = {
+  archmage: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><polygon points="${starPts(8, 8, 7.5, 3, 4)}"/></svg>`,
+  shadow: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M11 2a6 6 0 1 0 3 10.5A5 5 0 0 1 11 2z"/></svg>`,
+  dwarf: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M1 14L6 4l3 5 2-3 4 8z"/></svg>`,
+  emperor: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13V5l3 3 3-5 3 5 3-3v8z"/></svg>`,
+};
+const portrait = (hue, theme) => { const dk = theme === "dark"; return `<svg width="84" height="84" viewBox="0 0 84 84"><defs><radialGradient id="pg${hue}${theme}" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="hsl(${hue} 30% ${dk ? 34 : 72}%)"/><stop offset="1" stop-color="hsl(${hue} 30% ${dk ? 16 : 52}%)"/></radialGradient></defs><rect width="84" height="84" fill="url(#pg${hue}${theme})"/><circle cx="42" cy="34" r="15" fill="hsl(${hue} 20% ${dk ? 60 : 30}%)"/><path d="M12 84c2-20 14-29 30-29s28 9 30 29z" fill="hsl(${hue} 20% ${dk ? 60 : 30}%)"/></svg>`; };
+
+/* ===== component renderers ===== */
+const sq = (n, on) => Array.from({ length: n }, (_, i) => `<i class="sq${i < on ? " on" : ""}"></i>`).join("");
+const dots = (n, on) => Array.from({ length: n }, (_, i) => `<i class="dot${i < on ? " on" : ""}"></i>`).join("");
+
+function usage(p) { // usage pips at the right of a row
+  if (p.u === "atwill" || p.u === "basic" || p.u === "action") return p.extra || "";
+  if (p.u === "cyclic") return `<span class="up2"><!-- system.powerUsage.value = "cyclic"; free when system.attributes.escalation.value is even -->${p.free ? `<span class="free">free now</span>` : ""}<i class="upip cyc${p.left ? " on" : ""}"></i></span>`;
+  if (p.u === "recharge") return `<span class="up2"><!-- system.recharge.value; system.quantity.value -->${p.left ? "" : `<button class="rch" title="Roll recharge">${p.rch}+</button>`}${p.left ? `<i class="upip on"></i>` : `<span class="spentg">${G.battle}</span>`}</span>`;
+  const glyph = p.u === "arc" ? G.arc : G.battle;
+  const max = p.max || 1, left = p.left ?? max;
+  return `<span class="up2"><!-- system.quantity.value / system.maxQuantity.value -->${Array.from({ length: max }, (_, i) => i < left ? `<i class="upip on"></i>` : `<span class="spentg">${glyph}</span>`).join("")}</span>`;
+}
+function row(p) {
+  const chips = (p.chips || []).map(([t, c]) => `<span class="tchip${c ? " " + c : ""}">${t}</span>`).join("");
+  return `<div class="pr u-${p.u}${p.spent ? " spent" : ""}${p.glow ? " glow" : ""}">
+    <i class="ub"></i><span class="at">${p.act}</span><!-- system.actionType.value -->
+    <span class="mid"><span class="n">${p.n}</span><!-- item.name --><span class="s">${p.s}</span><!-- ${p.path || "system.attack.value · system.hit.value"} --></span>
+    <span class="tc">${chips}</span>${usage(p)}
+    <button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() -->
+  </div>`;
+}
+function actRow(p) {
+  return `<div class="pr u-action"><i class="ub"></i><span class="at">${p.act}</span><span class="mid"><span class="n">${p.n}</span><span class="s">${p.s}</span></span>${p.btn || `<button class="rbtn" title="Use">${G.d20}</button>`}</div>`;
+}
+const USAGE_TXT = { atwill: ["At-will", G.atwill], battle: ["Per battle", G.battle], arc: ["Per arc", G.arc], recharge: ["Recharge", G.battle], cyclic: ["Cyclic", G.cyc] };
+function card(p) {
+  const [ut, ug] = USAGE_TXT[p.u];
+  return `<div class="pcw u-${p.u}"><i class="ub"></i><div class="pc">
+    <div class="pc-h"><span class="at">${p.act}</span><span class="t">${p.n}</span>${p.free ? `<span class="free">free now</span>` : ""}
+      <span class="us">${ut} ${ug}</span><!-- CONFIG.ARCHMAGE.powerUsages[system.powerUsage.value] --><button class="rbtn" title="Roll">${G.d20}</button></div>
+    <div class="pc-b">${p.body}</div>
+    ${p.feats || ""}
+    <div class="pc-f">${p.tags.map(t => `<span>${t}</span>`).join("")}</div><!-- actionType · powerUsage · range · powerType · powerLevel -->
+  </div></div>`;
+}
+const grp = (name, cnt, right = "", open = true, pin = false) => `<div class="gh${open ? "" : " closed"}"><span class="car">${open ? "▼" : "▶"}</span>${pin ? `<span class="pin">${G.pin}</span>` : ""}<span class="gn">${name}</span><span class="cnt">${cnt}</span><span class="r">${right}</span></div>`;
+const filters = on => `<!-- filter state: flags.archmage.sheetDisplay.powers (user flag) -->` + ["All", "At-will", "Battle", "Arc", "Recharge"].map(f => `<button class="pill${f === on ? " on" : ""}">${f}</button>`).join("");
+
+const F = { name: "Torvi Ashgrip", hue: 25, out: "Carries the only key to a vault that no longer exists, and is sure it will again.",
+  ab: { str: [18, 4], con: [16, 3], dex: [10, 0], int: [8, -1], wis: [13, 1], cha: [10, 0] } };
+const ab = (k, a) => `<button class="ab" title="${k.toUpperCase()} check"><span class="md">${medal()}<b>${a[1] >= 0 ? "+" : "−"}${Math.abs(a[1])}</b><span class="sc">${a[0]}</span></span><span class="k">${k.toUpperCase()}</span></button><!-- system.abilities.${k}.value / .nonKey.mod -->`;
+const sh = (l, v, w, mk) => `<div class="shield${l === "AC" ? " ac" : ""}"><span class="v">${v}</span>${mk ? `<span class="mk up">▲${mk}</span>` : ""}${shieldSvg(w)}<span class="lab">${l}</span></div><!-- system.attributes.${l.toLowerCase()}.value -->`;
+function sheet(theme) {
+  const top = `<div class="top">
+    <div class="id"><div class="portrait">${portrait(F.hue, theme)}</div>
+      <div class="who"><div class="nm">${F.name}</div><div class="sub">Dwarf · Fighter 5 · Champion tier</div><!-- details.race / details.class / level -->
+        <div class="sub" style="margin:0"><span class="chip" style="height:18px"><span class="tri">▲▲△△</span> 2/4 advances</span></div></div></div>
+    <div class="abil">${ab("str", F.ab.str)}${ab("con", F.ab.con)}${ab("dex", F.ab.dex)}${ab("int", F.ab.int)}${ab("wis", F.ab.wis)}${ab("cha", F.ab.cha)}
+      <div class="brk"><span>PD</span><i style="left:50%"></i></div><div class="brk"><span>MD</span><i style="left:83%"></i></div></div>
+    <div class="defs">${sh("PD", 18, 34)}${sh("AC", 22, 42, 1)}${sh("MD", 15, 34)}
+      <button class="init" title="Roll initiative"><span class="c">+5</span><span class="lab">Init</span></button><!-- init.mod -->
+      <div class="lvl">${star8(46)}<b>5</b><small>Level</small></div></div>
+  </div>`;
+  const tabs = `<div class="tabs2"><span class="sm lead">crit <b>19+</b> · disengage <b>12+</b> (2 foes)</span><button class="on">Sheet</button><button>Inventory</button><button>Bio</button></div>`;
+  const left = `<div class="col">
+    <div class="st">One Unique Thing</div><div class="outbox">${F.out}</div><!-- system.details.out.value -->
+    <div class="st">Backgrounds</div><!-- system.backgrounds.bgN.{name,bonus,isActive}.value -->
+    ${[["Vault-warden of Deepholt", 4], ["Tavern brawler", 2], ["Failed tax collector", 2]].map(([n, b]) => `<button class="bg">${n}<span class="ld"></span><span class="b">+${b}</span></button>`).join("")}
+    <div class="skill"><span class="s8">${star8(38)}<b>d20</b></span><span class="sm">Skill check: click a background, then pick the ability. <b>+5</b> level adds in.</span></div>
+    <div class="st">Icons</div><!-- system.icons.iN.* -->
+    <div class="icons">${[["dwarf", "Dwarf King", "p", ["six", "six"]], ["emperor", "Emperor", "c", [""]]].map(([sym, nm, rel, dice]) => `<button class="ic"><span class="med">${ICONSYM[sym]}</span><span class="rel ${rel}">${{ p: "+", c: "±", n: "−" }[rel]}</span>${nm}<span class="dd">${dice.map(d => `<i class="d6 ${d}"></i>`).join("")}</span></button>`).join("")}</div>
+    <div class="sm">Rolled this arc: 6, 6 (Dwarf King) · 3 (Emperor). Click a chip to roll.</div>
+    <div class="st">Talents</div>
+    <div class="sm" style="font-size:12px"><b>Heavy Hitter</b> · crit 19+ with two-handed weapons<br><b>Steel Momentum</b> · gain momentum on any hit<br><b>Shield Wall</b> · quick action, +1 AC until end of turn</div>
+  </div>`;
+  const centre = `<div class="col ptab">
+    <div class="cls" style="margin:0"><span class="cn">Fighter</span>
+      <div class="row"><button class="tgl"><i></i>Momentum</button><span class="sm">hit last turn</span><span class="vsep"></span><span class="lab">Turn</span><button class="act">Std</button><button class="act used">Move</button><button class="act">Qck</button><button class="act used">Int</button></div>
+      <div class="row"><span class="lab">Flexible</span><span class="sm">nat <b>16</b> · even · hit →</span><button class="opt lit">Pressing Strike</button><button class="opt lit">Ruin Swing</button></div></div>
+    <div><div class="thead"><span></span><span>Act</span><span>Features, talents &amp; powers</span><span>Uses</span></div>
+    <div class="sub-h">Basic attacks</div>
+    ${row({ u: "basic", act: "Std", n: "Greataxe", s: `<span class="cr">+9</span> vs AC · <span class="cr">5d10+8</span> (avg 35) · miss <span class="cr">5</span>` })}
+    ${row({ u: "basic", act: "Std", n: "Heavy crossbow", s: `<span class="cr">+5</span> vs AC · <span class="cr">5d8</span> (avg 22) · provokes` })}
+    <div class="sub-h">Flexible attacks</div>
+    ${row({ u: "atwill", act: "Std", n: "Pressing Strike", s: `nat even hit · +<span class="cr">1d10</span>, push 1`, glow: true })}
+    ${row({ u: "battle", act: "Std", n: "Ruin Swing", s: `nat 16+, spend momentum · +<span class="cr">2d10</span>; ED 2+: +<span class="cr">4d10</span>`, max: 1, left: 1, glow: true })}
+    ${row({ u: "atwill", act: "Std", n: "Second Edge", s: `nat odd miss · <span class="cr">2d6</span> to an engaged foe` })}
+    ${row({ u: "battle", act: "Int", n: "Stand Fast", s: `ally next to you is hit · take it instead`, max: 1, left: 0, spent: true })}
+    <div class="sub-h">Powers &amp; actions</div>
+    ${row({ u: "arc", act: "Qck", n: "Last Wall", s: `allies next to you +2 AC this battle`, max: 1, left: 1 })}
+    ${row({ u: "recharge", act: "Qck", n: "Iron Breath", s: `heal with a recovery +<span class="cr">2d10</span>`, rch: 11, left: 1 })}
+    ${row({ u: "action", act: "Qck", n: "Rally", s: `spend a recovery · <b style="color:var(--l13a-hit)">free</b> (first this battle)` })}
+    ${row({ u: "action", act: "Move", n: "Disengage", s: `<b style="color:var(--l13a-ink)">12+</b> · 2 foes engaged` })}
+    ${row({ u: "action", act: "Int", n: "Intercept · Assist", s: `pre-printed rows, as on the paper sheet` })}
+    </div></div>`;
+  const right = `<div class="col">
+    <div class="wreath"><div class="thr">Staggered<b>44</b></div>
+      <div class="oval"><svg viewBox="0 0 96 64"><ellipse cx="48" cy="32" rx="46" ry="30" fill="none" stroke="var(--shape)" stroke-width="1.5"/><ellipse cx="48" cy="32" rx="42" ry="26" fill="none" stroke="var(--shape)" stroke-width=".8" stroke-dasharray="1 2.5"/></svg>
+        <div class="in"><span><b>38</b><small>of 88 HP</small></span></div></div><!-- hp.value / hp.max -->
+      <div class="thr">Dead<b>−44</b></div></div>
+    <div class="bar" style="margin:0"><i class="fill stag" style="width:43%"></i><i class="tick" style="left:50%"></i></div>
+    <div class="rec"><div><div class="lab" style="margin-bottom:4px">Recoveries <span class="sm"><b>7/9</b></span></div><span class="pips">${sq(9, 7)}</span></div>
+      <button class="rdie"><span class="c"><span><small>avg</small><b>33</b></span></span><span class="f">5d10+6</span></button></div><!-- recoveries.value/max/formula/avg -->
+    <div class="edrow"><div class="ed">2</div><div class="edtx"><span class="t">Escalation die</span><span><span class="par">even</span> <span class="sm">+2 atk</span></span></div></div>
+    <div class="conds">${[["neu", "Engaged · 2", "cross"], ["good", "+1 AC · EoT", "shieldg"], ["neu", "Staggered", "swirl"]].map(([k, t, g]) => `<span class="cnd ${k} nosv">${G[g]} ${t}</span>`).join("")}</div><!-- actor.effects -->
+    <div class="st">Usage</div><!-- built from powers by system.powerUsage.value; boxes = quantity/maxQuantity -->
+    <div class="utab">
+      <div class="u-recharge"><span class="uh">At-will &amp; recharge</span><span class="ui"><i class="sq on"></i>Iron Breath 11+</span><span class="ui">Pressing Strike</span><span class="ui">Second Edge</span></div>
+      <div class="u-battle"><span class="uh">${G.battle} Per battle</span><span class="ui"><i class="sq on"></i>Ruin Swing</span><span class="ui sp"><i class="sq"></i>Stand Fast</span><span class="ui"><i class="sq on"></i>Rally free</span></div>
+      <div class="u-arc"><span class="uh">${G.arc} Per arc</span><span class="ui"><i class="sq on"></i>Last Wall</span><span class="ui"><i class="sq on"></i><i class="sq"></i>Potion</span></div>
+    </div>
+    <div class="st">Feats</div><!-- system.feats.N on each power, tier.value -->
+    <div class="featl">
+      <div class="f"><span class="tier">A</span><span>Ruin Swing<small>keep momentum after using it</small></span></div>
+      <div class="f"><span class="tier">A</span><span>Pressing Strike<small>push 2 instead of 1</small></span></div>
+      <div class="f"><span class="tier">C</span><span>Ruin Swing<small>trigger becomes nat 14+</small></span></div>
+    </div>
+  </div>`;
+  return `<div class="win dash l13a${theme === "dark" ? " theme-dark" : ""}">
+    <div class="win-h">${G.user}<span class="ttl">${F.name}</span><button class="ctl">⋮</button><button class="ctl">×</button></div>
+    <div class="sheet"><div class="band"></div>${top}${tabs}<div class="grid3">${left}${centre}${right}</div></div></div>`;
+}
+document.getElementById("out").innerHTML = `<div class="mock-label">Level 5 dwarf fighter · dashboard</div>
+  <div class="mock-pair">${sheet("light")}${sheet("dark")}</div>
+  <p class="mock-note"><b>Dashboard.</b> Top strip mirrors the paper sheet: name and advances, the six ability medallions with PD/MD brackets, the defense shields, initiative and the level star. Left column: One Unique Thing, backgrounds with dotted leaders (click = skill check star), icon dice, talents. Centre: the "features, talents &amp; powers" table, one row per power with the action column first, basic attacks and the pre-printed Rally/Disengage/Intercept/Assist rows included; the fighter's momentum and flexible chooser sit above it. Right: HP in an oval with staggered and dead values on either side (as printed on the official sheet), recoveries, escalation die, conditions, the At-will &amp; recharge / Per battle / Per arc usage table (its boxes are the same counters as the row pips, so ticking one ticks the other) and feats by tier. Compared with the rail: more on one screen and familiar to paper players, but the power text only fits as one summary line, the three columns get cramped below 860px, and a wizard with 15 spells overflows the centre column. Recommendation stays with the rail.</p>`;
+</script>
+</body></html>

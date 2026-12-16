@@ -1,0 +1,422 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>13th Age 2e power card catalogue (mockup)</title>
+<link rel="stylesheet" href="13a-base.css">
+<style>
+/* ===== shared with 13a-sheet-rail.html (copied so each page stands alone) ===== */
+/* ---------- page ---------- */
+h1.page { margin: 0 0 4px; font: 22px "Almendra SC", serif; color: #f0e2c0; letter-spacing: .03em; }
+p.lead { margin: 0 0 18px; color: #c8c8c8; max-width: 1660px; font: 13px/1.45 "Sofia Sans Condensed", sans-serif; }
+.mock-pair + .mock-label { margin-top: 18px; }
+button { font: inherit; cursor: pointer; }
+
+/* ---------- Foundry V14 window stand-in ---------- */
+.win { width: 820px; height: 760px; display: flex; flex-direction: column; border: 1px solid #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 14px #000b; }
+.win-h { flex: none; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 600 13.5px/1 var(--l13a-f-ui); background: #DCD6CA; color: #1d1a16; border-bottom: 1px solid #A89F8C; }
+.theme-dark .win-h, .win.theme-dark .win-h { background: #0B0A09; color: #EDE3CF; border-bottom-color: #3A3226; }
+.win-h .ttl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win-h .ctl { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; border: 0; background: transparent; color: inherit; font: 700 16px/1 sans-serif; }
+.win-h .ctl:hover { background: #0002; }
+.win-h svg { flex: none; }
+
+/* ---------- sheet frame ---------- */
+.sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.band { flex: none; height: 6px; background-color: var(--l13a-plum); background-image: radial-gradient(circle at 3px 3px, #ffffff14 0 2px, transparent 2.5px), radial-gradient(circle at 9px 3px, #0000001a 0 1.5px, transparent 2px); background-size: 12px 6px; }
+.theme-dark .band, .theme-dark.band { height: 5px; background: #000; border-bottom: 1px solid var(--l13a-gold-rule); }
+.hdr { flex: none; height: 96px; box-sizing: border-box; display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: center; padding: 6px 12px 6px 10px; border-bottom: 1px solid var(--l13a-line); }
+.portrait { width: 84px; height: 84px; padding: 2px; border: 1px solid var(--l13a-gold); background: var(--l13a-paper); box-sizing: content-box; }
+.portrait svg { display: block; }
+.who { min-width: 0; }
+.who .nm { font: 22px/1.05 var(--l13a-f-head); color: var(--l13a-ink); -webkit-text-stroke: .025em currentColor; letter-spacing: .02em; }
+.who .sub { font: 500 12.5px/1.3 var(--l13a-f-ui); color: var(--l13a-muted); margin: 2px 0 3px; }
+.who .out { font: italic 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.who .out .lbl { font: 600 9.5px/1 var(--l13a-f-ui); font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-gold); margin-right: 5px; }
+.hright { display: flex; align-items: center; gap: 10px; }
+.lvl { position: relative; width: 46px; height: 46px; }
+.lvl b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 20px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.lvl small { position: absolute; left: 0; right: 0; bottom: -11px; text-align: center; font: 600 9.5px/1 var(--l13a-f-ui); color: var(--l13a-muted); text-transform: uppercase; letter-spacing: .06em; }
+.adv { display: grid; gap: 3px; justify-items: start; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 10px; font: 500 11px/1 var(--l13a-f-ui); color: var(--l13a-ink); white-space: nowrap; background: transparent; }
+.tri { display: inline-flex; gap: 1px; color: var(--shape); font-size: 9px; letter-spacing: -1px; }
+.editbtn { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-muted); }
+
+/* shape colour: navy outlines on light, gold on dark (guide §4.3) */
+.l13a { --shape: var(--l13a-navy); --temp: #2A8FA0; }
+.l13a.theme-dark, .theme-dark .l13a { --shape: var(--l13a-gold); --temp: #5CC6D6; }
+
+/* ---------- body: rail + pane ---------- */
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px 1fr; }
+.rail { border-right: 1px solid var(--l13a-line); padding: 8px 10px 8px 10px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; background: var(--l13a-paper); }
+.pane { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+
+/* section title with curled ends (guide §4.1) */
+.st { display: flex; align-items: center; gap: 6px; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); letter-spacing: .06em; margin: 1px 0 2px; white-space: nowrap; }
+.st::before, .st::after { content: ""; flex: 1; height: 8px; min-width: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23977219' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
+              linear-gradient(var(--l13a-gold-rule), var(--l13a-gold-rule)) 7px 4.5px / calc(100% - 7px) 1px no-repeat; }
+.st::after { transform: scaleX(-1); }
+.theme-dark .st::before, .theme-dark .st::after { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23B08A3A' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
+  linear-gradient(var(--l13a-gold-rule), var(--l13a-gold-rule)) 7px 4.5px / calc(100% - 7px) 1px no-repeat; }
+.st .gl { color: var(--l13a-gold); display: inline-flex; }
+
+/* labels */
+.lab { font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); }
+.num { font-family: var(--l13a-f-ui); font-variant-numeric: tabular-nums; }
+
+/* ---------- vitals ---------- */
+.hp-top { display: flex; align-items: baseline; gap: 6px; }
+.hp-top .big { font: 500 26px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
+.hp-top .big small { font-size: 16px; color: var(--l13a-muted); }
+.hp-top .tmp { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 600 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.hp-top .tmp::before { content: ""; width: 9px; height: 9px; background: var(--temp); border-radius: 2px; }
+.bar { position: relative; height: 14px; margin: 5px 0 2px; border: 1px solid var(--l13a-muted); background: var(--l13a-paper-2); border-radius: 2px; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--l13a-hit); }
+.bar .fill.stag { background: var(--l13a-staggered); }
+.bar .fill.dying { background: var(--l13a-dead); right: 0; left: auto; }
+.bar .temp { position: absolute; left: 0; top: 0; height: 4px; background: var(--temp); }
+.bar .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--l13a-ink); }
+.hp-sub { display: flex; justify-content: space-between; font: 500 11px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+.hp-sub b { color: var(--l13a-ink); font-weight: 600; }
+.rec { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
+.pips { display: inline-flex; gap: 3px; align-items: center; }
+.sq { width: 11px; height: 11px; border: 1.5px solid var(--shape); box-sizing: border-box; }
+.sq.on { background: var(--shape); }
+.rdie { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--l13a-ink); padding: 0; }
+.rdie .c { width: 30px; height: 30px; border: 1.5px solid var(--shape); border-radius: 50%; display: grid; place-items: center; text-align: center; line-height: .9; }
+.rdie .c b { font: 600 13px/1 var(--l13a-f-ui); display: block; }
+.rdie .c small { font: 600 7.5px/1 var(--l13a-f-ui); text-transform: uppercase; color: var(--l13a-muted); display: block; }
+.rdie .f { font: 500 12px/1.1 var(--l13a-f-ui); text-align: left; }
+.rdie .f small { display: block; color: var(--l13a-muted); font-size: 10.5px; }
+
+/* defenses */
+.defs { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2px; }
+.shield { position: relative; display: grid; justify-items: center; gap: 2px; }
+.shield .v { position: absolute; left: 0; right: 0; top: 9px; text-align: center; font: 500 18px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
+.shield.ac .v { font-size: 22px; top: 11px !important; }
+.shield .mk { position: absolute; right: -6px; top: -3px; font: 700 10px/1 var(--l13a-f-ui); }
+.mk.up { color: var(--l13a-hit); } .mk.dn { color: var(--l13a-miss); }
+.init { display: grid; justify-items: center; gap: 2px; border: 0; background: transparent; padding: 0; color: var(--l13a-ink); }
+.init .c { width: 34px; height: 34px; border: 1.5px solid var(--shape); border-radius: 50%; display: grid; place-items: center; font: 500 16px/1 var(--l13a-f-ui); margin-bottom: 7px; }
+.edrow { display: flex; align-items: center; gap: 9px; }
+.ed { width: 40px; height: 40px; border-radius: 6px; background: var(--l13a-esc); box-shadow: inset 0 0 0 2px var(--l13a-esc), inset 0 0 0 3px #E3B341; display: grid; place-items: center; font: 700 24px/1 var(--l13a-f-ui); color: #fff; flex: none; }
+.ed.zero { background: transparent; box-shadow: none; border: 1.5px solid var(--l13a-muted); color: var(--l13a-muted); }
+.edtx { display: grid; gap: 3px; }
+.edtx .t { font: 600 12.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.par { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border-radius: 9px; font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; border: 1px solid var(--shape); color: var(--shape); }
+
+/* conditions (guide §5.14) */
+.conds { display: flex; flex-wrap: wrap; gap: 4px; }
+.cnd { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 0 0 6px; border: 1px solid; border-radius: 10px; font: 500 11px/1 var(--l13a-f-ui); background: var(--l13a-paper); overflow: hidden; white-space: nowrap; }
+.cnd.bad { color: var(--l13a-miss); border-color: var(--l13a-miss); }
+.cnd.good { color: var(--l13a-hit); border-color: var(--l13a-hit); }
+.cnd.neu { color: var(--shape); border-color: var(--shape); }
+.cnd .sv { align-self: stretch; display: grid; place-items: center; padding: 0 6px; margin-left: 1px; border-left: 1px solid currentColor; font-weight: 700; }
+.cnd.nosv { padding-right: 7px; }
+
+/* abilities */
+.abil { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 0; }
+.ab { position: relative; display: grid; justify-items: center; border: 0; background: transparent; padding: 0; color: var(--l13a-ink); }
+.ab .md { position: relative; width: 40px; height: 40px; }
+.ab .md b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 17px/1 var(--l13a-f-ui); }
+.ab .sc { position: absolute; left: 7px; top: -1px; min-width: 15px; height: 13px; padding: 0 1px; box-sizing: border-box; display: grid; place-items: center; font: 600 9.5px/1 var(--l13a-f-ui); background: var(--l13a-paper); border: 1px solid var(--shape); color: var(--l13a-ink); }
+.ab .k { font: 600 10px/1 var(--l13a-f-ui); letter-spacing: .06em; color: var(--l13a-muted); margin-top: 1px; }
+.brk { grid-column: 1 / -1; position: relative; height: 13px; margin: 4px 6px 4px; }
+.brk::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 4px; border: 1px solid var(--shape); border-top: 0; }
+.brk span { position: absolute; left: -2px; top: -1px; padding: 0 3px; background: var(--l13a-paper); font: 700 10px/1 var(--l13a-f-ui); color: var(--shape); letter-spacing: .06em; }
+.brk i { position: absolute; top: 3.5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--shape); }
+
+/* icon chips (compact, rail footer) */
+.icons { display: grid; gap: 3px; }
+.ic { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 3px; border: 1px solid var(--l13a-line); border-radius: 11px; font: 500 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); background: transparent; }
+.ic .med { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--l13a-gold); display: grid; place-items: center; color: var(--l13a-gold); flex: none; }
+.ic .rel { font-weight: 700; width: 9px; text-align: center; }
+.rel.p { color: var(--l13a-hit); } .rel.c { color: var(--l13a-gold); } .rel.n { color: var(--l13a-miss); }
+.ic .dd { margin-left: auto; display: inline-flex; gap: 2px; }
+.d6 { width: 10px; height: 10px; border: 1.3px solid var(--l13a-gold); box-sizing: border-box; border-radius: 1.5px; }
+.d6.six { background: var(--l13a-gold); }
+.d6.five { background: linear-gradient(135deg, var(--l13a-gold) 50%, transparent 50%); }
+
+/* ---------- pane ---------- */
+.tabs { flex: none; display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--l13a-line); height: 32px; align-items: stretch; }
+.tabs button { border: 0; background: transparent; padding: 0 10px; font: 600 12px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: var(--l13a-ink); border-bottom-color: var(--l13a-crimson); }
+.scroll { flex: 1; min-height: 0; overflow: hidden; padding: 8px 12px 8px 12px; position: relative; }
+.scroll::after { content: ""; position: absolute; right: 2px; top: 8px; width: 4px; height: 58%; border-radius: 2px; background: var(--l13a-line); }
+
+/* turn strip + class tracker */
+.strip { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--l13a-paper-2); border: 1px solid var(--l13a-line); border-radius: 3px; margin-bottom: 6px; flex-wrap: wrap; }
+.strip .lab { margin-right: 1px; }
+.act { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1.5px solid var(--shape); border-radius: 3px; font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--shape); background: transparent; }
+.act.used { border-color: var(--l13a-muted); color: var(--l13a-muted); text-decoration: line-through; border-style: dashed; }
+.vsep { width: 1px; align-self: stretch; background: var(--l13a-line); }
+.strip .push { margin-left: auto; }
+.cls { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--l13a-line); border-left: 4px solid var(--l13a-gold-rule); border-radius: 3px; margin-bottom: 8px; background: var(--l13a-card); }
+.cls .cn { grid-row: span 2; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .08em; }
+.cls .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; }
+.cls .row + .row { border-top: 1px solid var(--l13a-line); padding-top: 4px; margin-top: 3px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--shape); box-sizing: border-box; }
+.dot.on { background: var(--shape); }
+.free { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 2px; background: var(--l13a-crit); color: var(--l13a-on-crit); font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.tgl { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 3px; border-radius: 11px; border: 1.5px solid var(--l13a-gold-rule); background: var(--l13a-crit); color: var(--l13a-on-crit); font: 700 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.tgl i { width: 16px; height: 16px; border-radius: 50%; background: var(--l13a-on-crit); }
+.sm { font: 500 11.5px/1.25 var(--l13a-f-ui); color: var(--l13a-muted); }
+.sm b { color: var(--l13a-ink); font-weight: 600; }
+.opt { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 3px; font: 500 11px/1 var(--l13a-f-ui); color: var(--l13a-ink); background: var(--l13a-paper); }
+.opt.lit { background: var(--l13a-trigger-lit); border-color: var(--l13a-gold-rule); color: var(--l13a-on-crit); font-weight: 600; }
+
+/* power groups (guide §5.8) */
+.grp { margin-bottom: 7px; }
+.gh { display: flex; align-items: center; gap: 6px; height: 24px; border-bottom: 1.5px solid var(--l13a-gold-rule); }
+.gh .car { color: var(--l13a-gold); font-size: 10px; width: 10px; }
+.gh .gn { font: 14px/1 var(--l13a-f-head); color: var(--l13a-ink); letter-spacing: .03em; }
+.gh .cnt { font: 600 11px/1 var(--l13a-f-ui); color: var(--l13a-muted); }
+.gh .r { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.pill { height: 18px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--l13a-muted); background: transparent; color: var(--l13a-ink); font: 600 10.5px/1 var(--l13a-f-ui); }
+.pill.on { background: var(--shape); border-color: var(--shape); color: var(--l13a-paper); }
+.pin { color: var(--l13a-gold); display: inline-flex; }
+.gh.closed { border-bottom-color: var(--l13a-line); }
+
+/* power row (guide §5.7) */
+.pr { display: grid; grid-template-columns: 5px 34px minmax(0, 1fr) auto auto 24px; column-gap: 7px; align-items: center; min-height: 28px; border-bottom: 1px solid var(--l13a-line); background: var(--l13a-card); }
+.pr .ub { align-self: stretch; background: var(--u); }
+.pr .at { font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .04em; color: var(--l13a-muted); text-transform: uppercase; }
+.pr .mid { min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.pr .n { font: 600 13.5px/1.2 var(--l13a-f-body); color: var(--l13a-ink); }
+.pr .s { font: 500 12px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); overflow: hidden; text-overflow: ellipsis; }
+.cr { color: var(--l13a-crimson); font-weight: 700; }
+.pr .tc { display: inline-flex; gap: 3px; }
+.tchip { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border: 1px solid var(--l13a-muted); border-radius: 2px; font: 600 10px/1 var(--l13a-f-ui); color: var(--l13a-muted); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.tchip.met { border-color: var(--l13a-gold-rule); color: var(--l13a-ink); box-shadow: inset 3px 0 0 var(--l13a-gold-rule); padding-left: 7px; }
+.tchip.prov { border-style: dashed; color: var(--l13a-miss); border-color: var(--l13a-miss); }
+.up2 { display: inline-flex; gap: 3px; align-items: center; }
+.rbtn { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-crimson); padding: 0; }
+.upip { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--shape); box-sizing: border-box; display: grid; place-items: center; }
+.upip.on { background: var(--shape); }
+.upip.cyc { outline: 1.5px dotted var(--shape); outline-offset: 2px; }
+.spentg { color: var(--l13a-muted); display: inline-flex; }
+.rch { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 2px; background: transparent; border: 1px solid var(--l13a-recharge); color: var(--l13a-ink); font: 700 10.5px/1 var(--l13a-f-ui); }
+.theme-dark .rch { border-color: var(--l13a-navy); }
+.pr.spent .n { text-decoration: line-through; }
+.pr.spent > *:not(.up2) { opacity: .55; }
+.pr.spent .ub { background: var(--l13a-muted); }
+.pr.glow { box-shadow: inset 0 0 0 1px var(--l13a-gold-rule); background: linear-gradient(90deg, color-mix(in srgb, var(--l13a-crit) 22%, var(--l13a-card)), var(--l13a-card) 60%); }
+
+/* combat action rows: 2 x 2 */
+.acts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+.acts .pr { grid-template-columns: 5px 34px minmax(0, 1fr) auto; }
+
+/* expanded power card */
+.pc { border: 1px solid var(--l13a-line); background: var(--l13a-card); margin: 0 0 0; border-left: 0; }
+.pc-h { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 8px; background: var(--u); color: var(--l13a-on-band); }
+.pc-h .at { font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; border: 1px solid #fff8ec99; padding: 2px 4px; border-radius: 2px; }
+.pc-h .t { font: 15px/1 var(--l13a-f-head); letter-spacing: .03em; }
+.pc-h .us { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 600 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.pc-h .rbtn { color: var(--l13a-on-band); border-color: #fff8ec99; }
+.pc-b { padding: 5px 10px 6px; font: 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
+.pc-b .rg { font-style: italic; color: var(--l13a-muted); }
+.pc-b .ln b { font-weight: 600; }
+.trg { margin: 2px 0 2px 12px; padding: 1px 7px; border-left: 3px solid transparent; }
+.trg i { font-style: italic; font-weight: 600; }
+.trg.met { border-left-color: var(--l13a-gold-rule); }
+.trg.met .ok { font: 700 10px/1 var(--l13a-f-ui); color: var(--l13a-ink); border: 1px solid var(--l13a-gold-rule); border-radius: 2px; padding: 1px 4px; margin-left: 5px; text-transform: uppercase; vertical-align: 1px; }
+.feat { display: grid; grid-template-columns: 16px 1fr; gap: 7px; align-items: start; padding: 3px 10px; font: 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-ink); background: var(--l13a-adv); border-top: 1px solid var(--l13a-line); }
+.feat.champ { background: var(--l13a-champ); } .feat.epic { background: var(--l13a-epic); }
+.tier { width: 14px; height: 14px; border-radius: 50%; border: 1.2px solid var(--l13a-ink); display: grid; place-items: center; font: 700 9px/1 var(--l13a-f-ui); margin-top: 1px; }
+.morefeat { display: block; width: 100%; text-align: left; padding: 2px 10px; border: 0; border-top: 1px solid var(--l13a-line); background: var(--l13a-card); color: var(--l13a-link); font: 600 11px/1.4 var(--l13a-f-ui); }
+.pc-f { display: flex; border-top: 1px solid var(--l13a-line); }
+.pc-f span { flex: 1; text-align: center; padding: 3px 0; font: 600 10px/1.2 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); border-left: 1px solid var(--l13a-line); }
+.pc-f span:first-child { border-left: 0; }
+.pcw { display: grid; grid-template-columns: 5px 1fr; border-bottom: 1px solid var(--l13a-line); }
+.pcw .ub { background: var(--u); }
+
+/* usage colours */
+.u-atwill { --u: var(--l13a-atwill); } .u-battle { --u: var(--l13a-battle); } .u-arc { --u: var(--l13a-arc); }
+.u-recharge { --u: var(--l13a-recharge); } .u-cyclic { --u: var(--l13a-other); } .u-basic { --u: var(--l13a-item); } .u-action { --u: var(--l13a-muted); }
+
+/* ---------- third variant: rail at 0 HP ---------- */
+.mini { width: 232px; border: 1px solid #000; border-radius: 4px; overflow: hidden; box-shadow: 0 0 10px #000a; }
+.mini .rail { border-right: 0; height: auto; }
+.skulls { display: flex; align-items: center; gap: 5px; }
+.skull { width: 18px; height: 18px; color: var(--l13a-muted); }
+.skull.on { color: var(--l13a-ink); }
+.dsave { margin-left: auto; height: 24px; padding: 0 9px; border: 0; border-radius: 3px; background: var(--l13a-dead); color: #fff; font: 700 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.theme-dark .dsave { box-shadow: inset 0 0 0 1px var(--l13a-miss); }
+.dz { color: var(--l13a-miss); font-weight: 600; font-size: 11px; }
+.dying-lab { color: var(--l13a-miss); font-weight: 700; }
+/* ===== catalogue only ===== */
+.panel { width: 580px; padding: 10px 12px 12px; border-radius: 4px; box-shadow: 0 0 10px #0009; box-sizing: border-box; }
+.panel .cap { font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); margin: 0 0 6px; }
+.panel .pcw + .cap, .panel .pr + .cap { margin-top: 12px; }
+.u-desperate { --u: var(--l13a-arc); }
+.desp { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 2px; border: 1px dashed var(--l13a-on-band); font: 700 9.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.tchip.desp2 { border-style: dashed; }
+.pcw.spent .pc-h { background: var(--l13a-muted); }
+.pcw.spent .ub { background: var(--l13a-muted); }
+.pcw.spent .pc-h .t { text-decoration: line-through; }
+.pcw.spent .pc-b, .pcw.spent .feat, .pcw.spent .pc-f { opacity: .55; }
+.theme-dark .pcw.spent .pc-h { background: #5E5446; }
+.trg.lit { background: var(--l13a-trigger-lit); border-left-color: var(--l13a-gold-rule); color: var(--l13a-on-crit); }
+.theme-dark .trg.lit { border-left-color: #FFF1C4; }
+.trg.lit .who { font: 600 10.5px/1 var(--l13a-f-ui); margin-left: 6px; padding: 1px 5px; border-radius: 8px; background: #2B1A0018; }
+.trg.no { opacity: .45; }
+.trg.unk i { text-decoration: underline dashed; text-underline-offset: 3px; }
+.trg .st8 { font: 600 10px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .04em; margin-left: 6px; }
+.morefeat.open { color: var(--l13a-muted); }
+.uh-pips { display: inline-flex; gap: 3px; align-items: center; }
+.uh-pips .upip { border-color: var(--l13a-on-band); } .uh-pips .upip.on { background: var(--l13a-on-band); }
+.uh-pips .spentg { color: var(--l13a-on-band); opacity: .8; }
+.rch2 { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 2px; border: 1px solid var(--l13a-on-band); font: 700 10.5px/1 var(--l13a-f-ui); color: var(--l13a-on-band); background: transparent; }
+.legend { display: grid; gap: 3px; }
+.legend .k { font: 600 10px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); width: 92px; display: inline-block; }
+.legend .trg { margin-left: 0; font: 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
+.legend .trg.lit { color: var(--l13a-on-crit); }
+.gly { display: flex; gap: 14px; flex-wrap: wrap; font: 500 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.gly span { display: inline-flex; align-items: center; gap: 5px; }
+.gly svg { color: var(--shape); }
+</style></head>
+<body class="mock">
+<h1 class="page">13th Age 2e power cards: collapsed rows and expanded cards</h1>
+<p class="lead">Component catalogue for style guide §5.7 (power card), §5.8 (groups) and the trigger states. Escalation die is 2 in every specimen. Each row: light left, dark right, at the rail's power-pane width. Every power, name and line of text is made up. Data paths are in HTML comments.</p>
+<div id="out"></div>
+<script>
+/* ===== small SVG kit (shapes from the official sheet, drawn by us) ===== */
+const starPts = (cx, cy, R, r, n = 8) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, d = i % 2 ? r : R; return `${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`; }).join(" ");
+const star8 = (s = 46, dash = false) => `<svg width="${s}" height="${s}" viewBox="0 0 46 46"><polygon points="${starPts(23, 23, 22, 17.5)}" fill="none" stroke="var(--shape)" stroke-width="1.5" ${dash ? 'stroke-dasharray="2 2"' : ""}/></svg>`;
+const shieldSvg = w => { const h = Math.round(w * 1.14); return `<svg width="${w}" height="${h}" viewBox="0 0 40 46"><path d="M3 3.5 Q20 0.5 37 3.5 V20 C37 33 29 40 20 44.5 C11 40 3 33 3 20 Z" fill="none" stroke="var(--shape)" stroke-width="${(1.5 * 40 / w).toFixed(2)}"/></svg>`; };
+const medal = () => { const pts = []; for (let i = 0; i < 96; i++) { const a = 2 * Math.PI * i / 96; const dd = [45, 135, 225, 315].map(x => Math.abs(((a * 180 / Math.PI - x + 540) % 360) - 180)); const m = Math.min(...dd); const r = m < 7 ? 17.5 - (7 - m) * 0.45 : 17.5; pts.push(`${(20 + r * Math.cos(a)).toFixed(2)},${(20 + r * Math.sin(a)).toFixed(2)}`); } return `<svg width="40" height="40" viewBox="0 0 40 40"><polygon points="${pts.join(" ")}" fill="none" stroke="var(--shape)" stroke-width="1.5"/></svg>`; };
+const G = { /* 14px glyphs, currentColor */
+  battle: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M4.5 4.5l7 7M11.5 4.5l-7 7M3.8 7.2l2 -2M10.2 5.2l2 2"/></svg>`,
+  arc: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-4"/><path d="M12.6 1.3v3.2H9.4"/></svg>`,
+  cyc: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.8"><circle cx="8" cy="8" r="6.2"/></svg>`,
+  atwill: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8c2-3.5 4-3.5 6 0s4 3.5 6 0"/></svg>`,
+  d20: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1l6 3.5v7L8 15l-6-3.5v-7z"/><path d="M8 4.2l3.6 6.2H4.4z"/><path d="M8 1v3.2M14 11.5l-2.4-1.1M2 11.5l2.4-1.1"/></svg>`,
+  pin: `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M10.5 1.5l4 4-2 1-2.5 2.5.5 3.5-1.5 1.5-3-3L2 15l-1-1 4-4-3-3L3.5 5.5 7 6l2.5-2.5z"/></svg>`,
+  pencil: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M11 2.5l2.5 2.5L6 12.5 2.8 13.2 3.5 10z"/></svg>`,
+  swirl: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 8.2c.8-.4.6-1.6-.4-1.6-1.4 0-1.9 1.8-.9 2.8 1.4 1.4 4.2.4 4.2-1.8C10.9 5 8.6 3.6 6.4 4.2 3.5 5 2.8 9 4.6 11.2c2.4 2.9 8 2.3 9.2-1.5"/></svg>`,
+  flame: `<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1c1 3 4 4.5 4 8.3A4 4 0 0 1 4 9.5C4 7.3 5.3 6 6 4.5c.4 1.6 1.2 2.3 2 2.6C8.6 5.2 8.5 3 8 1z"/></svg>`,
+  cross: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l10 10M13 3L3 13"/></svg>`,
+  shieldg: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 2.5h11V8c0 3.3-2.6 5.2-5.5 6.5C5.1 13.2 2.5 11.3 2.5 8z"/></svg>`,
+  user: `<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 15c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5z"/></svg>`,
+};
+const skull = on => `<svg class="skull${on ? " on" : ""}" viewBox="0 0 18 18"><path d="M9 1.5C5 1.5 2.5 4.2 2.5 7.6c0 2.1 1 3.6 2.3 4.4V15h8.4v-3c1.3-.8 2.3-2.3 2.3-4.4C15.5 4.2 13 1.5 9 1.5z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.3"/><circle cx="6.4" cy="8" r="1.6" fill="${on ? "var(--l13a-paper)" : "currentColor"}"/><circle cx="11.6" cy="8" r="1.6" fill="${on ? "var(--l13a-paper)" : "currentColor"}"/><path d="M7.5 15v-2M10.5 15v-2" stroke="${on ? "var(--l13a-paper)" : "currentColor"}" stroke-width="1"/></svg>`;
+const ICONSYM = {
+  archmage: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><polygon points="${starPts(8, 8, 7.5, 3, 4)}"/></svg>`,
+  shadow: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M11 2a6 6 0 1 0 3 10.5A5 5 0 0 1 11 2z"/></svg>`,
+  dwarf: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M1 14L6 4l3 5 2-3 4 8z"/></svg>`,
+  emperor: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13V5l3 3 3-5 3 5 3-3v8z"/></svg>`,
+};
+const portrait = (hue, theme) => { const dk = theme === "dark"; return `<svg width="84" height="84" viewBox="0 0 84 84"><defs><radialGradient id="pg${hue}${theme}" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="hsl(${hue} 30% ${dk ? 34 : 72}%)"/><stop offset="1" stop-color="hsl(${hue} 30% ${dk ? 16 : 52}%)"/></radialGradient></defs><rect width="84" height="84" fill="url(#pg${hue}${theme})"/><circle cx="42" cy="34" r="15" fill="hsl(${hue} 20% ${dk ? 60 : 30}%)"/><path d="M12 84c2-20 14-29 30-29s28 9 30 29z" fill="hsl(${hue} 20% ${dk ? 60 : 30}%)"/></svg>`; };
+
+/* ===== component renderers ===== */
+const sq = (n, on) => Array.from({ length: n }, (_, i) => `<i class="sq${i < on ? " on" : ""}"></i>`).join("");
+const dots = (n, on) => Array.from({ length: n }, (_, i) => `<i class="dot${i < on ? " on" : ""}"></i>`).join("");
+
+function usage(p) { // usage pips at the right of a row
+  if (p.u === "atwill" || p.u === "basic" || p.u === "action") return p.extra || "";
+  if (p.u === "cyclic") return `<span class="up2"><!-- system.powerUsage.value = "cyclic"; free when system.attributes.escalation.value is even -->${p.free ? `<span class="free">free now</span>` : ""}<i class="upip cyc${p.left ? " on" : ""}"></i></span>`;
+  if (p.u === "recharge") return `<span class="up2"><!-- system.recharge.value; system.quantity.value -->${p.left ? "" : `<button class="rch" title="Roll recharge">${p.rch}+</button>`}${p.left ? `<i class="upip on"></i>` : `<span class="spentg">${G.battle}</span>`}</span>`;
+  const glyph = p.u === "arc" ? G.arc : G.battle;
+  const max = p.max || 1, left = p.left ?? max;
+  return `<span class="up2"><!-- system.quantity.value / system.maxQuantity.value -->${Array.from({ length: max }, (_, i) => i < left ? `<i class="upip on"></i>` : `<span class="spentg">${glyph}</span>`).join("")}</span>`;
+}
+function row(p) {
+  const chips = (p.chips || []).map(([t, c]) => `<span class="tchip${c ? " " + c : ""}">${t}</span>`).join("");
+  return `<div class="pr u-${p.u}${p.spent ? " spent" : ""}${p.glow ? " glow" : ""}">
+    <i class="ub"></i><span class="at">${p.act}</span><!-- system.actionType.value -->
+    <span class="mid"><span class="n">${p.n}</span><!-- item.name --><span class="s">${p.s}</span><!-- ${p.path || "system.attack.value · system.hit.value"} --></span>
+    <span class="tc">${chips}</span>${usage(p)}
+    <button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() -->
+  </div>`;
+}
+function actRow(p) {
+  return `<div class="pr u-action"><i class="ub"></i><span class="at">${p.act}</span><span class="mid"><span class="n">${p.n}</span><span class="s">${p.s}</span></span>${p.btn || `<button class="rbtn" title="Use">${G.d20}</button>`}</div>`;
+}
+const USAGE_TXT = { atwill: ["At-will", G.atwill], battle: ["Per battle", G.battle], arc: ["Per arc", G.arc], recharge: ["Recharge", G.battle], cyclic: ["Cyclic", G.cyc] };
+function card(p) {
+  const [ut, ug] = USAGE_TXT[p.u];
+  return `<div class="pcw u-${p.u}"><i class="ub"></i><div class="pc">
+    <div class="pc-h"><span class="at">${p.act}</span><span class="t">${p.n}</span>${p.free ? `<span class="free">free now</span>` : ""}
+      <span class="us">${ut} ${ug}</span><!-- CONFIG.ARCHMAGE.powerUsages[system.powerUsage.value] --><button class="rbtn" title="Roll">${G.d20}</button></div>
+    <div class="pc-b">${p.body}</div>
+    ${p.feats || ""}
+    <div class="pc-f">${p.tags.map(t => `<span>${t}</span>`).join("")}</div><!-- actionType · powerUsage · range · powerType · powerLevel -->
+  </div></div>`;
+}
+const grp = (name, cnt, right = "", open = true, pin = false) => `<div class="gh${open ? "" : " closed"}"><span class="car">${open ? "▼" : "▶"}</span>${pin ? `<span class="pin">${G.pin}</span>` : ""}<span class="gn">${name}</span><span class="cnt">${cnt}</span><span class="r">${right}</span></div>`;
+const filters = on => `<!-- filter state: flags.archmage.sheetDisplay.powers (user flag) -->` + ["All", "At-will", "Battle", "Arc", "Recharge"].map(f => `<button class="pill${f === on ? " on" : ""}">${f}</button>`).join("");
+
+/* catalogue card: like card() in the rail page, plus usage pips in the header and states */
+function card2(p) {
+  const UT = { atwill: ["At-will", G.atwill], battle: ["Per battle", G.battle], arc: ["Per arc", G.arc], recharge: ["Recharge " + (p.rch || 16) + "+", ""], cyclic: ["Cyclic", G.cyc], desperate: ["Arc", G.arc] };
+  const [ut, ug] = UT[p.u];
+  let pips = "";
+  if (p.max) pips = `<span class="uh-pips">${Array.from({ length: p.max }, (_, i) => i < p.left ? `<i class="upip on"></i>` : `<span class="spentg">${p.u === "battle" ? G.battle : G.arc}</span>`).join("")}</span><!-- system.quantity.value / system.maxQuantity.value -->`;
+  if (p.u === "recharge") pips = p.left ? `<span class="uh-pips"><i class="upip on"></i></span>` : `<button class="rch2" title="Roll recharge">roll ${p.rch}+</button><!-- item.recharge() -->`;
+  if (p.u === "cyclic") pips = `${p.free ? `<span class="free">free now</span>` : ""}<span class="uh-pips"><i class="upip cyc on" style="outline-color:var(--l13a-on-band)"></i></span>`;
+  return `<div class="pcw u-${p.u}${p.spent ? " spent" : ""}"><i class="ub"></i><div class="pc">
+    <div class="pc-h"><span class="at">${p.act}</span><span class="t">${p.n}</span>${p.u === "desperate" ? `<span class="desp">or desperate</span>` : ""}
+      <span class="us">${ut} ${ug} ${pips}</span><!-- CONFIG.ARCHMAGE.powerUsages[system.powerUsage.value] --><button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() --></div>
+    <div class="pc-b">${p.body}</div>${p.feats || ""}
+    <div class="pc-f">${p.tags.map(t => `<span>${t}</span>`).join("")}</div><!-- actionType · powerUsage · range · powerType/powerSource · powerLevel -->
+  </div></div>`;
+}
+const ln = (k, v, path) => `<div class="ln"><b>${k}:</b> ${v}</div><!-- system.${path}.value -->`;
+const feat = (t, txt, i) => `<div class="feat${t === "C" ? " champ" : t === "E" ? " epic" : ""}"><span class="tier">${t}</span><span>${txt}</span></div><!-- system.feats.${i}.{tier,isActive,description}.value -->`;
+
+const ROWS = () => [
+  row({ u: "atwill", act: "Std", n: "Spark Needle", s: `<span class="cr">+7</span> vs PD · <span class="cr">3d4</span> lightning (avg 7)` }),
+  row({ u: "battle", act: "Std", n: "Frost Lattice", s: `<span class="cr">+7</span> vs PD · 1d3 nearby · <span class="cr">4d6</span> (avg 14)`, chips: [["even hit"], ["odd miss"], ["ED 3+"]], max: 1, left: 1 }),
+  row({ u: "recharge", act: "Std", n: "Glass Thunder", s: `<span class="cr">+7</span> vs PD · <span class="cr">5d6</span> thunder (avg 17)`, rch: 11, left: 1 }),
+  row({ u: "recharge", act: "Std", n: "Glass Thunder", s: `spent · click 11+ to roll the recharge`, rch: 11, left: 0, spent: true }),
+  row({ u: "arc", act: "Qck", n: "Hearth Ward", s: `nearby ally gains <span class="cr">2d8</span> temp HP (avg 9)`, max: 2, left: 1 }),
+  row({ u: "cyclic", act: "Std", n: "Ember Script", s: `<span class="cr">+7</span> vs PD · <span class="cr">3d6+4</span> fire (avg 14)`, chips: [["ED 2+", "met"]], free: true, left: 1, glow: true }),
+  row({ u: "arc", act: "Std", n: "Last Light", s: `<span class="cr">+7</span> vs MD · <span class="cr">6d8</span> holy (avg 27)`, chips: [["desperate", "desp2"]], max: 1, left: 1, path: "powerUsage = daily-desperate (label Arc/desperate)" }),
+  row({ u: "battle", act: "Int", n: "Stand Fast", s: `ally next to you is hit · take the hit instead`, max: 1, left: 0, spent: true }),
+].join("");
+
+const SPEC = [
+  ["Collapsed rows (28px): at-will · per battle with trigger chips · recharge 11+ (ready, then spent) · per arc 2/arc (1 left) · cyclic free now · arc/desperate · spent per battle", () => `<div class="grp">${grp("Spells", 8, filters("All"))}${ROWS()}</div>`],
+  ["At-will", () => card2({ u: "atwill", act: "Std", n: "Spark Needle",
+    body: `<div class="rg">Ranged spell</div>${ln("Target", "one nearby or far away enemy", "target")}${ln("Attack", `<span class="cr">+7</span> vs PD`, "attack")}${ln("Hit", `<span class="cr">3d4</span> lightning damage <span class="sm">(avg 7)</span>`, "hit")}${ln("Miss", "—", "miss")}`,
+    feats: `<button class="morefeat">+2 feats (A, C) not taken</button>`, tags: ["Std", "At-will", "Ranged", "Spell", "Level 1"] })],
+  ["Per battle, with trigger rows and feats A / C / E (E untaken, behind “+1 feat”)", () => card2({ u: "battle", act: "Std", n: "Frost Lattice", max: 1, left: 1,
+    body: `<div class="rg">Ranged spell</div>${ln("Target", "1d3 nearby enemies in a group", "target")}${ln("Attack", `<span class="cr">+7</span> vs PD`, "attack")}${ln("Hit", `<span class="cr">4d6</span> cold damage <span class="sm">(avg 14)</span>`, "hit")}
+      <div class="trg"><i>Natural even hit:</i> the target is stuck until the end of its next turn.</div><!-- system.hitEven.value -->
+      ${ln("Miss", "half damage", "miss")}
+      <div class="trg"><i>Natural odd miss:</i> you take 2 cold damage as the lattice snaps back.</div><!-- system.missOdd.value -->
+      <div class="trg no"><i>Escalation 3+:</i> add one more target.<span class="st8">not yet · ED 2</span></div><!-- trigger in system.special.value -->`,
+    feats: feat("A", "The stuck effect lasts until the target saves (11+).", 0) + feat("C", "Targets 1d4 nearby enemies instead.", 1) + `<button class="morefeat">+1 feat (E) not taken</button>`,
+    tags: ["Std", "Per battle", "Ranged", "Spell", "Level 3"] })],
+  ["Recharge 11+ (ready)", () => card2({ u: "recharge", rch: 11, act: "Std", n: "Glass Thunder", left: 1,
+    body: `<div class="rg">Close-quarters spell</div>${ln("Target", "each enemy engaged with you", "target")}${ln("Attack", `<span class="cr">+7</span> vs PD`, "attack")}${ln("Hit", `<span class="cr">5d6</span> thunder damage <span class="sm">(avg 17)</span>, and the target pops free from you`, "hit")}${ln("Miss", "half damage", "miss")}<div class="ln sm">Recharge 11+ after the battle.</div><!-- system.recharge.value = 11 -->`,
+    tags: ["Std", "Recharge 11+", "Close", "Spell", "Level 3"] })],
+  ["Per arc, 2 uses (1 left)", () => card2({ u: "arc", act: "Qck", n: "Hearth Ward", max: 2, left: 1,
+    body: `<div class="rg">Ranged spell</div>${ln("Target", "you or one nearby ally", "target")}${ln("Effect", `the target gains <span class="cr">2d8</span> temporary hit points <span class="sm">(avg 9)</span>`, "effect")}`,
+    feats: feat("A", "The temporary hit points are 3d8 instead.", 0), tags: ["Qck", "2 / arc", "Ranged", "Spell", "Level 3"] })],
+  ["Cyclic (escalation die even → free now; the dotted ring marks the cyclic pip)", () => card2({ u: "cyclic", act: "Std", n: "Ember Script", free: true,
+    body: `<div class="rg">Ranged spell</div>${ln("Target", "one nearby enemy", "target")}${ln("Attack", `<span class="cr">+7</span> vs PD`, "attack")}${ln("Hit", `<span class="cr">3d6+4</span> fire damage <span class="sm">(avg 14)</span>`, "hit")}
+      <div class="trg met"><i>Escalation 2+:</i> you can target one more nearby enemy.<span class="ok">✓ ED 2</span></div>
+      <div class="ln sm">Cyclic: once per battle, or at-will while the escalation die is even.</div>`,
+    tags: ["Std", "Cyclic", "Ranged", "Spell", "Level 3"] })],
+  ["Arc / desperate (recovers when you are desperate: staggered with no recoveries)", () => card2({ u: "desperate", act: "Std", n: "Last Light", max: 1, left: 1,
+    body: `<div class="rg">Ranged spell</div>${ln("Target", "one nearby enemy", "target")}${ln("Attack", `<span class="cr">+7</span> vs MD`, "attack")}${ln("Hit", `<span class="cr">6d8</span> holy damage <span class="sm">(avg 27)</span>`, "hit")}${ln("Miss", "half damage", "miss")}
+      <div class="ln sm">Desperate: if this is spent and you are desperate, you can use it once more this battle.</div><!-- system.attributes.saves.desperateTriggered; actor.rechargeDesperate -->`,
+    tags: ["Std", "Arc / desperate", "Ranged", "Spell", "Level 5"] })],
+  ["Spent (per battle): header greys out, name struck, body dimmed", () => card2({ u: "battle", act: "Int", n: "Stand Fast", max: 1, left: 0, spent: true,
+    body: `${ln("Trigger", "an ally next to you is hit by an attack", "trigger")}${ln("Effect", "you take the hit instead, with your own defense", "effect")}<div class="ln sm">Back at the end of the battle.</div>`,
+    tags: ["Int", "Per battle", "Melee", "Talent", "Level 5"] })],
+  ["Trigger row states (one row, five states) and the usage glyphs", () => `<div class="legend">
+      <div class="trg"><span class="k">Idle (sheet)</span><i>Natural even hit:</i> the target is stuck.</div>
+      <div class="trg met"><span class="k">Met (sheet, ED)</span><i>Escalation 2+:</i> add one more target.<span class="ok">✓ ED 2</span></div>
+      <div class="trg lit"><span class="k" style="color:inherit">Lit (chat)</span><i>Natural even hit:</i> the target is stuck.<span class="who">Grub, Ana</span></div>
+      <div class="trg unk"><span class="k">Unknown</span><i>Natural 16+:</i> roll not made yet.</div>
+      <div class="trg no"><span class="k">Not met</span><i>Escalation 3+:</i> add one more target.</div>
+    </div>
+    <div class="gly" style="margin-top:10px"><span>${G.atwill} at-will</span><span>${G.battle} per battle / back at end of battle</span><span>${G.arc} per arc</span><span>${G.cyc} cyclic</span><span>${star8(16)} new level</span><span>${star8(16, true)} incremental advance</span></div>`],
+];
+document.getElementById("out").innerHTML = SPEC.map(([cap, f], i) => `
+  <div class="mock-label">${i + 1} · ${cap}</div>
+  <div class="mock-pair"><div class="panel l13a">${f()}</div><div class="panel l13a theme-dark">${f()}</div></div>`).join("") +
+  `<p class="mock-note" style="margin-top:14px"><b>Cards.</b> The collapsed row is the everyday view: a 5px usage bar, the action column (Std/Move/Qck/Int/Free as on the paper sheet), the name, a one-line summary with the attack and average damage in crimson, trigger chips, the usage pips and a roll button. Clicking the name expands the row into the card (the same element grows), the d20 button rolls without expanding. Header bands use the usage colours from the system (green, red, slate, blue; plum for cyclic) with the same hex in both modes, so the colour still says “per battle” in dark mode. Pips: filled = available; a spent pip shows its refresh glyph instead (crossed swords = back after the battle, circular arrow = back next arc); left click spends, right click restores. A spent recharge power turns its pip into a “roll 11+” button. Cyclic gets a dotted ring and a gold FREE NOW badge while the escalation die is even. Trigger rows on the sheet are plain, or gold-edged with “✓ ED 2” when an escalation condition is already met, or dimmed when it isn't; the full gold fill is reserved for chat, where a roll actually lit them, with the names of the targets. Untaken feats hide behind “+N feats”; taken ones show in their tier tint (blue A, mauve C, sand E). Footer cells repeat the facts the paper sheet prints: action, usage, range, kind, level.</p>`;
+</script>
+</body></html>

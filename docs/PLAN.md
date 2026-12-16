@@ -4573,3 +4573,13 @@ great"); the automation here does not touch sheets.
   and start run in order (a queue), so the cards come out in turn order. Not yet: grab damage, rage,
   bard songs, confused (they need the class / condition work).
 - Test 86.
+
+### 31.7 Sheets, chat cards and the attack flow (owner 2026-12-16; research done, mockups next)
+
+The system's sheets waste space, its chat cards are unstyled and light-only, and attacks roll the
+attack and the damage together. Research for the mockups is in `docs/design/13th-age/` (README =
+the brief; style guide; the system's data paths and chat pipeline). Proposed:
+- our own AppV2 sheets for `character` and `npc`, picked per actor, calling the system's roll methods;
+- a two-step attack card: wrap `ItemArchmage#_rollRender` so only the attack rolls, then a "Roll damage" button;
+- light "book page" and dark "gilded night" styles that follow Foundry's theme.
+Nothing is built until the owner picks from the mockups.

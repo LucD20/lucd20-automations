@@ -9,7 +9,7 @@ p.lead { margin: 0 0 18px; color: #c8c8c8; max-width: 1660px; font: 13px/1.45 "S
 button { font: inherit; cursor: pointer; }
 
 /* ---------- Foundry V14 window stand-in ---------- */
-.win { width: 820px; height: 760px; display: flex; flex-direction: column; border: 1px solid #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 14px #000b; }
+.win { width: 820px; min-height: 760px; display: flex; flex-direction: column; border: 1px solid #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 14px #000b; }
 .win-h { flex: none; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 600 13.5px/1 var(--l13a-f-ui); background: #DCD6CA; color: #1d1a16; border-bottom: 1px solid #A89F8C; }
 .theme-dark .win-h, .win.theme-dark .win-h { background: color-mix(in srgb, var(--l13a-paper) 55%, #000); color: var(--l13a-ink); border-bottom-color: var(--l13a-line); }
 .win-h .ttl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -40,8 +40,8 @@ button { font: inherit; cursor: pointer; }
 .lvl b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 20px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
 .lvl small { position: absolute; left: 0; right: 0; bottom: -11px; text-align: center; font: 600 9.5px/1 var(--l13a-f-ui); color: var(--l13a-muted); text-transform: uppercase; letter-spacing: .06em; }
 .adv { display: grid; gap: 3px; justify-items: start; }
-.chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 10px; font: 500 11px/1 var(--l13a-f-ui); color: var(--l13a-ink); white-space: nowrap; background: transparent; }
-.tri { display: inline-flex; gap: 1px; color: var(--shape); font-size: 9px; letter-spacing: -1px; }
+.adv .tri { font-size: 11px; letter-spacing: 1px; }
+.tri { display: inline-flex; color: var(--shape); }
 .editbtn { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-muted); }
 
 /* shape colour: --l13a-navy = navy outlines on light, mauve on dark (plum damask); gold is for titles and small ornaments only */
@@ -90,7 +90,6 @@ button { font: inherit; cursor: pointer; }
 .rdie .c b { font: 600 13px/1 var(--l13a-f-ui); display: block; }
 .rdie .c small { font: 600 7.5px/1 var(--l13a-f-ui); text-transform: uppercase; color: var(--l13a-muted); display: block; }
 .rdie .f { font: 500 12px/1.1 var(--l13a-f-ui); text-align: left; }
-.rdie .f small { display: block; color: var(--l13a-muted); font-size: 10.5px; }
 
 /* defenses */
 .defs { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2px; }
@@ -104,18 +103,17 @@ button { font: inherit; cursor: pointer; }
 .edrow { display: flex; align-items: center; gap: 9px; }
 .ed { width: 40px; height: 40px; border-radius: 6px; background: var(--l13a-esc); box-shadow: inset 0 0 0 2px var(--l13a-esc), inset 0 0 0 3px var(--l13a-crit); display: grid; place-items: center; font: 700 24px/1 var(--l13a-f-ui); color: #fff; flex: none; }
 .ed.zero { background: transparent; box-shadow: none; border: 1.5px solid var(--l13a-muted); color: var(--l13a-muted); }
-.edtx { display: grid; gap: 3px; }
+.edtx { display: grid; gap: 4px; }
 .edtx .t { font: 600 12.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
-.par { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border-radius: 9px; font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; border: 1px solid var(--shape); color: var(--shape); }
+.par { font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--shape); }
 
-/* conditions (guide §5.14) */
-.conds { display: flex; flex-wrap: wrap; gap: 4px; }
-.cnd { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 0 0 6px; border: 1px solid; border-radius: 10px; font: 500 11px/1 var(--l13a-f-ui); background: var(--l13a-paper); overflow: hidden; white-space: nowrap; }
-.cnd.bad { color: var(--l13a-miss); border-color: var(--l13a-miss); }
-.cnd.good { color: var(--l13a-hit); border-color: var(--l13a-hit); }
-.cnd.neu { color: var(--shape); border-color: var(--shape); }
-.cnd .sv { align-self: stretch; display: grid; place-items: center; padding: 0 6px; margin-left: 1px; border-left: 1px solid currentColor; font-weight: 700; }
-.cnd.nosv { padding-right: 7px; }
+/* conditions: a plain list in the book's italic; the save at the right is the button */
+.conds { display: grid; gap: 2px; }
+.cnd { display: flex; align-items: baseline; gap: 5px; font: italic 13.5px/1.25 var(--l13a-f-body); color: var(--l13a-ink); }
+.cnd .ld { flex: 1; min-width: 8px; border-bottom: 1px dotted var(--l13a-line); transform: translateY(-3px); }
+.cnd .till { font: 500 11px/1 var(--l13a-f-ui); font-style: normal; color: var(--l13a-muted); }
+/* anything rolled from a number: crimson, dotted underline */
+.roll { border: 0; background: transparent; padding: 0 0 1px; font: 700 11.5px/1 var(--l13a-f-ui); font-style: normal; color: var(--l13a-crimson); border-bottom: 1px dotted currentColor; white-space: nowrap; }
 
 /* abilities */
 .abil { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 0; }
@@ -131,83 +129,72 @@ button { font: inherit; cursor: pointer; }
 
 /* icon chips (compact, rail footer) */
 .icons { display: grid; gap: 3px; }
-.ic { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 3px; border: 1px solid var(--l13a-line); border-radius: 11px; font: 500 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); background: transparent; }
+.ic { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0; border: 0; border-bottom: 1px solid var(--l13a-line); font: 14px/1 var(--l13a-f-body); color: var(--l13a-ink); background: transparent; }
 .ic .med { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--l13a-gold); display: grid; place-items: center; color: var(--l13a-gold); flex: none; }
-.ic .rel { font-weight: 700; width: 9px; text-align: center; }
+.ic .rel { font: 700 12px/1 var(--l13a-f-ui); width: 9px; text-align: center; }
 .rel.p { color: var(--l13a-hit); } .rel.c { color: var(--l13a-gold); } .rel.n { color: var(--l13a-miss); }
 .ic .dd { margin-left: auto; display: inline-flex; gap: 2px; }
 .d6 { width: 10px; height: 10px; border: 1.3px solid var(--l13a-gold); box-sizing: border-box; border-radius: 1.5px; }
 .d6.six { background: var(--l13a-gold); }
-.d6.five { background: linear-gradient(135deg, var(--l13a-gold) 50%, transparent 50%); }
 
 /* ---------- pane ---------- */
 .tabs { flex: none; display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--l13a-line); height: 32px; align-items: stretch; }
 .tabs button { border: 0; background: transparent; padding: 0 10px; font: 600 12px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs button.on { color: var(--l13a-ink); border-bottom-color: var(--l13a-crimson); }
-.scroll { flex: 1; min-height: 0; overflow: hidden; padding: 8px 12px 8px 12px; position: relative; }
-.scroll::after { content: ""; position: absolute; right: 2px; top: 8px; width: 4px; height: 58%; border-radius: 2px; background: var(--l13a-line); }
+.scroll { flex: 1; min-height: 0; padding: 8px 12px 8px 12px; }
 
-/* turn strip + class tracker */
-.strip { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--l13a-paper-2); border: 1px solid var(--l13a-line); border-radius: 3px; margin-bottom: 6px; flex-wrap: wrap; }
-.strip .lab { margin-right: 1px; }
+/* turn strip: actions, the class tracker, the crit range when it is not 20 */
+.strip { display: flex; align-items: center; gap: 8px; min-height: 22px; padding: 5px 8px; background: var(--l13a-paper-2); border: 1px solid var(--l13a-line); border-radius: 3px; margin-bottom: 8px; }
 .act { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1.5px solid var(--shape); border-radius: 3px; font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--shape); background: transparent; }
 .act.used { border-color: var(--l13a-muted); color: var(--l13a-muted); text-decoration: line-through; border-style: dashed; }
 .vsep { width: 1px; align-self: stretch; background: var(--l13a-line); }
 .strip .push { margin-left: auto; }
-.cls { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--l13a-line); border-left: 4px solid var(--l13a-gold-rule); border-radius: 3px; margin-bottom: 8px; background: var(--l13a-card); }
-.cls .cn { grid-row: span 2; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .08em; }
-.cls .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; }
-.cls .row + .row { border-top: 1px solid var(--l13a-line); padding-top: 4px; margin-top: 3px; }
 .dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--shape); box-sizing: border-box; }
 .dot.on { background: var(--shape); }
 .free { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 2px; background: var(--l13a-crit); color: var(--l13a-on-crit); font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
-.tgl { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 3px; border-radius: 11px; border: 1.5px solid var(--l13a-gold-rule); background: var(--l13a-crit); color: var(--l13a-on-crit); font: 700 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
-.tgl i { width: 16px; height: 16px; border-radius: 50%; background: var(--l13a-on-crit); }
+.tgl { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--l13a-ink); font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.tgl i { width: 13px; height: 13px; box-sizing: border-box; border: 1.5px solid var(--shape); border-radius: 2px; display: grid; place-items: center; font: 700 10px/1 var(--l13a-f-ui); font-style: normal; color: var(--l13a-paper); }
+.tgl.on i { background: var(--shape); }
 .sm { font: 500 11.5px/1.25 var(--l13a-f-ui); color: var(--l13a-muted); }
 .sm b { color: var(--l13a-ink); font-weight: 600; }
-.opt { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 3px; font: 500 11px/1 var(--l13a-f-ui); color: var(--l13a-ink); background: var(--l13a-paper); }
-.opt.lit { background: var(--l13a-trigger-lit); border-color: var(--l13a-gold-rule); color: var(--l13a-on-crit); font-weight: 600; }
 
 /* power groups (guide §5.8) */
 .grp { margin-bottom: 7px; }
 .gh { display: flex; align-items: center; gap: 6px; height: 24px; border-bottom: 1.5px solid var(--l13a-gold-rule); }
 .gh .car { color: var(--l13a-gold); font-size: 10px; width: 10px; }
 .gh .gn { font: 14px/1 var(--l13a-f-head); color: var(--l13a-ink); letter-spacing: .03em; }
-.gh .cnt { font: 600 11px/1 var(--l13a-f-ui); color: var(--l13a-muted); }
-.gh .r { margin-left: auto; display: flex; gap: 4px; align-items: center; }
-.pill { height: 18px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--l13a-muted); background: transparent; color: var(--l13a-ink); font: 600 10.5px/1 var(--l13a-f-ui); }
-.pill.on { background: var(--shape); border-color: var(--shape); color: var(--l13a-paper); }
+.gh .r { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.pill { height: 18px; padding: 0 3px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--l13a-muted); font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
+.pill.on { color: var(--l13a-ink); border-bottom-color: var(--l13a-crimson); }
 .pin { color: var(--l13a-gold); display: inline-flex; }
 .gh.closed { border-bottom-color: var(--l13a-line); }
 
 /* power row (guide §5.7) */
-.pr { display: grid; grid-template-columns: 5px 34px minmax(0, 1fr) auto auto 24px; column-gap: 7px; align-items: center; min-height: 28px; border-bottom: 1px solid var(--l13a-line); background: var(--l13a-card); }
+.pr { display: grid; grid-template-columns: 5px 34px minmax(0, 1fr) auto 24px; column-gap: 7px; align-items: center; min-height: 28px; border-bottom: 1px solid var(--l13a-line); background: var(--l13a-card); }
 .pr .ub { align-self: stretch; background: var(--u); }
 .pr .at { font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .04em; color: var(--l13a-muted); text-transform: uppercase; }
 .pr .mid { min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.pr.wrap .mid { white-space: normal; padding: 3px 0; }
 .pr .n { font: 600 13.5px/1.2 var(--l13a-f-body); color: var(--l13a-ink); }
 .pr .s { font: 500 12px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); overflow: hidden; text-overflow: ellipsis; }
 .cr { color: var(--l13a-crimson); font-weight: 700; }
-.pr .tc { display: inline-flex; gap: 3px; }
-.tchip { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border: 1px solid var(--l13a-muted); border-radius: 2px; font: 600 10px/1 var(--l13a-f-ui); color: var(--l13a-muted); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
-.tchip.met { border-color: var(--l13a-gold-rule); color: var(--l13a-ink); box-shadow: inset 3px 0 0 var(--l13a-gold-rule); padding-left: 7px; }
-.tchip.prov { border-style: dashed; color: var(--l13a-miss); border-color: var(--l13a-miss); }
+/* natural-roll and escalation triggers inside a summary: italic, as the book prints them; gold underline = met now */
+.tg { font: italic 600 12.5px/1.2 var(--l13a-f-body); color: var(--l13a-ink); }
+.tg.met { box-shadow: inset 0 -2px 0 var(--l13a-gold-rule); }
 .up2 { display: inline-flex; gap: 3px; align-items: center; }
 .rbtn { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-crimson); padding: 0; }
 .upip { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--shape); box-sizing: border-box; display: grid; place-items: center; }
 .upip.on { background: var(--shape); }
 .upip.cyc { outline: 1.5px dotted var(--shape); outline-offset: 2px; }
 .spentg { color: var(--l13a-muted); display: inline-flex; }
-.rch { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 2px; background: transparent; border: 1px solid var(--l13a-recharge); color: var(--l13a-ink); font: 700 10.5px/1 var(--l13a-f-ui); }
-.theme-dark .rch { border-color: var(--l13a-navy); }
 .pr.spent .n { text-decoration: line-through; }
 .pr.spent > *:not(.up2) { opacity: .55; }
 .pr.spent .ub { background: var(--l13a-muted); }
 .pr.glow { box-shadow: inset 0 0 0 1px var(--l13a-gold-rule); background: linear-gradient(90deg, color-mix(in srgb, var(--l13a-crit) 22%, var(--l13a-card)), var(--l13a-card) 60%); }
 
-/* combat action rows: 2 x 2 */
-.acts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
-.acts .pr { grid-template-columns: 5px 34px minmax(0, 1fr) auto; }
+/* combat action rows: four across */
+.acts { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 6px; }
+.acts .pr { grid-template-columns: 5px auto minmax(0, 1fr) auto; padding-right: 7px; }
 
 /* expanded power card */
 .pc { border: 1px solid var(--l13a-line); background: var(--l13a-card); margin: 0 0 0; border-left: 0; }
@@ -215,21 +202,19 @@ button { font: inherit; cursor: pointer; }
 .pc-h .at { font: 700 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; border: 1px solid #fff8ec99; padding: 2px 4px; border-radius: 2px; }
 .pc-h .t { font: 15px/1 var(--l13a-f-head); letter-spacing: .03em; }
 .pc-h .us { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 600 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
-.pc-h .rbtn { color: var(--l13a-on-band); border-color: #fff8ec99; }
+.pc-h .upip { border-color: var(--l13a-on-band); } .pc-h .upip.on { background: var(--l13a-on-band); }
+.pc-h .spentg { color: var(--l13a-on-band); opacity: .8; }
+.pc-h .rbtn, .pc-h .roll { color: var(--l13a-on-band); border-color: #fff8ec99; }
 .pc-b { padding: 5px 10px 6px; font: 13px/1.35 var(--l13a-f-body); color: var(--l13a-ink); }
 .pc-b .rg { font-style: italic; color: var(--l13a-muted); }
 .pc-b .ln b { font-weight: 600; }
 .trg { margin: 2px 0 2px 12px; padding: 1px 7px; border-left: 3px solid transparent; }
 .trg i { font-style: italic; font-weight: 600; }
 .trg.met { border-left-color: var(--l13a-gold-rule); }
-.trg.met .ok { font: 700 10px/1 var(--l13a-f-ui); color: var(--l13a-ink); border: 1px solid var(--l13a-gold-rule); border-radius: 2px; padding: 1px 4px; margin-left: 5px; text-transform: uppercase; vertical-align: 1px; }
+.trg.met .ok { font: 700 11px/1 var(--l13a-f-ui); color: var(--l13a-gold); margin-left: 5px; }
 .feat { display: grid; grid-template-columns: 16px 1fr; gap: 7px; align-items: start; padding: 3px 10px; font: 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-ink); background: var(--l13a-adv); border-top: 1px solid var(--l13a-line); }
 .feat.champ { background: var(--l13a-champ); } .feat.epic { background: var(--l13a-epic); }
 .tier { width: 14px; height: 14px; border-radius: 50%; border: 1.2px solid var(--l13a-ink); display: grid; place-items: center; font: 700 9px/1 var(--l13a-f-ui); margin-top: 1px; }
-.morefeat { display: block; width: 100%; text-align: left; padding: 2px 10px; border: 0; border-top: 1px solid var(--l13a-line); background: var(--l13a-card); color: var(--l13a-link); font: 600 11px/1.4 var(--l13a-f-ui); }
-.pc-f { display: flex; border-top: 1px solid var(--l13a-line); }
-.pc-f span { flex: 1; text-align: center; padding: 3px 0; font: 600 10px/1.2 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); border-left: 1px solid var(--l13a-line); }
-.pc-f span:first-child { border-left: 0; }
 .pcw { display: grid; grid-template-columns: 5px 1fr; border-bottom: 1px solid var(--l13a-line); }
 .pcw .ub { background: var(--u); }
 
@@ -245,12 +230,12 @@ button { font: inherit; cursor: pointer; }
 .skull.on { color: var(--l13a-ink); }
 .dsave { margin-left: auto; height: 24px; padding: 0 9px; border: 0; border-radius: 3px; background: var(--l13a-dead); color: #fff; font: 700 11px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; }
 .theme-dark .dsave { box-shadow: inset 0 0 0 1px var(--l13a-miss); }
-.dz { color: var(--l13a-miss); font-weight: 600; font-size: 11px; }
-.dying-lab { color: var(--l13a-miss); font-weight: 700; }
+.dz { color: var(--l13a-miss); font: 700 9px/1 var(--l13a-f-ui); vertical-align: 1px; }
+.hp-sub b.dying-lab { color: var(--l13a-miss); }
 </style></head>
 <body class="mock">
 <h1 class="page">13th Age 2e character sheet: direction 3, two columns with a power rail</h1>
-<p class="lead">Recommended layout (style guide §8, direction 3). Window 820 × 760, Combat tab open, escalation die at 2. Left: light ("book page"), right: dark ("plum damask"). Names, powers and numbers are made up. HTML comments next to each field give the archmage data path (or "new" for state the system doesn't store yet).</p>
+<p class="lead">Recommended layout. Combat tab, escalation die at 2; light left, dark right. Powers, spells, talents, feats, icons, backgrounds and numbers are from the 2e Hero's Handbook, effects shortened in our words; the two heroes' names and One Unique Things are ours. HTML comments give the archmage data path of each field ("new" = state the system doesn't store yet).</p>
 <div id="out"></div>
 
 <script>
@@ -285,77 +270,86 @@ const portrait = (hue, theme) => { const dk = theme === "dark"; return `<svg wid
 /* ===== component renderers ===== */
 const sq = (n, on) => Array.from({ length: n }, (_, i) => `<i class="sq${i < on ? " on" : ""}"></i>`).join("");
 const dots = (n, on) => Array.from({ length: n }, (_, i) => `<i class="dot${i < on ? " on" : ""}"></i>`).join("");
+const cr = t => `<span class="cr">${t}</span>`;
+const dn = `<span class="dz" title="Lowered by a condition">▼</span>`;                      // a number lowered by a condition
+const tg = (t, met) => `<i class="tg${met ? " met" : ""}">${t}</i>`;                        // trigger word inside a summary
+const roll = (t, title) => `<button class="roll" title="${title}">${t}</button>`;
 
-function usage(p) { // usage pips at the right of a row
-  if (p.u === "atwill" || p.u === "basic" || p.u === "action") return p.extra || "";
-  if (p.u === "cyclic") return `<span class="up2"><!-- system.powerUsage.value = "cyclic"; free when system.attributes.escalation.value is even -->${p.free ? `<span class="free">free now</span>` : ""}<i class="upip cyc${p.left ? " on" : ""}"></i></span>`;
-  if (p.u === "recharge") return `<span class="up2"><!-- system.recharge.value; system.quantity.value -->${p.left ? "" : `<button class="rch" title="Roll recharge">${p.rch}+</button>`}${p.left ? `<i class="upip on"></i>` : `<span class="spentg">${G.battle}</span>`}</span>`;
-  const glyph = p.u === "arc" ? G.arc : G.battle;
+function usage(p) { // usage marks at the right of a row or in a card header
+  if (p.u === "atwill" || p.u === "basic" || p.u === "action") return "";
+  if (p.u === "cyclic") return `<span class="up2"><!-- system.powerUsage.value = "cyclic"; not spent while system.attributes.escalation.value is even -->${p.free ? `<span class="free">free now</span>` : ""}<i class="upip cyc${p.left === 0 ? "" : " on"}"></i></span>`;
+  if (p.u === "recharge") return `<span class="up2"><!-- system.recharge.value; system.quantity.value -->${p.left ? `<i class="upip on"></i>` : roll(p.rch + "+", "Roll the recharge") + `<!-- item.recharge() -->`}</span>`;
+  const glyph = p.u === "battle" ? G.battle : G.arc;
   const max = p.max || 1, left = p.left ?? max;
-  return `<span class="up2"><!-- system.quantity.value / system.maxQuantity.value -->${Array.from({ length: max }, (_, i) => i < left ? `<i class="upip on"></i>` : `<span class="spentg">${glyph}</span>`).join("")}</span>`;
+  return `<span class="up2"><!-- system.quantity.value / system.maxQuantity.value -->${p.desp ? `<span class="sm">desperate</span><!-- powerUsage = daily-desperate -->` : ""}${Array.from({ length: max }, (_, i) => i < left ? `<i class="upip on"></i>` : `<span class="spentg">${glyph}</span>`).join("")}</span>`;
 }
 function row(p) {
-  const chips = (p.chips || []).map(([t, c]) => `<span class="tchip${c ? " " + c : ""}">${t}</span>`).join("");
-  return `<div class="pr u-${p.u}${p.spent ? " spent" : ""}${p.glow ? " glow" : ""}">
-    <i class="ub"></i><span class="at">${p.act}</span><!-- system.actionType.value -->
+  return `<div class="pr u-${p.u}${p.spent ? " spent" : ""}${p.glow ? " glow" : ""}${p.wrap ? " wrap" : ""}">
+    <i class="ub"></i><span class="at">${p.act || ""}</span><!-- system.actionType.value -->
     <span class="mid"><span class="n">${p.n}</span><!-- item.name --><span class="s">${p.s}</span><!-- ${p.path || "system.attack.value · system.hit.value"} --></span>
-    <span class="tc">${chips}</span>${usage(p)}
-    <button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() -->
+    ${usage(p) || "<span></span>"}
+    ${p.noroll ? "<span></span>" : `<button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() -->`}
   </div>`;
 }
 function actRow(p) {
-  return `<div class="pr u-action"><i class="ub"></i><span class="at">${p.act}</span><span class="mid"><span class="n">${p.n}</span><span class="s">${p.s}</span></span>${p.btn || `<button class="rbtn" title="Use">${G.d20}</button>`}</div>`;
+  return `<div class="pr u-action"><i class="ub"></i><span class="at">${p.act}</span><span class="mid"><span class="n">${p.n}</span></span>${p.r || "<span></span>"}</div>`;
 }
-const USAGE_TXT = { atwill: ["At-will", G.atwill], battle: ["Per battle", G.battle], arc: ["Per arc", G.arc], recharge: ["Recharge", G.battle], cyclic: ["Cyclic", G.cyc] };
+const USAGE_TXT = { atwill: "At-will", battle: "Per battle", arc: "Per arc", recharge: "Recharge", cyclic: "Cyclic", desperate: "Arc / desperate" };
 function card(p) {
-  const [ut, ug] = USAGE_TXT[p.u];
-  return `<div class="pcw u-${p.u}"><i class="ub"></i><div class="pc">
-    <div class="pc-h"><span class="at">${p.act}</span><span class="t">${p.n}</span>${p.free ? `<span class="free">free now</span>` : ""}
-      <span class="us">${ut} ${ug}</span><!-- CONFIG.ARCHMAGE.powerUsages[system.powerUsage.value] --><button class="rbtn" title="Roll">${G.d20}</button></div>
+  return `<div class="pcw u-${p.u}${p.spent ? " spent" : ""}"><i class="ub"></i><div class="pc">
+    <div class="pc-h"><span class="at">${p.act}</span><!-- system.actionType.value --><span class="t">${p.n}</span>
+      <span class="us">${p.ut || USAGE_TXT[p.u]}${p.u === "recharge" && p.left ? ` ${p.rch}+` : ""} ${usage({ ...p, u: p.u === "desperate" ? "arc" : p.u, desp: false })}</span><!-- CONFIG.ARCHMAGE.powerUsages[system.powerUsage.value] --><button class="rbtn" title="Roll">${G.d20}</button><!-- item.roll() --></div>
     <div class="pc-b">${p.body}</div>
     ${p.feats || ""}
-    <div class="pc-f">${p.tags.map(t => `<span>${t}</span>`).join("")}</div><!-- actionType · powerUsage · range · powerType · powerLevel -->
   </div></div>`;
 }
-const grp = (name, cnt, right = "", open = true, pin = false) => `<div class="gh${open ? "" : " closed"}"><span class="car">${open ? "▼" : "▶"}</span>${pin ? `<span class="pin">${G.pin}</span>` : ""}<span class="gn">${name}</span><span class="cnt">${cnt}</span><span class="r">${right}</span></div>`;
+const ln = (k, v, path) => `<div class="ln"><b>${k}:</b> ${v}</div><!-- system.${path}.value -->`;
+const feat = (t, txt, i) => `<div class="feat${t === "C" ? " champ" : t === "E" ? " epic" : ""}"><span class="tier">${t}</span><span>${txt}</span></div><!-- system.feats.${i}.{tier,isActive,description}.value -->`;
+const grp = (name, right = "", open = true, pin = false) => `<div class="gh${open ? "" : " closed"}"><span class="car">${open ? "▼" : "▶"}</span>${pin ? `<span class="pin">${G.pin}</span>` : ""}<span class="gn">${name}</span><span class="r">${right}</span></div>`;
 const filters = on => `<!-- filter state: flags.archmage.sheetDisplay.powers (user flag) -->` + ["All", "At-will", "Battle", "Arc", "Recharge"].map(f => `<button class="pill${f === on ? " on" : ""}">${f}</button>`).join("");
+const condRow = ([t, sv, till]) => `<div class="cnd"><span>${t}</span><i class="ld"></i>${sv ? roll("save " + sv, "Roll the save") + `<!-- actor.rollSave() -->` : `<span class="till">${till || ""}</span>`}</div>`;
+const iconRow = ([sym, nm, rel, dice]) => `<button class="ic" title="Roll the icon dice"><span class="med">${ICONSYM[sym]}</span><span class="rel ${rel}">${{ p: "+", c: "±", n: "−" }[rel]}</span>${nm}<span class="dd">${dice.map(d => `<i class="d6${d ? " six" : ""}"></i>`).join("")}</span></button>`;
 
+const turn = (used, cls, crit) => `<div class="strip">${["Std", "Move", "Qck", "Int"].map(a => `<button class="act${used.includes(a) ? " used" : ""}">${a}</button>`).join("")}<!-- new: flags.lucd20.turn.{std,move,quick} (reset at turn start), .interrupt (per round) -->
+  <span class="vsep"></span>${cls}
+  ${crit ? `<span class="push sm">crit <b>${crit}</b></span><!-- 20 - system.attributes.critMod.atk.value -->` : ""}</div>`;
 /* ===== the rail ===== */
 function rail(c, opts = {}) {
-  const pct = Math.max(0, Math.min(100, 100 * c.hp / c.max)), stag = c.hp <= c.max / 2;
+  const half = Math.floor(c.max / 2);
+  const pct = Math.max(0, Math.min(100, 100 * c.hp / c.max)), stag = c.hp <= half;
   const dying = c.hp <= 0;
   const hpBlock = `
   <div>
     <div class="hp-top"><span class="lab">Hit points</span>${c.temp ? `<span class="tmp">+${c.temp} temp</span><!-- system.attributes.hp.temp -->` : ""}</div>
-    <div class="hp-top" style="margin-top:2px"><span class="big">${c.hp}<small> / ${c.max}</small></span><!-- system.attributes.hp.value / hp.max (max derived when hp.automatic) -->
-      ${dying ? `<span class="sm dying-lab" style="margin-left:auto">dying</span>` : stag ? `<span class="sm" style="margin-left:auto"><b>staggered</b></span>` : ""}</div>
-    <div class="bar" title="Staggered at ${c.max / 2}">
-      ${dying ? `<i class="fill dying" style="width:${Math.min(100, 100 * -c.hp / (c.max / 2))}%"></i>` : `<i class="fill${stag ? " stag" : ""}" style="width:${pct}%"></i>`}
+    <div class="hp-top" style="margin-top:2px"><span class="big">${c.hp}<small> / ${c.max}</small></span><!-- system.attributes.hp.value / hp.max (max derived when hp.automatic) --></div>
+    <div class="bar">
+      ${dying ? `<i class="fill dying" style="width:${Math.min(100, 100 * -c.hp / half)}%"></i>` : `<i class="fill${stag ? " stag" : ""}" style="width:${pct}%"></i>`}
       ${c.temp ? `<i class="temp" style="width:${100 * c.temp / c.max}%"></i>` : ""}
       <i class="tick" style="left:50%"></i>
     </div>
-    <div class="hp-sub"><span>${dying ? "Dead at" : "Staggered"} <b>${dying ? -c.max / 2 : c.max / 2}</b></span><span>${dying ? `<b>${c.max / 2 + c.hp}</b> to dead` : `Dead <b>${-c.max / 2}</b>`}</span></div><!-- derived: hp.max/2, -hp.max/2 -->
+    <div class="hp-sub"><span>${dying ? `<b class="dying-lab">Dying</b>` : stag ? `<b>Staggered</b>` : `staggered at <b>${half}</b>`}</span><span>dead at <b>−${half}</b></span></div><!-- derived: hp.max/2, -hp.max/2 -->
   </div>`;
   const skulls = dying ? `
   <div class="skulls">${Array.from({ length: 5 }, (_, i) => skull(i < c.skulls)).join("")}<!-- system.attributes.saves.deathFails.value / .max (5 in 2e) -->
     <button class="dsave">Death save</button><!-- actor.rollSave("death") --></div>` : "";
   const rec = `
   <div class="rec">
-    <div><div class="lab" style="margin-bottom:4px">Recoveries <span class="num sm" style="margin-left:4px;text-transform:none"><b>${c.rec[0]}/${c.rec[1]}</b></span></div><span class="pips">${sq(c.rec[1], c.rec[0])}</span></div><!-- system.attributes.recoveries.value / .max -->
-    <button class="rdie" title="Roll a recovery"><span class="c"><span><small>avg</small><b>${c.recAvg}</b></span></span><span class="f">${c.recF}<small>recovery</small></span></button><!-- recoveries.formula / recoveries.avg; actor.rollRecovery() -->
+    <div><div class="lab" style="margin-bottom:4px">Recoveries</div><span class="pips">${sq(c.rec[1], c.rec[0])}</span></div><!-- system.attributes.recoveries.value / .max -->
+    <button class="rdie" title="Roll a recovery"><span class="c"><span><small>avg</small><b>${c.recAvg}</b></span></span><span class="f">${c.recF}</span></button><!-- recoveries.formula / recoveries.avg; actor.rollRecovery() -->
   </div>`;
+  const mk = d => d[1] ? `<span class="mk ${d[1]}">${d[1] === "up" ? "▲" : "▼"}${d[2]}</span>` : "";
   const defs = `
   <div class="defs">
-    <div class="shield"><span class="v">${c.pd[0]}</span>${c.pd[1] ? `<span class="mk ${c.pd[1]}">${c.pd[1] === "up" ? "▲" : "▼"}${c.pd[2]}</span>` : ""}${shieldSvg(36)}<span class="lab">PD</span></div><!-- system.attributes.pd.value -->
-    <div class="shield ac"><span class="v" style="top:2px">${c.ac[0]}</span>${c.ac[1] ? `<span class="mk ${c.ac[1]}">${c.ac[1] === "up" ? "▲" : "▼"}${c.ac[2]}</span>` : ""}${shieldSvg(44)}<span class="lab">AC</span></div><!-- system.attributes.ac.value -->
-    <div class="shield"><span class="v">${c.md[0]}</span>${c.md[1] ? `<span class="mk ${c.md[1]}">${c.md[1] === "up" ? "▲" : "▼"}${c.md[2]}</span>` : ""}${shieldSvg(36)}<span class="lab">MD</span></div><!-- system.attributes.md.value -->
+    <div class="shield"><span class="v">${c.pd[0]}</span>${mk(c.pd)}${shieldSvg(36)}<span class="lab">PD</span></div><!-- system.attributes.pd.value -->
+    <div class="shield ac"><span class="v" style="top:2px">${c.ac[0]}</span>${mk(c.ac)}${shieldSvg(44)}<span class="lab">AC</span></div><!-- system.attributes.ac.value -->
+    <div class="shield"><span class="v">${c.md[0]}</span>${mk(c.md)}${shieldSvg(36)}<span class="lab">MD</span></div><!-- system.attributes.md.value -->
     <button class="init" title="Roll initiative"><span class="c">+${c.init}</span><span class="lab">Init</span></button><!-- system.attributes.init.mod -->
   </div>`;
   const ed = `
   <div class="edrow"><div class="ed">2</div><!-- system.attributes.escalation.value (read-only, from the combat) -->
-    <div class="edtx"><span class="t">Escalation die</span><span><span class="par">even</span> <span class="sm">+2 to attacks</span></span></div></div>`;
+    <div class="edtx"><span class="lab">Escalation</span><span class="par">even</span></div></div>`;
   const conds = `<div class="st">Conditions</div>
-  <div class="conds"><!-- actor.effects / actor.statuses; ongoing: effect.flags.archmage.ongoingDamage(+Type); save target from flags.archmage.duration -->${c.conds.map(([k, t, g, sv]) => `<span class="cnd ${k}${sv ? "" : " nosv"}" ${sv ? 'title="Click 11+ to roll the save"' : ""}>${G[g]} ${t}${sv ? `<button class="sv" style="background:transparent;color:inherit;border:0;border-left:1px solid currentColor;font:inherit;font-weight:700">${sv}</button>` : ""}</span>`).join("")}</div>`;
+  <div class="conds"><!-- actor.effects / actor.statuses; ongoing: effect.flags.archmage.ongoingDamage(+Type); save target and end from flags.archmage.duration -->${c.conds.map(condRow).join("")}</div>`;
   const ab = (k, a) => `<button class="ab" title="${k.toUpperCase()} check"><span class="md">${medal()}<b>${a[1] >= 0 ? "+" : "−"}${Math.abs(a[1])}</b><span class="sc">${a[0]}</span></span><span class="k">${k.toUpperCase()}</span></button><!-- system.abilities.${k}.value / .nonKey.mod -->`;
   const A = c.ab;
   const abil = `<div class="st">Abilities</div>
@@ -363,123 +357,105 @@ function rail(c, opts = {}) {
     <div class="brk"><span>PD</span><i style="left:${c.pdMid}%"></i></div>
     ${ab("int", A.int)}${ab("wis", A.wis)}${ab("cha", A.cha)}
     <div class="brk"><span>MD</span><i style="left:${c.mdMid}%"></i></div></div>`;
-  const icons = `<div class="st">Icons · this arc</div>
-  <div class="icons">${c.icons.map(([sym, nm, rel, dice]) => `<button class="ic"><span class="med">${ICONSYM[sym]}</span><span class="rel ${rel}">${{ p: "+", c: "±", n: "−" }[rel]}</span>${nm}<span class="dd">${dice.map(d => `<i class="d6 ${d}"></i>`).join("")}</span></button>`).join("")}</div><!-- system.icons.iN.{name,relationship,bonus}.value, .results[] -->`;
+  const icons = `<div class="st">Icons</div>
+  <div class="icons">${c.icons.map(iconRow).join("")}</div><!-- system.icons.iN.{name,relationship,bonus}.value, .results[] (a 5 or 6 = a connection this arc) -->`;
   if (opts.mini) return `<div class="rail">${hpBlock}${skulls}${rec}<div class="st">Defenses</div>${defs}${ed}${conds}</div>`;
   return `<div class="rail">${hpBlock}${rec}<div class="st">Defenses</div>${defs}${ed}${conds}${abil}${icons}</div>`;
 }
 
-/* ===== characters ===== */
+/* ===== characters (Hero's Handbook rules; see the notes under each sheet) ===== */
 const WIZ = {
-  id: "wiz", name: "Corin Vale", hue: 215,
-  sub: "Human · Wizard 3 · Adventurer tier", lvl: 3, adv: [1, 4],
+  id: "wiz", name: "Corin Vale", hue: 215, sub: "Human wizard", lvl: 3, adv: 1,
   out: "Speaks every language that died in the last age, and none of the living ones.",
-  hp: 23, max: 40, temp: 4, rec: [6, 8], recF: "3d6+2", recAvg: 12,
-  ac: [15], pd: [15], md: [16], init: 5,
-  ab: { str: [8, -1], con: [14, 2], dex: [14, 2], int: [18, 4], wis: [12, 1], cha: [10, 0] }, pdMid: 50, mdMid: 50,
-  conds: [["bad", "Dazed", "swirl", "11+"], ["bad", "5 ongoing fire", "flame", "11+"], ["neu", "Engaged · 1", "cross"]],
-  icons: [["archmage", "Archmage", "p", ["six", ""]], ["shadow", "Prince of Shadows", "c", ["five"]]],
+  hp: 27, max: 45, temp: 0, rec: [6, 8], recF: "3d6+3", recAvg: 14,
+  ac: [19, "up", 4], pd: [19, "up", 4], md: [20, "up", 4], init: 5,
+  ab: { str: [10, 0], con: [16, 3], dex: [15, 2], int: [19, 4], wis: [13, 1], cha: [12, 1] }, pdMid: 83, mdMid: 50,
+  conds: [["Dazed", "11+"], ["5 ongoing fire", "11+"], ["Abjuration", "", "end of next turn"]],
+  icons: [["archmage", "The Archmage", "p", [1, 0]], ["shadow", "The Prince of Shadows", "c", [0]]],
 };
 const FTR = {
-  id: "ftr", name: "Torvi Ashgrip", hue: 25,
-  sub: "Dwarf · Fighter 5 · Champion tier", lvl: 5, adv: [2, 4],
+  id: "ftr", name: "Torvi Ashgrip", hue: 25, sub: "Dwarf fighter", lvl: 5, adv: 2,
   out: "Carries the only key to a vault that no longer exists, and is sure it will again.",
-  hp: 38, max: 88, temp: 0, rec: [7, 9], recF: "5d10+6", recAvg: 33,
-  ac: [22, "up", 1], pd: [18], md: [15], init: 5,
-  ab: { str: [18, 4], con: [16, 3], dex: [10, 0], int: [8, -1], wis: [13, 1], cha: [10, 0] }, pdMid: 50, mdMid: 83,
-  conds: [["neu", "Engaged · 2", "cross"], ["good", "+1 AC · until EoT", "shieldg"], ["neu", "Staggered", "swirl"]],
-  icons: [["dwarf", "Dwarf King", "p", ["six", "six"]], ["emperor", "Emperor", "c", [""]]],
+  hp: 41, max: 96, temp: 8, rec: [6, 9], recF: "5d10+8", recAvg: 36,
+  ac: [22], pd: [19], md: [16], init: 7,
+  ab: { str: [20, 5], con: [18, 4], dex: [15, 2], int: [10, 0], wis: [13, 1], cha: [12, 1] }, pdMid: 50, mdMid: 50,
+  conds: [["Vulnerable", "16+"]],
+  icons: [["dwarf", "The Dwarf King", "p", [1, 0]], ["emperor", "The Emperor", "c", [0]]],
 };
 
 function header(c, theme) {
   return `<div class="hdr">
     <div class="portrait">${portrait(c.hue, theme)}</div><!-- actor.img -->
     <div class="who"><div class="nm">${c.name}</div><!-- actor.name -->
-      <div class="sub">${c.sub}</div><!-- system.details.race.value · system.details.class.value + system.attributes.level.value · system.tier -->
+      <div class="sub">${c.sub}</div><!-- system.details.race.value · system.details.class.value -->
       <div class="out"><span class="lbl">One unique thing</span>${c.out}</div><!-- system.details.out.value (hidden if flags.archmage.hideOneUniqueThing) -->
     </div>
     <div class="hright">
-      <div class="adv"><span class="lab">Advances</span><span class="chip"><span class="tri">${"▲".repeat(c.adv[0])}${"△".repeat(c.adv[1] - c.adv[0])}</span> ${c.adv[0]}/${c.adv[1]}</span></div><!-- system.incrementals.* (count of ticked) -->
+      <div class="adv"><span class="lab">Advances</span><span class="tri">${"▲".repeat(c.adv)}</span></div><!-- system.incrementals.* (one mark per ticked advance) -->
       <div class="lvl">${star8(46)}<b>${c.lvl}</b><small>Level</small></div><!-- system.attributes.level.value -->
       <button class="editbtn" title="Edit mode">${G.pencil}</button>
     </div>
   </div>`;
 }
 const tabs = `<div class="tabs"><button class="on">Combat</button><button>Features</button><button>Icons &amp; Backgrounds</button><button>Gear</button><button>Notes</button></div><!-- tab: flags.archmage.sheetDisplay.tabs.primary.value -->`;
-const turn = (used, intFree) => `<div class="strip"><span class="lab">This turn</span>${["Std", "Move", "Qck"].map(a => `<button class="act${used.includes(a) ? " used" : ""}">${a}</button>`).join("")}<!-- new: flags.lucd20.turn.{std,move,quick} (reset at turn start) -->
-  <span class="vsep"></span><span class="lab">Interrupt</span><button class="act${intFree ? "" : " used"}">${intFree ? "Int free" : "Int used"}</button><!-- new: flags.lucd20.turn.interrupt (per round) -->
-  <span class="push sm">crit <b>${used.crit}</b></span><!-- 20 - system.attributes.critMod.atk.value --></div>`;
+const actions = (rally, intUsed) => `<div class="grp">${grp("Combat actions")}
+    <div class="acts">${actRow({ act: "Std", n: "Rally", r: rally })}${actRow({ act: "Move", n: "Disengage", r: roll("11+", "Roll the disengage check") })}${actRow({ act: "Int", n: "Intercept" })}${actRow({ act: "Std", n: "Assist", r: `<span class="sm"><b>+2</b></span>` })}</div><!-- Rally: actor.rollRecovery + new flags.lucd20.rallied (first rally of a battle needs no save); Disengage: actor.rollDisengage, system.attributes.disengage -->
+  </div>`;
 
 function combatWiz() {
-  const used = ["Std"]; used.crit = "20";
-  return `${turn(used, true)}
-  <div class="cls"><span class="cn">Wizard</span>
-    <div class="row"><span class="lab">Cantrips</span><span class="pips">${dots(4, 3)}</span><span class="sm"><b>3/4</b> this battle</span><!-- new class resource; today system.resources.spendable.custom1.{current,max} -->
-      <span class="vsep"></span><span class="lab">Utility</span><span class="pips"><i class="upip on"></i></span><span class="sm"><b>1</b> slot · arc</span><!-- utility spell: system.quantity.value of the Utility Spell power --></div>
-    <div class="row"><span class="lab">Cyclic</span><span class="free">free now</span><span class="sm">escalation die is <b>even</b>: Ember Script costs no use</span></div>
+  const atk = cr("+3") + dn;   // Int 4 + level 3, −4 dazed
+  return `${turn(["Std"], `<span class="lab">Cantrips</span><span class="pips">${dots(4, 3)}</span><!-- new class resource (Int mod per battle); today system.resources.spendable.custom1.{current,max} -->`)}
+  <div class="grp">${grp("Basic attacks", "", true, true)}
+    ${row({ u: "basic", act: "Std", n: "Dagger", s: `${cr("−1")}${dn} vs AC · ${cr("3d4")} · miss ${cr("3")}`, path: "attack: @str.mod+@lvl+@atk.mod (dazed −4 from the effect); weapon.melee.dice; miss = level" })}
+    ${row({ u: "basic", act: "Std", n: "Light crossbow", s: `${cr("+0")}${dn} vs AC · ${cr("3d6+2")}`, path: "weapon.ranged.dice; the wizard's −1 with a light crossbow is weapon.ranged.attack" })}
   </div>
-  <div class="grp">${grp("Basic attacks", 2, `<span class="sm">pinned</span>`, true, true)}
-    ${row({ u: "basic", act: "Std", n: "Dagger", s: `<span class="cr">−2</span> vs AC <span class="dz">▼4 dazed</span> · <span class="cr">3d4−1</span> (avg 6) · miss —`, path: "attack: @str.mod+@lvl+@atk.mod; weapon.melee.dice; dazed −4 via AE on attackMod" })}
-    ${row({ u: "basic", act: "Std", n: "Light crossbow", s: `<span class="cr">+1</span> vs AC <span class="dz">▼4 dazed</span> · <span class="cr">3d6+2</span> (avg 12) · miss —`, chips: [["provokes", "prov"]], path: "weapon.ranged.dice; provokes because actor is engaged" })}
+  ${actions(roll("save 11+", "Rallied once this battle: roll the save"))}
+  <div class="grp">${grp("Spells", filters("All"))}
+    ${row({ u: "atwill", act: "Std", n: "Mana Storm", s: `${atk} vs PD · ${tg("even", true)} ${cr("4d6")} force, miss ${cr("3")} · ${tg("odd")} 1d3 foes, ${cr("2d12")} lightning`, path: "two forms by escalation parity: system.special.value" })}
+    ${row({ u: "atwill", act: "Std", n: "Ray of Frost", s: `${atk} vs PD · ${cr("4d6")} cold · miss ${cr("3")} · ${tg("even hit")} dazed if staggered`, path: "system.attack · hit · miss; the even-hit line is feat A (system.feats.0)" })}
+    ${card({ u: "cyclic", act: "Std", n: "Color Spray", free: true,
+      body: `<div class="rg">Close-quarters spell</div><!-- system.range.value -->
+        ${ln("Target", "1d4 nearby enemies in a group", "target")}
+        ${ln("Attack", `${atk} vs MD`, "attack")}
+        ${ln("Hit", `${cr("2d12")} psychic damage; a target left at 16 hp or fewer is weakened until the end of your next turn.`, "hit")}`,
+      feats: feat("A", "The weakened threshold is 21 hp.", 0) })}
+    ${row({ u: "battle", act: "Int", n: "Counter-magic", s: `${atk} vs MD · cancels a nearby creature's spell or magical power`, max: 1, left: 1 })}
+    ${row({ u: "recharge", act: "Free", n: "Shield", s: `hit vs AC: the attacker rerolls against AC +3, you pick the roll`, rch: 11, left: 0, spent: true, path: "system.effect.value; system.recharge.value = 11" })}
+    ${row({ u: "arc", act: "Std", n: "Acid Arrow", s: `${atk} vs PD · ${cr("5d8")} acid and 5 ongoing · miss 5 ongoing`, max: 1, left: 0, spent: true })}
+    ${row({ u: "arc", act: "Std", n: "Lightning Bolt", s: `${atk} vs PD · 1d3+1 foes · ${cr("4d10")} lightning · miss half`, max: 1, left: 1 })}
+    ${row({ u: "arc", act: "Std", n: "Utility Spell", s: `Disguise Self, Feather Fall, Hold Portal, Levitate, Message or Speak with Item`, max: 1, left: 1, wrap: true, path: "the options are in system.special.value; chosen on cast" })}
   </div>
-  <div class="grp">${grp("Combat actions", 4)}
-    <div class="acts">${actRow({ act: "Std", n: "Rally", s: "spend a recovery · <b style='color:var(--l13a-ink)'>11+</b> save (2nd rally)" })}${actRow({ act: "Move", n: "Disengage", s: "<b style='color:var(--l13a-ink)'>11+</b> · 1 foe" })}
-      ${actRow({ act: "Int", n: "Intercept", s: "step in front of a foe moving past" })}${actRow({ act: "Std", n: "Assist", s: "+2 to an ally's next roll" })}</div><!-- Rally: actor.rollRecovery + new flags.lucd20.rallied; Disengage: actor.rollDisengage, system.attributes.disengage + disengageBonus -->
-  </div>
-  <div class="grp">${grp("Spells", 6, filters("All"))}
-    ${card({ u: "cyclic", act: "Std", n: "Ember Script", free: true,
-      body: `<div class="rg">Ranged spell</div><!-- system.range.value -->
-        <div class="ln"><b>Target:</b> one nearby enemy</div><!-- system.target.value -->
-        <div class="ln"><b>Attack:</b> <span class="cr">+7</span> vs PD <span class="sm">(+3 while dazed)</span></div><!-- system.attack.value -->
-        <div class="ln"><b>Hit:</b> <span class="cr">3d6+4</span> fire damage <span class="sm">(avg 14)</span></div><!-- system.hit.value -->
-        <div class="trg"><i>Natural even hit:</i> the target also takes 3 ongoing fire damage.</div><!-- system.hitEven.value -->
-        <div class="trg met"><i>Escalation 2+:</i> you can target one more nearby enemy.<span class="ok">✓ ED 2</span></div><!-- trigger text parsed from system.special.value -->
-        <div class="ln"><b>Miss:</b> 2 fire damage.</div><!-- system.miss.value -->`,
-      feats: `<div class="feat"><span class="tier">A</span><span>The ongoing fire damage is 5 instead of 3.</span></div><!-- system.feats.0.{tier,isActive,description}.value -->
-        <button class="morefeat">+1 feat (C) not taken</button>`,
-      tags: ["Std", "Cyclic", "Ranged", "Spell", "Level 3"] })}
-    ${row({ u: "battle", act: "Std", n: "Frost Lattice", s: `<span class="cr">+7</span> vs PD · 1d3 nearby · <span class="cr">4d6</span> cold (avg 14)`, chips: [["even hit"], ["ED 2+", "met"]], max: 1, left: 1 })}
-    ${row({ u: "recharge", act: "Std", n: "Glass Thunder", s: `<span class="cr">+7</span> vs PD · <span class="cr">5d6</span> thunder (avg 17)`, rch: 11, left: 0, spent: true })}
-    ${row({ u: "arc", act: "Std", n: "Sundering Glyph", s: `<span class="cr">+7</span> vs MD · <span class="cr">8d6</span> force (avg 28)`, chips: [["odd miss"]], max: 1, left: 1 })}
-    ${row({ u: "arc", act: "Qck", n: "Utility spell", s: `pick on cast: Feather Step · Sudden Ink · Ward Lantern`, max: 1, left: 1, path: "utility spell: system.special.value lists the options" })}
-    ${row({ u: "atwill", act: "Std", n: "Spark Needle", s: `<span class="cr">+7</span> vs PD · <span class="cr">3d4</span> lightning (avg 7)` })}
-  </div>
-  <div class="grp">${grp("Talents &amp; features", 4, "", false)}</div>`;
-}
-function combatFtr() {
-  const used = ["Move"]; used.crit = "19+";
-  return `${turn(used, false)}
-  <div class="cls"><span class="cn">Fighter</span>
-    <div class="row"><button class="tgl"><i></i>Momentum</button><!-- system.resources.perCombat.momentum.current (enabled for 2e fighters) --><span class="sm">you <b>have momentum</b>: you hit last turn · spend it on Ruin Swing</span></div>
-    <div class="row"><span class="lab">Flexible attack</span><span class="sm">last roll <b>nat 16 · even · hit</b> →</span><button class="opt lit">Pressing Strike</button><button class="opt lit">Ruin Swing</button><!-- new chooser: matches the last d20 against each flexible power's trigger --></div>
-  </div>
-  <div class="grp">${grp("Basic attacks", 2, `<span class="sm">pinned</span>`, true, true)}
-    ${row({ u: "basic", act: "Std", n: "Greataxe", s: `<span class="cr">+9</span> vs AC · <span class="cr">5d10+8</span> (avg 35) · miss <span class="cr">5</span>`, path: "weapon.melee.dice = d10 (two-handed); miss = level" })}
-    ${row({ u: "basic", act: "Std", n: "Heavy crossbow", s: `<span class="cr">+5</span> vs AC · <span class="cr">5d8</span> (avg 22) · miss —`, chips: [["provokes", "prov"]], path: "weapon.ranged.dice" })}
-  </div>
-  <div class="grp">${grp("Combat actions", 4)}
-    <div class="acts">${actRow({ act: "Std", n: "Rally", s: "spend a recovery · <b style='color:var(--l13a-hit)'>free</b> (first)" })}${actRow({ act: "Move", n: "Disengage", s: "<b style='color:var(--l13a-ink)'>12+</b> · 2 foes" })}
-      ${actRow({ act: "Int", n: "Intercept", s: "interrupt used this round" })}${actRow({ act: "Std", n: "Assist", s: "+2 to an ally's next roll" })}</div>
-  </div>
-  <div class="grp">${grp("Flexible attacks", 4, filters("All"))}
-    ${row({ u: "atwill", act: "Std", n: "Pressing Strike", s: `natural even hit · +<span class="cr">1d10</span> and push 1`, chips: [["even hit"]], glow: true })}
-    ${card({ u: "battle", act: "Std", n: "Ruin Swing",
-      body: `<div class="rg">Flexible melee attack · spend momentum</div>
-        <div class="ln"><b>Trigger:</b> natural 16+ with a melee attack while you have momentum.</div><!-- system.trigger.value -->
-        <div class="ln"><b>Effect:</b> add <span class="cr">2d10</span> damage <span class="sm">(avg 11)</span>; the target can't disengage from you until your next turn.</div><!-- system.effect.value -->
-        <div class="trg met"><i>Escalation 2+:</i> add <span class="cr">4d10</span> instead.<span class="ok">✓ ED 2</span></div>`,
-      feats: `<div class="feat"><span class="tier">A</span><span>You keep momentum after using this.</span></div>
-        <div class="feat champ"><span class="tier">C</span><span>The trigger is natural 14+.</span></div><!-- system.feats.1 -->`,
-      tags: ["Std", "Per battle", "Melee", "Flexible", "Level 5"] })}
-    ${row({ u: "atwill", act: "Std", n: "Second Edge", s: `natural odd miss · deal <span class="cr">2d6</span> to an engaged foe`, chips: [["odd miss"]] })}
-    ${row({ u: "battle", act: "Int", n: "Stand Fast", s: `an ally next to you is hit · take the hit instead`, max: 1, left: 0, spent: true })}
-  </div>
-  <div class="grp">${grp("Talents &amp; powers", 5, "", true)}
-    ${row({ u: "arc", act: "Qck", n: "Last Wall", s: `until the battle ends, allies next to you gain +2 AC`, max: 1, left: 1 })}
-    ${row({ u: "recharge", act: "Qck", n: "Iron Breath", s: `heal using a recovery, +<span class="cr">2d10</span>`, rch: 11, left: 1 })}
+  <div class="grp">${grp("Talents")}
+    ${row({ u: "battle", act: "Qck", n: "Evocation", s: `${tg("escalation 2+", true)} one more target for a spell against PD`, max: 1, left: 1, noroll: true, path: "talent: system.powerType.value = talent; system.quantity" })}
   </div>`;
 }
-
+function combatFtr() {
+  return `${turn(["Move"], `<button class="tgl on"><i>✓</i>Momentum</button><!-- system.resources.perCombat.momentum.current (2e fighters): on = two d20 on the first melee attack of the turn -->`, "19+")}
+  <div class="grp">${grp("Basic attacks", "", true, true)}
+    ${row({ u: "basic", act: "Std", n: "Greataxe", s: `${cr("+10")} vs AC · ${cr("5d10+10")} · miss ${cr("5")}`, path: "attack: @str.mod+@lvl; weapon.melee.dice = d10 (two-handed); damage mod ×2 at level 5; miss = level" })}
+    ${row({ u: "basic", act: "Std", n: "Longbow", s: `${cr("+7")} vs AC · ${cr("5d8+4")}`, path: "weapon.ranged.dice" })}
+  </div>
+  ${actions(`<span class="sm"><b>free</b></span>`)}
+  <div class="grp">${grp("Flexible attack", `<span class="sm">natural <b>16</b> · hit</span><!-- new: the last flexible attack's d20, matched against each power's two triggers --><button class="rbtn" title="Roll a flexible attack">${G.d20}</button>`)}
+    ${row({ u: "atwill", n: "Defensive Fighting", s: `${tg("odd")} +1 AC · ${tg("even hit", true)} +2 AC`, glow: true, noroll: true, path: "system.trigger.value · system.effect.value" })}
+    ${row({ u: "atwill", n: "Hack &amp; Slash", s: `${tg("11+", true)} ${cr("10")} to another engaged foe · ${tg("16+", true)} half-damage attack on one`, glow: true, noroll: true })}
+    ${row({ u: "battle", n: "Steady Iron", s: `${tg("even hit", true)} ${cr("8")} temp HP · ${tg("even miss")} keep momentum next turn`, max: 2, left: 1, glow: true, noroll: true })}
+    ${row({ u: "atwill", n: "Slice an Opening", s: `${tg("odd")} crit range +1 · ${tg("14+", true)} crit range +2`, glow: true, noroll: true })}
+    ${row({ u: "battle", n: "Heavy Blow", s: `${tg("odd hit")} target −2 AC · ${tg("even hit")} a staggered target is weakened`, max: 1, left: 1, noroll: true })}
+  </div>
+  <div class="grp">${grp("Maneuvers")}
+    ${row({ u: "atwill", act: "Std", n: "Carve an Opening", s: `${cr("+10")} vs AC · ${cr("5d10+10")} · hit: crit range +1 until you crit` })}
+    ${card({ u: "battle", act: "Std", n: "Grit &amp; Scrap", max: 1, left: 1,
+      body: `<div class="rg">Melee attack</div>
+        ${ln("Attack", `${cr("+10")} vs AC`, "attack")}
+        ${ln("Hit", `${cr("5d10+10")} damage, +2 to all defenses until the end of your next turn, and ${cr("7")} temporary hit points (level + escalation die).`, "hit")}
+        ${ln("Miss", `${cr("5")} damage.`, "miss")}`,
+      feats: feat("A", "A miss doesn't spend it.", 0) + feat("C", "One more use each battle while you have a Skull.", 1) })}
+    ${row({ u: "battle", act: "Std", n: "Poised Defense", s: `${tg("even")} heal with a recovery · ${tg("odd")} half; save 11+ keeps the recovery`, max: 1, left: 1 })}
+    ${row({ u: "arc", act: "Std", n: "Battle Drill", s: `hit: a bonus attack, repeated while it hits on an even roll (max 1)`, max: 1, left: 1 })}
+  </div>
+  <div class="grp">${grp("Talents &amp; kin power", "", false)}</div>`;
+}
 function win(c, theme, body) {
   return `<div class="win l13a${theme === "dark" ? " theme-dark" : ""}">
     <div class="win-h">${G.user}<span class="ttl">${c.name}</span><button class="ctl" title="Configure">⋮</button><button class="ctl" title="Close">×</button></div>
@@ -487,21 +463,25 @@ function win(c, theme, body) {
       <div class="body">${rail(c)}<div class="pane">${tabs}<div class="scroll">${body}</div></div></div>
     </div></div>`;
 }
+const DOWN = { ...FTR, hp: -6, temp: 0, skulls: 2, ac: [18, "dn", 4], pd: [15, "dn", 4], md: [12, "dn", 4], conds: [["Unconscious", "", "helpless"]] };
 const out = document.getElementById("out");
 out.innerHTML = `
-  <div class="mock-label">1 · Level 3 human wizard (HP 23/40 + 4 temp, dazed, on fire, rallied once)</div>
+  <div class="mock-label">1 · Wizard, level 3</div>
   <div class="mock-pair">${win(WIZ, "light", combatWiz())}${win(WIZ, "dark", combatWiz())}</div>
-  <p class="mock-note"><b>Wizard.</b> The rail never scrolls: HP with the staggered tick at ½ (cyan cap = temp HP), recoveries as filled squares with the recovery roll and its average in a circle, PD · AC · MD shields with initiative in a circle, the escalation die with its parity, conditions as chips whose right end (11+) rolls the save, ability medallions (score tab + modifier) with PD/MD brackets whose dot marks the middle modifier that counts, and this arc's icon dice. The class strip holds the wizard's own trackers: cantrip pips, the utility slot and the cyclic "free now" badge, which also shows on Ember Script because the escalation die is even. Dazed lowers both basic attacks (▼4) and the dagger/crossbow rows show the real total; the crossbow carries a dashed "provokes" chip because Corin is engaged. Glass Thunder is spent: its 11+ chip rolls the recharge. Escalation 2+ trigger rows get a gold edge and "✓ ED 2" on the sheet; full gold fill is kept for chat. Clickable: every d20 button rolls (item.roll), pips spend/restore (left/right click), action pills toggle, the recovery circle rolls a recovery, medallions open a check, shields/init open their sources, the pencil switches to edit mode, group headers fold, filter pills filter.</p>
+  <p class="mock-note"><b>Build.</b> Int 19, Con 16, Dex 15, Wis 13, Cha 12, Str 10 (standard array, +2 Int and Con). HP (6 + 3) × 5 = 45; AC 10 + 2 + 3 = 15, PD 15, MD 12 + 1 + 3 = 16; recovery 3d6 + 3; spell attack +7. Talents: Abjuration, Evocation, High Arcana (Counter-magic). Feats: Abjuration, Ray of Frost, Color Spray. Two at-will spells and five others, all cast at level 3. Kin power: Quick to Fight.<br>
+  <b>State.</b> Corin cast Acid Arrow this turn, so Abjuration gives +4 to all defenses (▲4 on the shields). Dazed takes 4 off every attack (▼). Shield was used and recharges on 11+. Color Spray is cyclic and the die is even, so casting it now doesn't spend it. He has rallied once, so the next rally needs a save.<br>
+  <b>Clicks.</b> Crimson dotted numbers roll (saves, recharge, disengage). A d20 button rolls the power; its name opens the card. Use marks spend and restore. Shields, initiative, the recovery circle and the ability medallions roll or show their sources.</p>
 
-  <div class="mock-label">2 · Level 5 dwarf fighter (HP 38/88, staggered, momentum on, interrupt used)</div>
+  <div class="mock-label">2 · Fighter, level 5</div>
   <div class="mock-pair">${win(FTR, "light", combatFtr())}${win(FTR, "dark", combatFtr())}</div>
-  <p class="mock-note"><b>Fighter.</b> Staggered turns the bar amber and says so in words (not colour alone). The momentum toggle is the gold pill; when it is off it becomes an outline. The flexible-attack chooser reads the last d20 (nat 16, even, hit) and lights the flexible attacks it allows; Pressing Strike's row glows for the same reason. AC shows ▲1 from a temporary effect (tooltip lists the source). Disengage reads 12+ because two foes are engaged; Rally reads "free" because Torvi hasn't rallied yet. Stand Fast is a spent per-battle interrupt (crossed-swords glyph = back at the end of the battle). The expanded Ruin Swing card shows two taken feats, A and C, in their tier tints. Crit 19+ sits at the end of the turn strip.</p>
+  <p class="mock-note"><b>Build.</b> Str 20, Con 18, Dex 15, Wis 13, Cha 12, Int 10 (standard array, +2 Str and Con, +1 Str, Con and Dex at level 4). HP (8 + 4) × 8 = 96; AC 15 + 2 + 5 = 22 (heavy armor, two-handed axe), PD 19, MD 16; 9 recoveries of 5d10 + 8; melee +10, 5d10 + 10. Talents: Flexible Attack, Heavy Warrior, Tough as Iron, Never Defeated. Four maneuvers (five, less one for Flexible Attack). Feats: Carve an Opening, Heavy Warrior, Steady Iron, Grit &amp; Scrap (adventurer and champion). Kin power: That's Your Best Shot?<br>
+  <b>State.</b> Staggered, 8 temporary hit points from Steady Iron, crit range 19+ after one Carve an Opening hit. The flexible attack rolled a natural 16 and hit: the powers that roll can trigger are lit, with the matching trigger underlined. Heavy Blow stays dark (it needs an odd hit, or an even hit on a staggered target).</p>
 
-  <div class="mock-label">3 · Rail at 0 HP or below (fighter at −6/88, 2 skulls)</div>
+  <div class="mock-label">3 · Rail at 0 hit points or below</div>
   <div class="mock-pair">
-    <div class="mini l13a">${rail({ ...FTR, hp: -6, skulls: 2, ac: [24, "up", 2], pd: [20, "up", 2], md: [17, "up", 2], conds: [["bad", "Unconscious", "cross"], ["bad", "Helpless", "cross"]] }, { mini: true })}</div>
-    <div class="mini l13a theme-dark">${rail({ ...FTR, hp: -6, skulls: 2, ac: [24, "up", 2], pd: [20, "up", 2], md: [17, "up", 2], conds: [["bad", "Unconscious", "cross"], ["bad", "Helpless", "cross"]] }, { mini: true })}</div>
+    <div class="mini l13a">${rail(DOWN, { mini: true })}</div>
+    <div class="mini l13a theme-dark">${rail(DOWN, { mini: true })}</div>
   </div>
-  <p class="mock-note"><b>At 0 HP or below</b> the bar turns into a dying bar that fills from the right towards −½ max (dead at −44), and the skull row with the death save button appears between HP and recoveries; it is hidden while HP is above 0. Two of five skulls are filled. The ▲2 on every shield is Grim Determination (+1 per skull, max 2, system.grimDeterminationBonus).</p>`;
+  <p class="mock-note">The bar fills from the right towards −48. Skulls and the death save show only here. Helpless takes 4 off the defenses.</p>`;
 </script>
 </body></html>

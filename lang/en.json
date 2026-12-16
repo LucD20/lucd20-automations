@@ -234,6 +234,24 @@
           }
         }
       },
+      "archmageUsage": {
+        "Name": "Usage Rules",
+        "Hint": "What the system's use counters miss. Monster actions marked \"N/battle\" (or once/twice per battle) are counted, and using one past its limit asks first. A PC power with 2 or more uses per arc asks first when it was already used this battle. Momentum, focus and bravado start each battle at their default.",
+        "Setting": {
+          "monsters": {
+            "Name": "Monster limited use",
+            "Hint": "Count uses of NPC actions marked N/battle and ask before one goes past its limit."
+          },
+          "twicePerArc": {
+            "Name": "2 per arc, not twice a battle",
+            "Hint": "Ask before a PC uses a 2-per-arc power a second time in the same battle."
+          },
+          "resources": {
+            "Name": "Per-battle resources",
+            "Hint": "Momentum, focus and bravado go back to their default when a battle begins (the system resets them only at a rest)."
+          }
+        }
+      },
       "archmageEngagement": {
         "Name": "Engagement and Opportunity Attacks",
         "Hint": "On a square grid, hostile tokens next to each other are engaged. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
@@ -2331,6 +2349,11 @@
         "HealUpLine": "Everyone is back to full. Arc {arc} begins.",
         "HealUpDead": "{name} is dead: not healed.",
         "Consolation": "No 5 or 6 on the icon dice: {names}. Each gets one connection with an icon the GM picks, with a twist."
+      },
+      "Usage": {
+        "ConfirmTitle": "Usage rule",
+        "MonsterLimit": "{name} is limited to {limit} per battle (used this battle: {used}). Use it anyway?",
+        "TwicePerArc": "{name} (2 per arc) was already used this battle, and can't be used twice in the same battle. Use it anyway?"
       }
     },
     "PF2eRules": {

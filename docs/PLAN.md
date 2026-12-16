@@ -4708,3 +4708,28 @@ Added, on the active GM's client when an encounter that had started is deleted:
   combat, the "staggered PC must use a recovery" choice (the system's quick rest spends until
   unstaggered).
 - Test 91.
+
+### 31.12 Usage Rules (v1.2.0, owner 2026-12-16: "continue usage rules")
+
+`archmageUsage` (`scripts/systems/archmage/usage.js`), item 10 of 31.3. On by default.
+
+Already in the system (1.42.1), so not ours: power uses counted on roll and a confirm at 0; cyclic
+powers free on an even escalation die; recharge rolls; per-battle powers back at quick rest;
+arc/desperate powers back once per heal-up on a failed death save (the system's and our Turn
+Automation's both call `rechargeDesperate`) and when the last recovery is spent (`rollRecovery`).
+
+Added:
+- **Monster limited use:** NPC actions have no uses field. An NPC action whose name or description
+  says "N/battle" (the system's monsters: "Limited use: 1/battle.") or "once / twice / thrice per
+  battle" is counted per battle; using it past the limit asks first (DialogV2 confirm, GM keeps the
+  last word). Unlinked tokens count separately (the item uuid includes the token).
+- **2 per arc, never twice a battle:** a PC power with arc usage ("daily" or "daily-desperate") and 2
+  or more uses asks first if it was already used this battle.
+- Uses are counted by the active GM from each card's `flags.archmage.item`, in the encounter flag
+  `amUses` {item uuid: count}; a new encounter starts at zero. The check wraps `ItemArchmage#roll`.
+- **Per-battle resources:** when round 1 begins (once per encounter, flag `amUsageStart`), each PC's
+  momentum, focus and bravado go to their default (0 if none); command points are left to the system,
+  which sets them when the combatant is added.
+- Not done: extra uses that unlock mid-battle (e.g. "at escalation 5+ you may use it again"), feats'
+  own use counts, a use counter shown on NPC sheets.
+- Test 92.

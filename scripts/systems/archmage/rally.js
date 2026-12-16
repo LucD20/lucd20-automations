@@ -166,7 +166,7 @@ async function sweep(combat, { all = false } = {}) {
   if (!game.user.isActiveGM) return;
   const actors = new Set((combat?.combatants ?? []).map(c => c.actor).filter(Boolean));
   for (const actor of actors) {
-    const ids = actor.effects.filter(e => {
+    const ids = [...(actor.effects ?? [])].filter(e => {
       const f = e.flags?.[MODULE_ID] ?? {};
       if (f.amSpirit) return all || f.amSpirit.round < combat.round;
       return all && f.amAssist;

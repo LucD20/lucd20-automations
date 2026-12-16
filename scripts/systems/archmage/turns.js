@@ -6,7 +6,7 @@ import { d20For } from "./conditions.js";
 import { takeAssist } from "./rally.js";
 
 /**
- * 13th Age: Turn Automation (PLAN §31.3 item 2). On the active GM's client:
+ * 13th Age: Turn Automation (PLAN §33.3 item 2). On the active GM's client:
  * - End of a creature's turn: its ongoing damage is dealt (a crit's doubled first tick, then back to ×1;
  *   halved when our Apply Attack Results recorded that resistance beat the attack; mooks take none), then a
  *   save is rolled for every "save ends" effect (easy 6+, normal 11+, hard 16+, plus the actor's save bonus)

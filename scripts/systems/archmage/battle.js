@@ -3,7 +3,7 @@ import { defineFeature } from "../../core/registry.js";
 import { addChatControl, refreshChatControls } from "../../core/chat-controls.js";
 
 /**
- * 13th Age: End of Battle and the Arc (PLAN §31.3 items 4–5, §31.11). GM only.
+ * 13th Age: End of Battle and the Arc (PLAN §33.3 items 4–5, §33.11). GM only.
  * The system already, when an encounter is deleted: clears temporary HP, ends effects timed to the battle,
  * and lists the rest (save-ends, no duration) on an end-of-battle card. It has per-actor Quick Rest and
  * Full Heal-Up routines (recoveries until unstaggered, recharge rolls, per-battle powers, 2e skulls down to

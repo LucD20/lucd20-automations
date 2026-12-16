@@ -1010,7 +1010,8 @@
           "preview": {
             "Name": "Cover preview lines",
             "Hint": "While you target a token, draw the cover lines from your token. Only you see them."
-          }
+          },
+          "previewSeconds": { "Name": "Show for (seconds)", "Hint": "How long the cover lines and the flanking overlay stay on the map after you select your token, target a creature or your token moves. 0: always while you have a target." }
         }
       },
       "dnd4eActionTracker": {
@@ -1049,7 +1050,13 @@
       },
       "dnd4eClickMovement": {
         "Name": "Click-to-move & charge",
-        "Hint": "Highlight the squares for shifts and push / pull / slide, then click to move. Hit riders open automatically after the roll; skipping leaves a button in chat."
+        "Hint": "Highlight the squares for shifts and push / pull / slide, then click to move. Hit riders open automatically after the roll; skipping leaves a button in chat.",
+        "Setting": {
+          "dragReach": {
+            "Name": "While dragging, show where you can go",
+            "Hint": "In combat, while you drag your token: the squares this move action reaches outlined, a second move action dotted. Only creatures you can see block; difficult terrain is not counted."
+          }
+        }
       },
       "dnd4eReadableRolls": {
         "Name": "Readable rolls & skill checks",
@@ -1071,15 +1078,43 @@
         "Name": "Monster texts",
         "Hint": "File with replacement text for monsters (name, powers, description). Import it in a new world to bring them all at once. Text only: numbers stay the compendium's."
       },
+      "dnd4eClickRoll": {
+        "Name": "Click to roll",
+        "Hint": "Using an attack power (from the 4e HUD, the sheet, a macro or a charge) posts its card and opens the attack roll window straight away. A power that lets you shift before the attack opens it once the shift is chosen. Per player.",
+        "Setting": {
+          "damageOnHit": { "Name": "Roll damage on a hit", "Hint": "After an attack that hits, the damage roll window opens too (with quarry, curse and the other extras in it)." }
+        }
+      },
+      "dnd4eFlanking": {
+        "Name": "Flanking overlay",
+        "Hint": "With the cover lines (for the Cover card's seconds) after you select your token, target a creature or your token moves: a line to each ally you flank the target with, a broken shield over the target, and every free square next to it you could flank it from. While you drag your token the squares stay. Only you see it.",
+        "Setting": {
+          "combatAdvantage": { "Name": "Combat advantage in the attack window", "Hint": "Attacking a target you flank ticks Combat Advantage (+2)." }
+        }
+      },
+      "dnd4eSustain": {
+        "Name": "Sustain reminder",
+        "Hint": "A power with a sustain used in combat is remembered. At the end of each of that creature's later turns, a chat line (GM and its owners) names it, with an End button: it removes the effects and areas the power made and forgets it. Doing nothing keeps the power going."
+      },
+      "dnd4eMonsterPowers": {
+        "Name": "Monster powers",
+        "Hint": "What a monster's power text says, done when it is rolled: conditions, ongoing damage, penalties and marks on a hit; extra damage \"against a prone target\", \"with combat advantage\" or \"while bloodied\"; traits and triggered powers. For NPCs.",
+        "Setting": {
+          "riders": { "Name": "Hit riders", "Hint": "Dazed, slowed, immobilized, blinded…, ongoing damage and defence penalties with their duration (save ends, until the end of the attacker's or the target's next turn, until the grab ends); marks. Not when the power carries its own effects." },
+          "conditional": { "Name": "Conditional damage and attacks", "Hint": "\"1d6 + 5 damage, or 2d6 + 5 against a prone target\": the extra damage as a box in the damage window, ticked when it holds. \"+12 while bloodied\": the bonus in the attack window." },
+          "traits": { "Name": "Traits, auras and special powers", "Hint": "Powers that move or work in their own way (Drag Away…), regeneration, damaging auras, armour that changes, bonuses that depend on allies or on being bloodied." },
+          "triggers": { "Name": "More triggered powers", "Hint": "Reaction cards for monster triggers: missed by an attack, dropped to 0 hit points, bloodied, an enemy moving nearby." }
+        }
+      },
       "dnd4eTips": {
         "Name": "New Player Tips",
-        "Hint": "Suggestions on top of the 4e HUD, with the power they point to blinking (up to 3 at once): during your turn, and after a roll when a power is worth using (not against minions or creatures more than 2 levels below). Ranger, Warlock, Barbarian, Elf, Bard. Needs the 4e HUD.",
+        "Hint": "Suggestions on top of the 4e HUD, with the power they point to blinking (up to 3 at once): during your turn, and after a roll when a power is worth using (not against minions or creatures more than 2 levels below). Marks are on by default; the power suggestions for each class are off. Needs the 4e HUD.",
         "Setting": {
-          "ranger": { "Name": "Ranger", "Hint": "Hunter's Quarry, Nimble Strike or Twin Strike, Fox's Cunning when attacked." },
-          "warlock": { "Name": "Warlock", "Hint": "Warlock's Curse: nobody cursed yet, or who is cursed." },
-          "barbarian": { "Name": "Barbarian", "Hint": "Great Cleave, Pressing Strike or a charge; Furious Assault after a hit; Swift Charge after a kill." },
-          "elf": { "Name": "Elf", "Hint": "Elven Accuracy after a miss." },
-          "bard": { "Name": "Bard", "Hint": "Majestic Word for a bloodied or dying ally; Blunder, Misdirected Mark or Vicious Mockery; Stirring Shout against a tough enemy." }
+          "marks": { "Name": "Marks", "Hint": "Who your prey (Hunter's Quarry) and cursed enemies (Warlock's Curse) are, a reminder when you have none, a ping on them as your turn starts, and Misdirected Mark when a foe is next to an ally." },
+          "rangerPowers": { "Name": "Ranger powers", "Hint": "Nimble Strike or Twin Strike, Fox's Cunning when attacked." },
+          "barbarianPowers": { "Name": "Barbarian powers", "Hint": "Great Cleave, Howling Strike, Pressing Strike or a charge; Furious Assault after a hit; Swift Charge after a kill." },
+          "elfPowers": { "Name": "Elf powers", "Hint": "Elven Accuracy after a miss." },
+          "bardPowers": { "Name": "Bard powers", "Hint": "Majestic Word for a bloodied or dying ally; Blunder or Vicious Mockery; Stirring Shout against a tough enemy." }
         }
       },
       "dnd4eGameLanguage": {
@@ -1875,7 +1910,8 @@
     },
     "Pathfinding": {
       "Tool": "Pathfinding (route around walls)",
-      "HintQ": "Hold Ctrl to go around enemies"
+      "HintQ": "Hold Ctrl to go around enemies",
+      "NoWayAround": "no way around: leaves {n} squares next to enemies"
     },
     "DnD4e": {
       "Migrated": "D&D 4e Combat Automation's data moved into LucD20 Automations: {texts} monster texts, {levels} power marks, {switches} switches, {docs} actors / effects / tokens / combatants / messages. You can disable the old module.",
@@ -1920,6 +1956,8 @@
       "Roll": "Roll",
       "DC": "DC {dc}",
       "DCLabel": "DC",
+      "Eyebrow": "Skill challenge",
+      "GMMark": "GM",
       "DCStep": "The DC changes by {step} each time this skill is used.",
       "MaxSuccesses": "Successes from this skill (maximum {max})",
       "MaxUses": "Successful uses of this skill (maximum {max})",
@@ -3965,6 +4003,12 @@
       "FreeShiftRefund": "{power}: {name}'s shift was part of the power, so the move action is refunded.",
       "FreeShiftGranted": "{power}: {name} can shift {squares} square(s) this turn without spending a move action."
     },
+    "Sustain": {
+      "Line": "<strong>{name}</strong>: {power} (sustain {action}) — sustained?",
+      "End": "End",
+      "Ended": "Ended: {effects} effect(s), {areas} area(s) removed.",
+      "Action": { "minor": "minor", "standard": "standard", "move": "move" }
+    },
     "Opportunity": {
       "Title": "Opportunity attack",
       "ReasonMove": "<strong>{provoker}</strong> moved away from <strong>{threat}</strong> without shifting.",
@@ -3998,6 +4042,63 @@
       "NoTargets": "This card has no targets. Target tokens and use Retarget.",
       "NoSelection": "Select at least one token.",
       "NoCurrentTargets": "Target at least one token first."
+    },
+    "Monster": {
+      "Ongoing": "ongoing {amount} {type}",
+      "Penalty": "{value} {defence}",
+      "Def": { "ac": "AC", "fort": "Fortitude", "ref": "Reflex", "wil": "Will" },
+      "OriginUnknown": "{power}: couldn't find the burst's area on the map; if {target} is in its origin square, it takes the ongoing damage (apply it by hand).",
+      "NoMarker": "{power}: no {name} on this scene to be marked.",
+      "SplashTitle": "{power}: who takes the damage?",
+      "SplashHint": "One creature within {range} squares of {target} takes {amount} damage.",
+      "SplashFlavor": "{power} (on {target})",
+      "AltDamage": "+{extra} ({when})",
+      "AltDamageHint": "The power deals more damage in that case. Ticked when it holds for every target.",
+      "AltAttack": "{power} (bloodied)",
+      "NothingGrabbed": "{power}: {name} isn't grabbing anyone.",
+      "Mob": "{power} (+1 × {n})",
+      "RamshackleName": "{power}: −{value} AC",
+      "Ramshackle": "<strong>{name}</strong> is hit for the first time: {power}, −{value} AC until the end of the encounter.",
+      "ReasonShiftsAway": "<strong>{enemy}</strong> shifts away from <strong>{actor}</strong>.",
+      "ReasonAdjacent": "<strong>{enemy}</strong> moves next to <strong>{actor}</strong>.",
+      "ReasonNearMoves": "<strong>{enemy}</strong> moves near <strong>{actor}</strong>.",
+      "DefenceWhile": "{power} (+{value} defence)",
+      "CantAttackGrabbing": "{name} can't attack while grabbing ({power}).",
+      "ForcedImmune": "{name} can't be moved by {power} (melee or ranged attacks don't push, pull or slide it).",
+      "AuraFlavor": "{power}: {target} starts its turn in the aura",
+      "Requirement": "{power}: {text}",
+      "NotGrabbedTarget": "{power}: {target} isn't grabbed by this creature.",
+      "BasicButton": "{name}: melee basic attack (free action)",
+      "AllyInBurst": "one ally of {name} in the burst can make a melee basic attack as a free action.",
+      "ReasonGuard": "<strong>{enemy}</strong>, next to <strong>{actor}</strong>, attacks {guarded}.",
+      "ReasonMissed": "<strong>{enemy}</strong> missed <strong>{actor}</strong>.",
+      "Rolled": "rolled {total}: {power}.",
+      "UseButton": "Use {power}",
+      "SummonLimit": "{power}: already used {limit} times this encounter.",
+      "SummonMissing": "No actor named {name} in the world or the compendiums.",
+      "Summoned": "{power}: {name} appears ({n} of {limit} this encounter).",
+      "ReasonMarkedOther": "<strong>{enemy}</strong>, marked by <strong>{actor}</strong>, attacks someone else.",
+      "RangedButton": "{name}: ranged basic attack (free action)",
+      "ChooseBeast": "{power}: which beast?",
+      "NoBeast": "{power}: no allied beast within {range} squares.",
+      "CommandBeast": "{name} shifts half its speed (picked on the map) and makes a melee attack, in either order.",
+      "MoveAndAttack": "{name} moves half its speed (picked on the map) and attacks at any point of that move.",
+      "SpikesFlavor": "{power}: {target} attacked from next to it",
+      "LastInstinct": "{name} drops: it can make a basic attack.",
+      "ReasonHitByOpportunity": "<strong>{enemy}</strong> hits <strong>{actor}</strong> with an opportunity attack.",
+      "PenaltyWhile": "{power}: −{value} to its defence (+{value} to hit)",
+      "MountBonus": "{power}: +{value} (mount bloodied)",
+      "Skirmish": "{power}: +{extra}",
+      "SkirmishHint": "Ticked when it ended its move far enough from where it started this turn.",
+      "Regenerates": "{name} regains {n} hit points ({power}).",
+      "BloodiedReason": "<strong>{name}</strong> is bloodied.",
+      "DownReason": "<strong>{name}</strong> drops to 0 hit points.",
+      "TwoBasics": "<strong>{name}</strong> makes two melee basic attacks; the shift (half its speed) is picked now and can be skipped.",
+      "TwoBasicsPenalty": "<strong>{name}</strong> makes two melee basic attacks against two different creatures (−{penalty} to each attack roll; enter it in the attack window); the shift (half its speed) is picked now and can be skipped.",
+      "ChooseDefence": "{power} against which defence?",
+      "BasicAfterHit": "a melee basic attack against one creature hit ({targets}).",
+      "ReasonFlankedMoves": "<strong>{enemy}</strong> moved while flanked: one flanking ally can make a melee basic attack (an opportunity action).",
+      "ReasonHitMounted": "<strong>{actor}</strong> is hit while mounted on <strong>{mount}</strong>."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 to attacks",

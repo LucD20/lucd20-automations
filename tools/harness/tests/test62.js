@@ -132,7 +132,15 @@ async function helpers(page) {
     window.__watch = () => {
       const log = { coins: [], samples: [], t0: performance.now(), overlayZ: null, overlayEvents: null, firstScreenTarget: null, firstWorldFrom: null };
       const seenCoins = new Set();
+      // Stamp a coin when it is made: the 10 ms sampler runs late when a frame blocks the
+      // page (the first coin builds its textures), which made the first gap look short.
+      const coins = eng.engineState.coins, set = coins.set;
+      coins.set = function (id, coin) {
+        if (!seenCoins.has(id)) { seenCoins.add(id); log.coins.push({ id, t: Math.round(performance.now() - log.t0), coin }); }
+        return set.call(this, id, coin);
+      };
       const timer = setInterval(() => {
+        for (const c of log.coins) if (c.coin) { c.less = c.coin.less; delete c.coin; }
         const t = Math.round(performance.now() - log.t0), S = fxm.effectsState;
         for (const id of eng.engineState.coins.keys()) if (!seenCoins.has(id)) { seenCoins.add(id); log.coins.push({ id, t, less: eng.engineState.coins.get(id).less }); }
         const el = document.getElementById("lucd20-signature-overlay");
@@ -144,7 +152,7 @@ async function helpers(page) {
         if (world.length && !log.firstWorldFrom) { const w = world.find(b => b.life === 380); if (w) log.firstWorldFrom = w.a(); }
         log.samples.push({ t, screen: screen.length, world: world.length, glows: S.glows.length, overlay: !!el, flicker: screen.some(b => b.flicker > 0), forks: [...screen, ...world].some(b => b.forks > 0) });
       }, 10);
-      log.stop = () => { clearInterval(timer); return log; };
+      log.stop = () => { clearInterval(timer); delete coins.set; for (const c of log.coins) if (c.coin) { c.less = c.coin.less; delete c.coin; } return log; };
       return log;
     };
     window.__idle = () => ({ bolts: fxm.effectsState.bolts.length, glows: fxm.effectsState.glows.length, frames: fxm.effectsState.frames.size, holds: fxm.effectsState.holds, raf: fxm.effectsState.raf,

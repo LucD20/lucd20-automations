@@ -15,7 +15,7 @@ import { getState, spend, canModify, isCombatantsTurn } from "./state.mjs";
 
 const FLAG = "actions";
 
-function speedFor(actor, mode) {
+export function speedFor(actor, mode) {
 	const mv = actor?.system?.movement ?? {};
 	if (mode === "shift") return Number(mv.shift?.value) || 1;
 	if (mode === "run") return (Number(mv.walk?.value) || 6) + (Number(mv.run?.value) || 2);

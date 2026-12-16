@@ -9,7 +9,7 @@ import { engagedWith, areEnemies, isRanged } from "./engagement.js";
 import { eligible } from "./threshold.js";
 
 /**
- * 13th Age: Apply Attack Results (PLAN §31.3 item 1). The system marks each target as hit, crit or missed
+ * 13th Age: Apply Attack Results (PLAN §33.3 item 1). The system marks each target as hit, crit or missed
  * on the power card but changes nobody's HP. This adds "Apply to targets" to every attack card that had
  * targets; the active GM's client then, per attack roll:
  * - hit: the Hit row's damage, doubled on a crit; miss: the Miss row's damage; natural 1: nothing (2e);

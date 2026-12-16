@@ -545,3 +545,110 @@ button .d4ea-btn-gold { color: #e0b000; }
 .lucd20-stash .ls-item .n a:hover { text-decoration: underline; }
 .lucd20-stash .ls-item img[data-action] { cursor: pointer; }
 .lucd20-stash .ls-drop { flex: none; margin: 0; padding: 6px 12px; border-top: 1px solid var(--ls-line); color: var(--ls-muted); font-size: 12px; text-align: center; }
+
+/* Sustain reminder (v0.99.0): one line and an End button. */
+.chat-message .d4ea-sustain-card { display: flex; align-items: center; gap: 0.5em; }
+.chat-message .d4ea-sustain-card span { flex: 1; }
+.chat-message .d4ea-sustain-card button.d4ea-sustain-end { flex: 0 0 auto; width: auto; margin: 0; padding: 0 0.6em; line-height: 1.8; }
+.chat-message .d4ea-sustain-card.is-ended { opacity: 0.7; font-style: italic; }
+
+/* ---------- Skill challenge windows, v0.100.0 (owner's pick, PLAN §32.6): the Chronicle look (serif title,
+   gold accents, DC seals, a difficulty meter) with square pips and flat rectangular buttons. ---------- */
+.lucd20-sc-runner, .lucd20-sc-player {
+  --sc-gold: #e2b266;
+  --sc-gold-soft: rgba(226, 178, 102, 0.45);
+  --sc-red: #e07a6c;
+  --sc-ink: #ece7dd;
+  --sc-mute: #a39d92;
+  --sc-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --sc-serif: "Spectral", Georgia, "Times New Roman", serif;
+}
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-head,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-head { gap: 10px; padding: 14px 14px 12px; background: linear-gradient(180deg, rgba(226, 178, 102, 0.06), rgba(0, 0, 0, 0) 70%), var(--ll-bg-header); }
+.lucd20-sc-runner .lucd20-sc-head .meta,
+.lucd20-sc-player .lucd20-sc-head .meta { align-items: flex-start; }
+.lucd20-sc-runner .lucd20-sc-head .titles,
+.lucd20-sc-player .lucd20-sc-head .titles { min-width: 0; }
+.lucd20-sc-runner .eyebrow, .lucd20-sc-player .eyebrow { margin: 0; color: var(--sc-gold); font-size: 10.5px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.lucd20-sc-runner .lucd20-sc-head h3.title,
+.lucd20-sc-player .lucd20-sc-head h3.title { margin: 1px 0 0; padding: 0; border: none; color: var(--sc-ink); font-family: var(--sc-display); font-size: 27px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
+.lucd20-sc-runner .lucd20-sc-head .buttons { display: flex; flex: none; gap: 4px; }
+
+/* The tally: a big count each, square pips (successes grouped by stage for the GM). */
+.lucd20-sc-runner .lucd20-sc-tally, .lucd20-sc-player .lucd20-sc-tally { flex-wrap: nowrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.lucd20-sc-runner .lucd20-sc-tally .track, .lucd20-sc-player .lucd20-sc-tally .track { align-items: flex-end; gap: 10px; min-width: 0; }
+.lucd20-sc-runner .lucd20-sc-tally .track.failure, .lucd20-sc-player .lucd20-sc-tally .track.failure { flex: none; }
+.lucd20-sc-runner .lucd20-sc-tally .col, .lucd20-sc-player .lucd20-sc-tally .col { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lucd20-sc-runner .lucd20-sc-tally .track.failure .col, .lucd20-sc-player .lucd20-sc-tally .track.failure .col { align-items: flex-end; }
+.lucd20-sc-runner .lucd20-sc-tally .label, .lucd20-sc-player .lucd20-sc-tally .label { color: var(--sc-mute); font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; opacity: 1; }
+.lucd20-sc-runner .lucd20-sc-tally b.count, .lucd20-sc-player .lucd20-sc-tally b.count { color: var(--sc-gold); font-family: var(--sc-display); font-size: 42px; font-weight: 500; line-height: 0.8; white-space: nowrap; }
+.lucd20-sc-runner .lucd20-sc-tally .failure b.count, .lucd20-sc-player .lucd20-sc-tally .failure b.count { color: var(--sc-red); }
+.lucd20-sc-runner .lucd20-sc-tally b.count small, .lucd20-sc-player .lucd20-sc-tally b.count small { color: var(--sc-mute); font-size: 18px; }
+.lucd20-sc-runner .lucd20-sc-tally .pips, .lucd20-sc-player .lucd20-sc-tally .pips { gap: 4px; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-head .lucd20-sc-tally .pip,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-head .lucd20-sc-tally .pip { width: 14px; height: 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 2px; background: rgba(255, 255, 255, 0.04); opacity: 1; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-head .lucd20-sc-tally .pip.success.on,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-head .lucd20-sc-tally .pip.success.on { border-color: var(--sc-gold); background: var(--sc-gold); box-shadow: 0 0 6px rgba(226, 178, 102, 0.35); }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-head .lucd20-sc-tally .pip.failure.on,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-head .lucd20-sc-tally .pip.failure.on { border-color: #d9584a; background: #d9584a; }
+.lucd20-sc-runner .lucd20-sc-tally .groups { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.lucd20-sc-runner .lucd20-sc-tally .group { display: flex; flex-direction: column; gap: 4px; }
+.lucd20-sc-runner .lucd20-sc-tally .group .stage { padding-bottom: 1px; border-bottom: 2px solid transparent; color: var(--sc-mute); font-size: 10.5px; white-space: nowrap; }
+.lucd20-sc-runner .lucd20-sc-tally .group.current .stage { border-bottom-color: var(--sc-gold); color: var(--sc-gold); font-weight: 600; }
+.lucd20-sc-runner .lucd20-sc-tally .group.done:not(.current) .stage { opacity: 0.75; }
+
+/* Section headings: gold, spaced, with a rule. */
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-scroll h4,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-public h4 { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; color: var(--sc-gold); font-size: 10.5px; letter-spacing: 0.2em; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-scroll h4::after,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-public h4::after { content: ""; flex: 1; height: 1px; background: rgba(226, 178, 102, 0.22); }
+
+/* Skill rows: the seal, the text, the button. */
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-skill,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-skill { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom-color: rgba(255, 255, 255, 0.07); }
+.lucd20-sc-runner .lucd20-sc-skill > .text, .lucd20-sc-player .lucd20-sc-skill > .text { flex: 1; min-width: 0; }
+.lucd20-sc-runner .lucd20-sc-skill .name, .lucd20-sc-player .lucd20-sc-skill .name { flex: 0 1 auto; color: var(--sc-ink); font-size: 14.5px; }
+.lucd20-sc-runner .lucd20-sc-skill .main, .lucd20-sc-player .lucd20-sc-skill .main { gap: 6px; }
+.lucd20-sc-runner .lucd20-sc-skill .chips, .lucd20-sc-player .lucd20-sc-skill .chips { flex-wrap: wrap; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-skill .note,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-skill .note { margin-top: 2px; color: #bdb6a9; font-family: var(--sc-serif); font-size: 13px; font-style: italic; }
+.lucd20-sc-runner .lucd20-sc-skill .note .gm { margin-right: 2px; color: var(--sc-gold); font-family: var(--font-primary, sans-serif); font-size: 9.5px; font-style: normal; letter-spacing: 0.1em; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-skill .seal.chip { flex: none; flex-direction: column; justify-content: center; gap: 0; position: relative; width: 40px; height: 42px; min-height: 0; padding: 0; border: 1px solid var(--sc-gold-soft); border-radius: 3px; background: rgba(226, 178, 102, 0.07); color: var(--sc-ink); font-weight: 400; line-height: 1; }
+.lucd20-sc-runner .lucd20-sc-skill .seal small { color: var(--sc-gold); font-size: 8.5px; font-weight: 600; letter-spacing: 0.12em; }
+.lucd20-sc-runner .lucd20-sc-skill .seal b { font-family: var(--sc-display); font-size: 21px; font-weight: 600; }
+.lucd20-sc-runner .lucd20-sc-skill .seal i { position: absolute; top: -6px; right: -6px; padding: 2px; border: 1px solid var(--sc-gold-soft); border-radius: 2px; background: var(--ll-bg, #1b1a1f); color: var(--sc-gold); font-size: 8px; }
+.lucd20-sc-runner .lucd20-sc-skill.spent .seal { opacity: 0.5; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-skill .chip:not(.seal),
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-skill .chip:not(.diff) { min-height: 18px; padding: 0 6px; border-radius: 3px; font-size: 11px; }
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-skill.spent > .text { opacity: 0.6; }
+
+/* The players' difficulty: three bars and the word. */
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-skill .chip.diff { display: inline-flex; align-items: center; gap: 7px; min-height: 0; margin-top: 5px; padding: 0; border: none; border-radius: 0; background: none; color: var(--sc-ink); font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.lucd20-sc-player .chip.diff .bars { display: inline-flex; gap: 3px; }
+.lucd20-sc-player .chip.diff .bars i { width: 13px; height: 3px; border-radius: 1px; background: rgba(255, 255, 255, 0.16); }
+.lucd20-sc-player .chip.diff .bars i.on { background: var(--sc-gold); }
+.lucd20-sc-player .chip.diff:is(.easy, .easier) .bars i.on { background: #7cc48b; }
+.lucd20-sc-player .chip.diff:is(.hard, .harder) .bars i.on { background: var(--sc-red); }
+
+/* Flat, rectangular buttons (B's). */
+.lucd20-sc-runner .ll-btn, .lucd20-sc-player .ll-btn { border-radius: 3px; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-skill .ll-btn-take,
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-skill .ll-btn-take,
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-other .ll-btn-take { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--sc-gold-soft); background: rgba(226, 178, 102, 0.08); color: #f0c987; font-weight: 600; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-skill .ll-btn-take:hover:not(:disabled),
+.lucd20-loot-app.lucd20-sc-player .lucd20-sc-skill .ll-btn-take:hover:not(:disabled) { border-color: var(--sc-gold); background: rgba(226, 178, 102, 0.18); }
+.lucd20-sc-runner .lucd20-sc-skill .ll-btn-take:disabled, .lucd20-sc-player .lucd20-sc-skill .ll-btn-take:disabled { opacity: 0.35; }
+
+/* Notes and log in the serif; the log's rows lighter. */
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-notes { color: #c9c2b5; font-family: var(--sc-serif); font-size: 13px; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-notes.threshold { padding: 6px 8px; border: 1px solid rgba(224, 122, 108, 0.35); border-radius: 3px; background: rgba(224, 122, 108, 0.06); }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-notes.threshold strong { color: var(--sc-red); }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-log li { border-left-width: 2px; }
+.lucd20-sc-runner .lucd20-sc-tally b.count, .lucd20-sc-player .lucd20-sc-tally b.count,
+.lucd20-sc-runner .lucd20-sc-skill .seal b { font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-bar label,
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-bar .label { color: var(--sc-mute); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.lucd20-sc-runner .eyebrow { letter-spacing: 0.14em; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-bar { flex-wrap: wrap; row-gap: 4px; }
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-bar label,
+.lucd20-loot-app.lucd20-sc-runner .lucd20-sc-bar .label { letter-spacing: 0.08em; }

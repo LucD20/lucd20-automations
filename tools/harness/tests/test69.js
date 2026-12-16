@@ -32,7 +32,7 @@ const assert = require("assert");
     game.scenes = { get: () => ({ tokens: { get: id => tokens[id] } }) };
     const bm = await import(`/modules/${M}/scripts/systems/pf2e/battle-medicine.js`);
     const fl = await import(`/modules/${M}/scripts/systems/pf2e/flanking.js`);
-    const ov = await import(`/modules/${M}/scripts/systems/pf2e/tactical-overlay.js`);
+    const ov = await import(`/modules/${M}/scripts/core/tactical-overlay.js`);
     for (const f of ["pf2eBattleMedicine", "pf2eFlanking", "pf2eCover"]) await game.settings.set(M, `${f}_enabled`, true);
     await settle();
 

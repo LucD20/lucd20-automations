@@ -1,119 +1,149 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** Phase 91: 13th Age (archmage) — End of Battle and the Arc. */
+/** v0.100.0 (PLAN §32.6, D10 / D11): the "Outline" look of the 4e movement picker (one tinted area, one outline,
+ *  brackets and a ring on the square under the pointer) and the reach shown while dragging your token in
+ *  combat (this move action outlined, a second one dotted; creatures you can't see don't block). */
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
-  await page.goto("http://localhost:8765/index.html?gm=1&system=archmage");
+  await page.goto("http://localhost:8765/index.html?gm=0&system=dnd4e");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
   const r = await page.evaluate(async () => {
     const M = "lucd20-automations";
+    const settle = (ms = 80) => new Promise(res => setTimeout(res, ms));
     const out = {};
-    CONFIG.ARCHMAGE = { is2e: true };
-    game.user.isActiveGM = true;
-    game.user.isGM = true;
-    game.users = Object.assign([game.user], { get(id) { return this.find(u => u.id === id); } });
-    const registry = {};
-    window.fromUuidSync = u => registry[u];
-    const flagged = o => Object.assign(o, { getFlag(ns, k) { return this.flags?.[ns]?.[k]; }, async setFlag(ns, k, v) { ((this.flags ??= {})[ns] ??= {})[k] = v; } });
-    let mid = 0;
-    game.messages = Object.assign([], { get(id) { return this.find(m => m.id === id); } });
-    window.ChatMessage = { getSpeaker: () => ({}), create: async d => {
-      const m = flagged({ id: `m${++mid}`, whisper: [], ...d, flags: foundry.utils.deepClone(d.flags ?? {}) });
-      m.update = async c => { for (const [k, v] of Object.entries(c)) foundry.utils.setProperty(m, k, v); };
-      game.messages.push(m); return m;
-    } };
-    const log = [];
-    const effects = list => Object.assign(list, { get(id) { return this.find(e => e.id === id); } });
-    const mk = (id, name, { hp = 30, statuses = [], fx = [], owner = true, type = "character", icons = {} } = {}) => {
-      const actor = { id, uuid: `Actor.${id}`, name, type, hasPlayerOwner: owner, statuses: new Set(statuses), effects: effects(fx),
-        system: { attributes: { hp: { value: hp, max: 30 } }, icons },
-        async rollRecovery() { log.push(`recovery ${name}`); this.system.attributes.hp.value = 10; },
-        async restQuick() { log.push(`quick ${name}`); },
-        async restFull() { log.push(`full ${name}`); },
-        async deleteEmbeddedDocuments(t, ids) { log.push(`delete ${name} ${ids.join(",")}`); this.effects = effects(this.effects.filter(e => !ids.includes(e.id))); },
-        sheet: { async rollAndDisplayIconDice(keys) { log.push(`icons ${name} ${keys.join(",")}`); for (const k of keys) actor.system.icons[k].results = window.__icon?.[name] ?? [6]; } } };
-      registry[actor.uuid] = actor;
-      return actor;
+    for (const el of document.querySelectorAll(".lucd20-hub, #core-config")) el.style.display = "none";
+    CONST.GRID_TYPES = { GRIDLESS: 0, SQUARE: 1 };
+    CONST.TOKEN_DISPOSITIONS ??= { SECRET: -2, HOSTILE: -1, NEUTRAL: 0, FRIENDLY: 1 };
+    foundry.utils.escapeHTML ??= v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    foundry.utils.mergeObject ??= (a, b) => ({ ...a, ...b, used: { ...a.used, ...(b.used ?? {}) } });
+    await game.settings.set(M, "dnd4eClickMovement_enabled", true);
+    await game.settings.set(M, "dnd4eClickMovement_dragReach", true);
+
+    // A map to see the look on: a stone floor and a grid, drawn by a real PIXI app.
+    const S = 60;
+    const app = new PIXI.Application({ width: 1000, height: 700, background: 0x6f6a62, antialias: true });
+    Object.assign(app.view.style, { position: "fixed", left: 0, top: 0, zIndex: 50 });
+    document.body.append(app.view);
+    const floor = new PIXI.Graphics();
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 17; j++) floor.beginFill((i * 7 + j * 3) % 5 ? 0x77726a : 0x857f75, 0.6).drawRect(j * S, i * S, S, S).endFill();
+    floor.lineStyle(1, 0x000000, 0.28);
+    for (let j = 0; j <= 17; j++) floor.moveTo(j * S, 0).lineTo(j * S, 720);
+    for (let i = 0; i <= 12; i++) floor.moveTo(0, i * S).lineTo(1020, i * S);
+    app.stage.addChild(floor);
+    const tokensLayer = new PIXI.Container();
+    const ui = new PIXI.Container();
+    app.stage.addChild(ui, tokensLayer);
+
+    const token = (id, col, row, disposition, { visible = true, walk = 6 } = {}) => {
+      const t = { id, name: id, visible, isOwner: disposition === 1, actor: { name: id, statuses: new Set(), system: { attributes: { hp: { value: 10 } }, movement: { walk: { value: walk }, shift: { value: 1 } } }, type: "Player Character" } };
+      t.document = { id, uuid: `Scene.s.Token.${id}`, name: id, x: col * S, y: row * S, width: 1, height: 1, disposition, hidden: false, isOwner: true, object: t, async move() {} };
+      Object.defineProperty(t, "center", { get: () => ({ x: t.document.x + S / 2, y: t.document.y + S / 2 }) });
+      const g = new PIXI.Graphics().lineStyle(3, disposition === 1 ? 0xd9c48d : 0xb5483c).beginFill(disposition === 1 ? 0x51688f : 0x8a4a3a).drawCircle(0, 0, S * 0.36).endFill();
+      g.position.set(t.center.x, t.center.y); g.visible = visible; tokensLayer.addChild(g); t.g = g;
+      return t;
     };
-    const fighter = mk("f", "Fighter", { fx: [
-      { id: "dz", name: "Dazed", statuses: new Set(["dazed"]), flags: { archmage: { duration: "Unknown" } } },
-      { id: "og", name: "Ongoing fire", statuses: new Set(), flags: { archmage: { duration: "NormalSaveEnds", ongoingDamage: 5 } } },
-      { id: "bl", name: "Bless", statuses: new Set(), changes: [{ key: "system.attributes.attackMod.value", value: "1" }], flags: { archmage: { duration: "Unknown" } } },
-      { id: "nr", name: "Negative recoveries", statuses: new Set(), changes: [{ key: "system.attributes.ac.value", value: "-1" }], flags: { archmage: { duration: "Infinite" } } },
-      { id: "cu", name: "Curse", statuses: new Set(), changes: [{ key: "system.attributes.md.value", value: "-2" }], flags: {} }
-    ], icons: { i1: { isActive: { value: true }, bonus: { value: 2 }, results: [] }, i2: { isActive: { value: false }, bonus: { value: 1 } } } });
-    const cleric = mk("c", "Cleric", { hp: -4, icons: { i1: { isActive: { value: true }, bonus: { value: 1 }, results: [] } } });
-    const wizard = mk("w", "Wizard", { hp: -20, statuses: ["dead"] });
-    const orc = mk("o", "Orc", { type: "npc", owner: false });
-    game.actors = [fighter, cleric, wizard, orc];
-    await game.settings.set(M, "archmageBattle_enabled", false);
-    await game.settings.set(M, "archmageBattle_enabled", true);
-    const B = await import("/modules/lucd20-automations/scripts/systems/archmage/battle.js");
-    await game.settings.set(M, "archmageArc", { arc: 1, battles: 0 });
-    const text = m => m.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    const combat = flagged({ id: "cb", started: true, round: 3, flags: {}, combatants: [fighter, cleric, wizard, orc].map(a => ({ actor: a })) });
+    const hero = token("hero", 4, 5, 1, { walk: 3 }), orc = token("orc", 5, 5, -1), goblin = token("goblin", 4, 4, -1), ally = token("ally", 7, 7, 1);
+    const unseen = token("lurker", 2, 5, -1, { visible: false });
+    Object.assign(canvas, { ready: true, grid: { size: S, type: 1 }, dimensions: { size: S }, interface: ui, scene: { id: "s" },
+      tokens: { placeables: [hero, orc, goblin, ally, unseen], controlled: [hero], preview: { children: [] }, get(id) { return this.placeables.find(t => t.id === id); } },
+      app: { view: app.view }, canvasCoordinatesFromClient: p => ({ x: p.x, y: p.y }), animatePan() {} });
+    canvas.controls = ui;
 
-    await B._test.onEnd(combat);
-    const card = game.messages.at(-1);
-    out.log = [...log];
-    out.left = fighter.effects.map(e => e.id);
-    out.card = text(card);
-    out.whisper = card.whisper;
-    out.state1 = B._test.arcState();
-    // Count it twice, then the quick rest for the party (not the dead Wizard).
-    const btn = (action, n) => ({ dataset: { lucd20Battle: action, ...(n !== undefined ? { n: String(n) } : {}) } });
-    await B._test.onCardButton(card, btn("count", 2));
-    out.state2 = B._test.arcState();
-    out.card2 = text(card);
-    log.length = 0;
-    await B._test.onCardButton(card, btn("rest"));
-    out.rest = [...log];
-    out.card3 = text(card);
-
-    // Two more battles: the arc is earned (4 battles).
-    await B._test.onEnd(flagged({ id: "cb2", started: true, round: 1, flags: {}, combatants: [] }));
-    combat.flags = { [M]: { amRetreat: true } };
-    await B._test.onEnd(combat);
-    out.retreat = text(game.messages.at(-1));
-    out.state3 = B._test.arcState();
-    // An encounter that never started is not a battle.
-    const before = game.messages.length;
-    await B._test.onEnd(flagged({ id: "cb3", started: false, round: 0, flags: {}, combatants: [] }));
-    out.unstarted = game.messages.length - before;
-
-    // Full heal-up: the player characters, icon dice (the Cleric rolls no 5 or 6), a new arc.
-    log.length = 0;
-    window.__icon = { Cleric: [3] };
-    await B.fullHealUp({ ask: false });
-    out.healUp = [...log];
-    out.healCard = text(game.messages.at(-1));
-    out.state4 = B._test.arcState();
+    // 1 · The picker: a shift of 2 between two goblins (the Outline look).
+    const { pickMovement } = await import(`/modules/${M}/scripts/systems/dnd4e/movement/picker.mjs`);
+    let result = "pending";
+    pickMovement({ token: hero, mode: "shift", squares: 2, power: "Tumble" }).then(v => { result = v; });
+    await settle(150);
+    const layer = ui.children.find(c => c.name === `${M}-move-picker`);
+    out.picker = !!layer;
+    out.fillDrawn = layer?.children[0]?.geometry?.graphicsData?.length ?? 0;
+    app.view.dispatchEvent(new PointerEvent("pointermove", { clientX: 2 * S + 30, clientY: 7 * S + 30, bubbles: true }));
+    await settle(120);
+    out.routeDrawn = layer?.children[1]?.geometry?.graphicsData?.length ?? 0;
+    app.render();
+    window.__shot1 = true;
+    await settle(50);
     return out;
   });
-  console.log(JSON.stringify(r, null, 1));
-  assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(r.log, ["delete Fighter dz,og,cu", "recovery Cleric"]);
-  assert.deepStrictEqual(r.left, ["bl", "nr"]);
-  assert.ok(/Fighter: Dazed, Ongoing fire, Curse ended/.test(r.card), r.card);
-  assert.ok(/Cleric was dying/.test(r.card), r.card);
-  assert.ok(/Battle 1 of 4 in arc 1/.test(r.card), r.card);
-  assert.strictEqual(r.whisper.length, 1);
-  assert.deepStrictEqual(r.state1, { arc: 1, battles: 1 });
-  assert.deepStrictEqual(r.state2, { arc: 1, battles: 2 });
-  assert.ok(/Counted twice \(brutal\): 2 of 4/.test(r.card2), r.card2);
-  assert.deepStrictEqual(r.rest, ["quick Fighter", "quick Cleric", "quick Orc"].filter(x => !x.includes("Orc")));
-  assert.ok(/Quick rest done/.test(r.card3), r.card3);
-  assert.ok(/^Retreat .*narrative loss.*Battle 4 of 4 .*earned a full heal-up/.test(r.retreat), r.retreat);
-  assert.deepStrictEqual(r.state3, { arc: 1, battles: 4 });
-  assert.strictEqual(r.unstarted, 0);
-  assert.deepStrictEqual(r.healUp, ["full Fighter", "icons Fighter i1", "full Cleric", "icons Cleric i1"]);
-  assert.ok(/Arc 2 begins.*Wizard is dead: not healed.*No 5 or 6 on the icon dice: Cleric/.test(r.healCard), r.healCard);
-  assert.deepStrictEqual(r.state4, { arc: 2, battles: 0 });
+  await page.screenshot({ path: `${__dirname}/test91-shift.png` });
+  assert.ok(r.picker, "the picker draws");
+  // One tint per square and the outline edges, no box per square: far fewer shapes than a box per square would need.
+  assert.ok(r.fillDrawn > 0, "the area is drawn");
+  assert.ok(r.routeDrawn > 0, "the route and the brackets are drawn");
+
+  const r2 = await page.evaluate(async () => {
+    const M = "lucd20-automations";
+    const settle = (ms = 80) => new Promise(res => setTimeout(res, ms));
+    const out = {};
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle(100);
+    const S = canvas.grid.size;
+    const hero = canvas.tokens.get("hero");
+    const dr = await import(`/modules/${M}/scripts/systems/dnd4e/movement/drag-reach.mjs`);
+    // Not in combat: nothing.
+    canvas.tokens.preview.children = [{ id: "hero", isPreview: true, document: { x: 6 * S, y: 5 * S } }];
+    dr.drawDragReach();
+    const layer = () => canvas.interface.children.find(c => c.name === `${M}-drag-reach`)?.children[0];
+    out.outOfCombat = layer()?.geometry?.graphicsData?.length ?? 0;
+    // In combat, on its turn, 1 of 3 squares of the move action already used: 2 now, then 3 more.
+    const combat = { started: true, combatant: { id: "c1" } };
+    hero.combatant = { id: "c1", combat, getFlag: () => ({ movement: { mode: "walk", used: 1, budget: 3 } }) };
+    out.budget = dr.moveBudget(hero);
+    dr.drawDragReach();
+    out.drawn = layer()?.geometry?.graphicsData?.length ?? 0;
+    const sets = dr.reachSets(hero);
+    const has = (list, i, j) => list.some(p => p.i === i && p.j === j);
+    out.first = sets.first.length; out.second = sets.second.length;
+    out.twoAway = has(sets.first, 5, 6);            // 2 squares east: this move action
+    out.fourAway = has(sets.second, 5, 8);          // 4 squares east: the second one
+    out.pastOrc = has(sets.first, 5, 5);             // the orc's own square: never
+    out.unseenFree = has(sets.first, 5, 2);          // the lurker this player can't see doesn't block
+    // A GM sees it: it blocks.
+    game.user.isGM = true;
+    out.gmUnseen = has(dr.reachSets(hero).first, 5, 2);
+    game.user.isGM = false;
+    // Not its turn: a whole move action.
+    combat.combatant = { id: "other" };
+    out.offTurn = dr.moveBudget(hero);
+    combat.combatant = { id: "c1" };
+    dr.drawDragReach();
+    canvas.app.view.__pixi?.render?.();
+    return out;
+  });
+  await page.evaluate(() => new Promise(res => requestAnimationFrame(() => res())));
+  await page.screenshot({ path: `${__dirname}/test91-drag.png` });
+  console.log(JSON.stringify(r2));
+  assert.strictEqual(r2.outOfCombat, 0, "out of combat: nothing while dragging");
+  assert.deepStrictEqual(r2.budget, { first: 2, speed: 3 }, "on its turn: what is left of the move action");
+  assert.ok(r2.drawn > 0, "in combat: drawn");
+  assert.deepStrictEqual([r2.twoAway, r2.fourAway, r2.pastOrc], [true, true, false], "this move action, the next one, an enemy's square");
+  assert.strictEqual(r2.unseenFree, true, "a creature the player can't see doesn't show by blocking");
+  assert.strictEqual(r2.gmUnseen, false, "for the GM it blocks");
+  assert.deepStrictEqual(r2.offTurn, { first: 3, speed: 3 }, "not its turn: a whole move action");
+
+  const r3 = await page.evaluate(async () => {
+    const M = "lucd20-automations";
+    const dr = await import(`/modules/${M}/scripts/systems/dnd4e/movement/drag-reach.mjs`);
+    await game.settings.set(M, "dnd4eClickMovement_dragReach", false);
+    dr.drawDragReach();
+    const a = canvas.interface.children.find(c => c.name === `${M}-drag-reach`)?.children[0]?.geometry?.graphicsData?.length ?? 0;
+    await game.settings.set(M, "dnd4eClickMovement_dragReach", true);
+    canvas.tokens.preview.children = [];
+    dr.drawDragReach();
+    const b = canvas.interface.children.find(c => c.name === `${M}-drag-reach`)?.children[0]?.geometry?.graphicsData?.length ?? 0;
+    return [a, b];
+  });
+  assert.deepStrictEqual(r3, [0, 0], "the option off, or the drag over: cleared");
+  assert.deepStrictEqual(errors, [], "no page errors");
   await browser.close();
   console.log("PHASE 91 CHECKS PASSED");
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

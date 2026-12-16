@@ -2,6 +2,7 @@ import { MODULE_ID, SOCKET } from "../constants.mjs";
 import { F, L, log } from "../utils.mjs";
 import { reachable, rectAt, pointOf, key } from "./reach.mjs";
 import { registerTakeover, sharePick } from "../../../core/shared-pick.js";
+import { AREA_COLORS, drawAreas, drawRouteShapes } from "../../../core/area-outline.js";
 
 /*
  * Click-to-move: highlights the squares a token can reach, shows the path under the cursor, and
@@ -23,8 +24,8 @@ import { registerTakeover, sharePick } from "../../../core/shared-pick.js";
  * the GM can take over: the GM's choice comes back here and the move is made from this client as before.
  */
 
-const ORANGE = 0xef6c00;
-const COLORS = { shift: 0x1e88e5, push: ORANGE, pull: ORANGE, slide: ORANGE, charge: 0xc62828 };
+// v0.100.0 (owner's pick, PLAN §32.6): the "Outline" look, softer colours (core/area-outline.js).
+const COLORS = AREA_COLORS;
 const ICONS = { shift: "fa-shoe-prints", push: "fa-arrow-right-from-bracket", pull: "fa-arrow-right-to-bracket", slide: "fa-arrows-up-down-left-right", charge: "fa-bolt" };
 const STEP_KEY = `${MODULE_ID}.stepMove`;
 
@@ -225,22 +226,37 @@ class Picker {
 		};
 	}
 
-	/** The squares, the path and the end square, as plain shapes. */
+	/** The squares, the route and the end square, as plain shapes (drawn the same way elsewhere). */
 	shareState() {
 		if (!this.session) return;
+		this.session.draw(this.shapes());
+	}
+
+	/** What is drawn, in the shared-pick format: areas, route, target (scene pixels). */
+	shapes() {
 		const s = canvas.grid.size;
 		const color = COLORS[this.mode];
-		const rects = [...(this.cells ?? new Map())].map(([c, stop]) => {
+		const stop = [], pass = [];
+		for (const [c, ok] of this.cells ?? new Map()) {
 			const [i, j] = c.split(",").map(Number);
-			return { x: j * s, y: i * s, w: s, h: s, color, fill: stop ? 0.22 : 0.08, line: 2 };
-		});
+			(ok ? stop : pass).push([i, j]);
+		}
+		const areas = [];
+		if (pass.length) {
+			areas.push({ cells: pass, color, fill: 0.13, outline: false });
+			areas.push({ cells: [...pass, ...stop], color, fill: 0, dotted: true, skip: stop });
+		}
+		areas.push({ cells: stop, color, fill: this.mode === "charge" ? 0.3 : 0.16 });
 		const { w, h } = this.size;
 		const center = (p) => ({ x: (p.j + w / 2) * s, y: (p.i + h / 2) * s });
 		const all = [...this.fullPath, ...(this.hover?.path ?? [])];
 		const start = center({ i: Math.round(this.token.document.y / s), j: Math.round(this.token.document.x / s) });
 		const end = this.hover?.pos ?? this.planEnd;
-		if (end) rects.push({ x: end.j * s, y: end.i * s, w: w * s, h: h * s, color, fill: 0.35, line: 4 });
-		this.session.draw({ rects, path: all.length ? { points: [start, ...all.map(center)], color: 0xffffff, dot: Math.max(4, s * 0.06) } : null });
+		return {
+			size: s, areas,
+			route: all.length ? { points: [start, ...all.map(center)], committed: this.fullPath.length, color } : null,
+			target: end ? { x: end.j * s, y: end.i * s, w: w * s, h: h * s, color } : null
+		};
 	}
 
 	/* ---------------------------------------- */
@@ -252,9 +268,6 @@ class Picker {
 	}
 
 	drawSquares() {
-		const g = this.fill;
-		const color = COLORS[this.mode];
-		const s = canvas.grid.size;
 		const cells = new Map(); // cell -> can stop there
 		const { w, h } = this.size;
 		for (const d of this.destinations.values()) {
@@ -265,34 +278,15 @@ class Picker {
 			}
 		}
 		this.cells = cells;
+		const g = this.fill;
 		g.clear();
-		for (const [c, stop] of cells) {
-			const [i, j] = c.split(",").map(Number);
-			g.lineStyle(2, color, stop ? 0.9 : 0.45).beginFill(color, stop ? 0.22 : 0.08).drawRect(j * s + 2, i * s + 2, s - 4, s - 4).endFill();
-		}
+		drawAreas(g, this.shapes());
 	}
 
 	drawHover() {
 		const g = this.path;
 		g.clear();
-		const s = canvas.grid.size;
-		const { w, h } = this.size;
-		const color = COLORS[this.mode];
-		const center = (p) => ({ x: (p.j + w / 2) * s, y: (p.i + h / 2) * s });
-		const start = center({ i: Math.round(this.token.document.y / s), j: Math.round(this.token.document.x / s) });
-		const committed = this.fullPath;
-		const all = [...committed, ...(this.hover?.path ?? [])];
-		const line = (points, width, c, alpha) => {
-			if (!points.length) return;
-			g.lineStyle(width, c, alpha).moveTo(start.x, start.y);
-			for (const p of points) g.lineTo(center(p).x, center(p).y);
-		};
-		line(all, 6, 0x000000, 0.5);
-		line(all, 3, 0xffffff, 0.95);
-		line(committed, 3, color, 1); // stretches already planned (step by step)
-		for (const p of all) g.lineStyle(0).beginFill(0xffffff, 0.95).drawCircle(center(p).x, center(p).y, Math.max(4, s * 0.06)).endFill();
-		const end = this.hover?.pos ?? this.planEnd;
-		if (end) g.lineStyle(4, color, 1).beginFill(color, 0.35).drawRect(end.j * s + 3, end.i * s + 3, w * s - 6, h * s - 6).endFill();
+		drawRouteShapes(g, this.shapes());
 		this.setCount(this.used + (this.hover?.steps ?? 0));
 		this.shareState();
 	}

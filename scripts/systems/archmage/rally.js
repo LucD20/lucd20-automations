@@ -5,7 +5,7 @@ import { addChatControl, refreshChatControls } from "../../core/chat-controls.js
 import { d20For } from "./conditions.js";
 
 /**
- * 13th Age: Rally, Combat Assist, Fight in Spirit (PLAN §31.3 item 6). Three entries in the chat's
+ * 13th Age: Rally, Combat Assist, Fight in Spirit (PLAN §33.3 item 6). Three entries in the chat's
  * Automations menu while an encounter runs; the active GM's client does the bookkeeping.
  * - Rally (your character: the token you control, else your assigned character): the first rally each
  *   battle just spends a recovery; each later one first rolls a normal save (11+). A failure means no

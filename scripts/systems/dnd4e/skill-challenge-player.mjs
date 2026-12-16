@@ -2,7 +2,7 @@ import { MODULE_ID, error } from "../../core/constants.js";
 import { appElement } from "../../core/dom.js";
 import { schedule, watchDOM } from "../../core/dom-watch.js";
 import { executeAsGM } from "../../core/socket.js";
-import { PUBLIC_KEY, L, esc, signed, skillLabel, tallyHTML, portraitsHTML } from "./skill-challenge-shared.mjs";
+import { PUBLIC_KEY, L, esc, signed, skillLabel, tallyHTML, portraitsHTML, difficultyHTML } from "./skill-challenge-shared.mjs";
 
 /*
  * Skill Challenges, the players' side.
@@ -35,18 +35,21 @@ function challengeHTML(key, run, actor) {
 		const rows = run.skills.filter(s => s.role === role).map(s => {
 			const total = Number(actor?.system?.skills?.[s.skill]?.total);
 			return `<li class="lucd20-sc-skill${s.spent ? " spent" : ""}" data-skill="${esc(s.id)}">
-				<div class="main">
-					<span class="name">${esc(skillLabel(s.skill))}${Number.isFinite(total) ? ` <span class="mod">${signed(total)}</span>` : ""}</span>
-					<span class="chips">${s.difficulty ? `<span class="chip diff ${esc(s.difficulty)}" data-tooltip="${esc(L("Difficulty.Hint"))}">${L(`Difficulty.${s.difficulty}`)}</span>` : ""}${s.spent ? `<span class="chip spent">${L("Player.Spent")}</span>` : ""}</span>
-					${run.canRoll ? `<button type="button" class="ll-btn ll-btn-take" data-action="roll" ${s.spent || !actor ? "disabled" : ""}><i class="fa-solid fa-dice-d20 ll-i"></i> ${L("Roll")}</button>` : ""}
+				<div class="text">
+					<div class="main">
+						<span class="name">${esc(skillLabel(s.skill))}${Number.isFinite(total) ? ` <span class="mod">${signed(total)}</span>` : ""}</span>
+						<span class="chips">${s.spent ? `<span class="chip spent">${L("Player.Spent")}</span>` : ""}</span>
+					</div>
+					${s.description ? `<p class="note">${esc(s.description).replace(/\n/g, "<br>")}</p>` : ""}
+					${s.difficulty ? difficultyHTML(s.difficulty) : ""}
 				</div>
-				${s.description ? `<p class="note">${esc(s.description).replace(/\n/g, "<br>")}</p>` : ""}
+				${run.canRoll ? `<button type="button" class="ll-btn ll-btn-take" data-action="roll" ${s.spent || !actor ? "disabled" : ""}><i class="fa-solid fa-dice-d20 ll-i"></i> ${L("Roll")}</button>` : ""}
 			</li>`;
 		}).join("");
 		return rows ? `<h4>${L(role === "primary" ? "Primary" : "Secondary")}</h4><ol class="lucd20-sc-skills">${rows}</ol>` : "";
 	};
 	return `<section class="lucd20-sc-public" data-key="${esc(key)}">
-		<header class="lucd20-sc-head"><h3>${esc(run.name)}</h3>${tallyHTML(run, { successes: run.tally[0], failures: run.tally[1] })}</header>
+		<header class="lucd20-sc-head"><div class="meta"><div class="titles"><p class="eyebrow">${L("Eyebrow")}</p><h3 class="title">${esc(run.name)}</h3></div></div>${tallyHTML(run, { successes: run.tally[0], failures: run.tally[1] })}</header>
 		<div class="skills">${group("primary")}${group("secondary")}</div>
 		${run.canRoll ? "" : `<p class="lucd20-sc-notes">${L("Player.GMCalls")}</p>`}
 	</section>`;

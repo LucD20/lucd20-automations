@@ -64,7 +64,7 @@ sets `game.system.id`.
 | `test24.js` | Flying Tokens (hover + shadow) |
 | `test25.js` | Token Tooltip display, who sees what, expressions (23) |
 | `test26.js` | Token Tooltip editor, data browser, helpers, TTA import (24) |
-| `test27.js` | Pathfinding (25) |
+| `test27.js` | Pathfinding (25); v0.99.0: 4e diagonals (fewest turns), Ctrl from mouse events, the "no way around" note |
 | `test28.js` | D&D 4e merge: loads in dnd4e, cards, settings map, API; nothing in PF2e (26) |
 | `test29.js` | D&D 4e Skill Challenges: rules engine, list, runner, rolls sent to players, chat cards, nothing secret saved or sent (29) |
 | `test30.js` | Skill Challenges: players' window and rolls, hidden skills, group checks, routes, stages, thresholds, editor (30) |
@@ -112,15 +112,22 @@ sets `game.system.id`.
 | `test79.js` | Signature Spells: Such a Disgrace! (the feat's card, the ally from the failed Will save, the pick with several, the target with none, what the other clients are told, the spotlight, Less motion, `useSignature`) (v0.90.0) |
 | `test84.js` | Session Chronicle (JSON import, legacy flags, re-import replaces, validation text, preview, Journal button, `/chronicle`, off; v0.94.0: a made-up Markdown report: sections, table talk, refused while `[check]` notes remain, number from heading vs file name, merge with a similar spelling, aliases) and the Adventure Conversion DC converter; both Unfinished and off by default (v0.93.0) |
 | `test85.js` | Session Chronicle card and window (v0.95.0): the stored report, the website file (no hidden portraits), the card on first join, Continue → the window, people / search / learned / leads views, GM resolves a lead, Journal sidebar buttons, `/chronicle open`, Esc, off; screenshots `test85-*.png` |
+| `test86.js` | D&D 4e monster powers (PLAN §31): hit riders, conditional damage / attacks, splash, specials |
+| `test87.js` | D&D 4e charge routes: fewest squares next to enemies left, then fewest turns; unavoidable cases (v0.99.0) |
+| `test88.js` | D&D 4e Nimble Strike: the opportunity card waits for the shift before the attack; Click to roll waits too; Roll damage on a hit (v0.99.0) |
+| `test89.js` | D&D 4e flanking (opposite sides / corners, dazed allies, the squares), Combat Advantage ticked, the cover / flanking timer (v0.99.0) |
+| `test90.js` | D&D 4e Sustain reminder: detection (field, English and Portuguese text), the line at the end of later turns, End removes effects and areas by time and origin / user (v0.99.0) |
+| `test91.js` | D&D 4e movement squares in the "Outline" look (one area, one outline, brackets and a ring) and the reach while dragging in combat (this move action, a second one dotted; unseen creatures don't block); screenshots `test91-*.png` (v0.100.0) |
+| `test92.js` | D&D 4e mark badges as pennants (one per mark from a rod above the top edge, kind colour and symbol, the applier's face as the pin, off and on); screenshot `test92-pennants.png` (v0.100.0) |
+| `test93.js` | 13th Age: Apply Attack Results (hit, crit, miss, natural 1, vulnerable, resistance, per-roll triggers, undo), Turn Automation (ongoing, saves, death saves, death) (93) |
+| `test94.js` | 13th Age: Mooks (mob of a scene's visible mook tokens, overflow damage, mob staggered, tracker count) (94) |
+| `test95.js` | 13th Age: Engagement (marks while dragging, opportunity cards for moving away and ranged attacks, once per turn, no-trigger attack, disengage) (95) |
+| `test96.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (96) |
+| `test97.js` | 13th Age: Rally (free first, 11+ save after, one try a round), Combat Assist, Fight in Spirit (97) |
+| `test98.js` | 13th Age: End of battle (harmful effects, dying PCs), battle count, quick rest, retreat, full heal-up with icon dice (98) |
+| `test99.js` | 13th Age: Usage rules (monster N/battle, 2 per arc once a battle, per-battle resources at round 1) (99) |
+| `test100.js` | 13th Age: Monster triggers (staggered, escalation N+, death, start of turn; GM whispers) (100) |
+| `test101.js` | 13th Age: HP-threshold targeting (valid / not valid per target, no HP shown; Apply skips invalid targets) (101) |
 
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.
-| `test86.js` | 13th Age: Apply Attack Results (hit, crit, miss, natural 1, vulnerable, resistance, per-roll triggers, undo), Turn Automation (ongoing, saves, death saves, death) (86) |
-| `test87.js` | 13th Age: Mooks (mob of a scene's visible mook tokens, overflow damage, mob staggered, tracker count) (87) |
-| `test88.js` | 13th Age: Engagement (marks while dragging, opportunity cards for moving away and ranged attacks, once per turn, no-trigger attack, disengage) (88) |
-| `test89.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (89) |
-| `test90.js` | 13th Age: Rally (free first, 11+ save after, one try a round), Combat Assist, Fight in Spirit (90) |
-| `test91.js` | 13th Age: End of battle (harmful effects, dying PCs), battle count, quick rest, retreat, full heal-up with icon dice (91) |
-| `test92.js` | 13th Age: Usage rules (monster N/battle, 2 per arc once a battle, per-battle resources at round 1) (92) |
-| `test93.js` | 13th Age: Monster triggers (staggered, escalation N+, death, start of turn; GM whispers) (93) |
-| `test94.js` | 13th Age: HP-threshold targeting (valid / not valid per target, no HP shown; Apply skips invalid targets) (94) |

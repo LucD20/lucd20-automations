@@ -1,141 +1,93 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** Phase 88: 13th Age (archmage) — Engagement and Opportunity Attacks (PLAN §31). */
+/** v0.99.0 (PLAN §32 D3, D6): a ranged power with a shift before the attack (Nimble Strike) waits for the shift
+ *  before the opportunity check; shifting away = no card. Click to roll waits for it too; damage on a hit. */
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   const errors = [];
   page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
-  await page.goto("http://localhost:8765/index.html?gm=1&system=archmage");
+  await page.goto("http://localhost:8765/index.html?gm=1&system=dnd4e");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
   const r = await page.evaluate(async () => {
     const M = "lucd20-automations";
-    const settle = (ms = 60) => new Promise(res => setTimeout(res, ms));
+    const settle = (ms = 30) => new Promise(res => setTimeout(res, ms));
     CONST.GRID_TYPES = { GRIDLESS: 0, SQUARE: 1 };
-    CONFIG.ARCHMAGE = { is2e: true };
-    game.settings.register("core", "globalInterfaceVolume", { scope: "client", config: false, type: Number, default: 0 });
-    game.user.isActiveGM = true;
-    const flagged = () => ({ flags: {}, getFlag(ns, k) { return this.flags[ns]?.[k]; }, async setFlag(ns, k, v) { (this.flags[ns] ??= {})[k] = v; } });
-    let mid = 0;
-    game.messages = Object.assign([], { get(id) { return this.find(m => m.id === id); } });
-    window.ChatMessage = { create: async d => { const m = { id: `m${++mid}`, ...flagged(), ...d, flags: d.flags ?? {} }; m.getFlag = flagged().getFlag; m.setFlag = flagged().setFlag; game.messages.push(m); return m; } };
-    game.users = Object.assign([{ id: "gm", isGM: true }, { id: "p1", isGM: false }], { get(id) { return this.find(u => u.id === id); } });
-    const registry = {};
-    window.fromUuidSync = u => registry[u];
-
-    const combatants = [];
-    const token = (id, name, col, row, disposition, { hp = 20, statuses = [], hidden = false, visible = true, owner = null, items = [], type = "npc" } = {}) => {
-      const actor = { name, type, uuid: `Actor.${id}`, statuses: new Set(statuses), items, system: { attributes: { hp: { value: hp } } },
-        testUserPermission: u => u.id === owner };
-      const c = { id: `c-${id}`, tokenId: id, defeated: false, ...flagged() };
-      combatants.push(c);
-      const doc = { id, uuid: `Scene.s.Token.${id}`, actor, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden, combatant: c };
-      const t = { id, name, actor, visible, document: doc, setTarget() { window.__targeted = id; } };
-      doc.object = t;
-      registry[doc.uuid] = doc;
+    CONST.TOKEN_DISPOSITIONS ??= { SECRET: -2, HOSTILE: -1, NEUTRAL: 0, FRIENDLY: 1 };
+    foundry.utils.mergeObject ??= (a, b) => ({ ...a, ...b, used: { ...a.used, ...(b.used ?? {}) } });
+    await game.settings.set(M, "dnd4eOpportunity_enabled", true);
+    await settle();
+    const combatants = new Map();
+    const token = (name, col, row, disposition) => {
+      const actor = { name, uuid: `Actor.${name}`, statuses: new Set(), system: { attributes: { hp: { value: 10 } } }, type: "NPC", testUserPermission: () => true, getActiveTokens: () => [t] };
+      const combatant = { id: name, getFlag: () => ({ used: { opportunity: 0 } }) };
+      combatants.set(actor, combatant);
+      const t = { name, id: name, scene: { id: "s" }, actor, visible: true, document: { id: name, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden: false } };
       return t;
     };
-    const claw = { type: "action", name: "Claw", async roll() { window.__rolled = "Claw"; } };
-    const bow = { type: "action", name: "R: Shortbow", system: { range: { value: "" } } };
-    const hero = token("hero", "Hero", 2, 2, 1, { type: "character", owner: "p1" });
-    const orc = token("orc", "Orc", 3, 2, -1, { items: [bow, claw] });          // engaged with the hero
-    const stunned = token("stun", "Stunned Orc", 2, 3, -1, { statuses: ["stunned"] });
-    const unseen = token("unseen", "Unseen Orc", 1, 2, -1, { visible: false, hidden: true });
-    const far = token("far", "Far Orc", 6, 2, -1);
-    const scene = { id: "s" };
-    for (const t of [hero, orc, stunned, unseen, far]) t.document.parent = scene;
-    Object.assign(canvas, { ready: true, scene, grid: { size: 100, type: 1 }, interface: new PIXI.Container(),
-      tokens: { placeables: [hero, orc, stunned, unseen, far], get(id) { return this.placeables.find(t => t.id === id); } } });
-    canvas.controls = canvas.interface;
-    game.combat = { started: true, round: 1, turn: 0, combatants: Object.assign(combatants, { get(id) { return this.find(c => c.id === id); } }), ...flagged() };
-    game.combat.combatant = combatants[0]; // the hero's turn
-    await game.settings.set(M, "archmageEngagement_enabled", false);
-    await game.settings.set(M, "archmageEngagement_enabled", true);
-
-    const mod = await import("/modules/lucd20-automations/scripts/systems/archmage/engagement.js");
-    const marks = () => (canvas.interface.children.at(-1)?.children.length ?? 0) / 3;
-    const plan = async (path, asGM = true) => {
-      game.user.isGM = asGM;
-      await mod._test.onPath(hero, { result: path.map(([c, rr, action = "walk"]) => ({ x: c * 100, y: rr * 100, action })) });
-      game.user.isGM = true;
-      return marks();
-    };
+    const hero = token("Ranger", 2, 2, 1), wolf = token("Wolf", 3, 2, -1);
+    Object.assign(canvas, { ready: true, grid: { size: 100, type: 1 }, tokens: { placeables: [hero, wolf], controlled: [] } });
+    game.combat = { started: true, combatant: { id: "Ranger" }, getCombatantsByActor: actor => [combatants.get(actor)] };
+    for (const c of combatants.values()) c.combat = game.combat;
+    const cards = [];
+    window.ChatMessage = { getSpeaker: () => ({}), create: async d => { cards.push(d.content.includes("d4ea-oa-card")); return { id: `m${cards.length}` }; } };
+    game.messages ??= { has: () => true };
+    game.users = Object.assign([{ id: "gm", isGM: true }], { get: () => null });
+    window.addEventListener("unhandledrejection", e => console.error(`unhandled: ${e.reason?.message ?? e.reason}`));
+    const { onUsePower } = await import(`/modules/${M}/scripts/systems/dnd4e/reactions/opportunity.mjs`);
+    const nimble = { name: "Nimble Strike", actor: hero.actor, system: { attack: { isAttack: true }, rangeType: "weapon", weaponType: "ranged" } };
     const out = {};
-    out.engaged = mod.engagedWith(hero).map(t => t.name).sort();
-    out.away = await plan([[2, 2], [2, 1], [2, 0]]);        // leaves the Orc and the hidden Orc (the stunned one can't)
-    out.awayPlayer = await plan([[2, 2], [2, 1], [2, 0]], false);
-    out.slide = await plan([[2, 2], [2, 1]]);                // still next to the Orc at (2,1): no provocation from it
-    out.teleport = await plan([[2, 2], [2, 0, "blink"]]);
-    out.pastFar = await plan([[2, 2], [2, 1], [5, 1], [5, 0]]); // passes next to the Far Orc and leaves it too
-    mod._test.clear();
-
-    // The move happens: a card to the Orc's controllers (the GM), once per turn.
-    const move = path => mod._test.onMoveToken(hero.document, { origin: { x: 200, y: 200 }, passed: { waypoints: path.map(([c, rr]) => ({ x: c * 100, y: rr * 100, action: "walk" })) } }, {});
-    move([[3, 1], [3, 0]]);
-    await settle();
-    const cards = () => game.messages.filter(m => m.flags[M]?.amOpportunity);
-    out.cards = cards().map(m => [m.speaker.alias, m.whisper, m.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()]);
-    move([[3, 1], [3, 0]]);
-    await settle();
-    out.again = cards().length;
-
-    // The card's Attack button: targets the hero, rolls the Orc's first melee action (not the bow), marks it no-trigger.
-    const card = cards().find(m => m.speaker.alias === "Orc");
-    const el = document.createElement("div");
-    el.innerHTML = card.content;
-    Hooks.callAll("renderChatMessageHTML", card, el);
-    el.querySelector('[data-lucd20-oa="attack"]').click();
-    await settle();
-    out.attack = [window.__rolled, window.__targeted, card.flags[M].amOpportunity.done];
-    const { takeNoTrigger } = await import("/modules/lucd20-automations/scripts/systems/archmage/card.js");
-    out.noTrigger = takeNoTrigger("Actor.orc");
-
-    // Next turn: the hero shoots while engaged → the Orc may attack (ranged provokes in 2e); a close-quarters spell does not.
-    game.combat.turn = 1;
-    const shot = { uuid: "Item.shot", type: "power", name: "Ranged Basic Attack", system: { range: { value: "Ranged attack" } } };
-    const cq = { uuid: "Item.cq", type: "power", name: "Shocking Grasp", system: { range: { value: "Close-quarters spell" } } };
-    registry["Item.shot"] = shot; registry["Item.cq"] = cq;
-    await mod._test.onMessage({ speaker: { token: "hero" }, flags: { archmage: { item: "Item.cq" } } });
-    out.afterCQ = cards().length;
-    await mod._test.onMessage({ speaker: { token: "hero" }, flags: { archmage: { item: "Item.shot" } } });
-    out.afterRanged = cards().length;
-    out.rangedText = cards().at(-1).content.includes("attacked at range");
-
-    // A successful disengage frees the hero from the Orc for this turn.
-    game.combat.turn = 2;
-    await mod._test.onMessage({ speaker: { token: "hero" }, content: "<h3>Disengage</h3>", rolls: [{ total: 13 }] });
-    out.disengaged = combatants[0].flags[M]?.amDisengaged?.from;
-    out.afterDisengage = await plan([[2, 2], [2, 1], [2, 0]]);
-    mod._test.clear();
-
-    // Off: nothing.
-    await game.settings.set(M, "archmageEngagement_enabled", false);
-    out.off = (Hooks._h.lucd20MovementPath ?? []).length;
+    // 1. The shift picker is open: no card yet. The ranger shifts away (2,2) → (2,1)... still next to the wolf? (3,2) vs (1,2): moves to (1,2).
+    let resolve;
+    const done = onUsePower(nimble, new Promise(res => { resolve = res; }));
+    await settle(80);
+    out.whilePicking = cards.length;
+    hero.document.x = 100; // arrived at column 1, row 2
+    resolve({ moved: true, squares: 1, path: [{ i: 2, j: 1 }] });
+    await done;
+    out.afterShiftAway = cards.length;
+    // 2. Skipped the shift (shift after the attack instead): still adjacent → the card.
+    hero.document.x = 200;
+    await onUsePower({ ...nimble }, Promise.resolve({ moved: false }));
+    out.afterSkip = cards.length;
+    // 3. Click to roll: the attack window opens after the shift, not before; damage on a hit when asked.
+    const rolls = [];
+    const power = { ...nimble, rollAttack: async () => rolls.push("attack"), rollDamage: async () => rolls.push("damage"), uuid: "Item.n" };
+    window.fromUuidSync = u => (u === "Item.n" ? power : null);
+    await game.settings.set(M, "dnd4eClickRoll_enabled", true);
+    const cr = await import(`/modules/${M}/scripts/systems/dnd4e/click-roll.mjs`);
+    let release;
+    const rolled = cr.onUsePower(power, new Promise(res => { release = res; }));
+    await settle(50);
+    out.rollWhilePicking = rolls.length;
+    release({ moved: false });
+    await rolled;
+    out.rollAfter = [...rolls];
+    await cr.onAttackRolled({ uuid: "Item.n" }, { targetHit: [{}] }, hero.actor);
+    out.damageOff = rolls.length;
+    await game.settings.set(M, "dnd4eClickRoll_damageOnHit", true);
+    await cr.onAttackRolled({ uuid: "Item.n" }, { targetHit: [] }, hero.actor);
+    out.damageMiss = rolls.length;
+    await cr.onAttackRolled({ uuid: "Item.n" }, { targetHit: [{}] }, hero.actor);
+    out.damageHit = [...rolls];
+    await game.settings.set(M, "dnd4eClickRoll_enabled", false);
+    await cr.onUsePower(power);
+    out.off = rolls.length;
     return out;
   });
-  console.log(JSON.stringify(r, null, 1));
-  assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(r.engaged, ["Orc", "Stunned Orc", "Unseen Orc"]);
-  assert.strictEqual(r.away, 2, "the Orc and the hidden Orc (GM)");
-  assert.strictEqual(r.awayPlayer, 1, "a player is not shown the hidden Orc");
-  assert.strictEqual(r.slide, 0);
-  assert.strictEqual(r.teleport, 0);
-  assert.strictEqual(r.pastFar, 3);
-  assert.strictEqual(r.cards.length, 2, "the Orc and the hidden Orc");
-  const orcCard = r.cards.find(c => c[0] === "Orc");
-  assert.deepStrictEqual(orcCard.slice(0, 2), ["Orc", ["gm"]]);
-  assert.ok(/Orc may make an opportunity attack against Hero, who moved away/.test(orcCard[2]));
-  assert.strictEqual(r.again, 2, "once per pair per turn");
-  assert.deepStrictEqual(r.attack, ["Claw", "hero", true]);
-  assert.strictEqual(r.noTrigger, true);
-  assert.strictEqual(r.afterCQ, 2);
-  assert.strictEqual(r.afterRanged, 4, "the Orc and the hidden Orc (the stunned one can't)");
-  assert.strictEqual(r.rangedText, true);
-  assert.deepStrictEqual(r.disengaged?.sort(), ["orc", "stun", "unseen"]);
-  assert.strictEqual(r.afterDisengage, 0);
-  assert.strictEqual(r.off, 0);
-  await browser.close();
+  console.log(JSON.stringify(r), errors);
+  assert.strictEqual(r.whilePicking, 0, "no opportunity card while the shift is being chosen");
+  assert.strictEqual(r.afterShiftAway, 0, "shifted away first: no card");
+  assert.strictEqual(r.afterSkip, 1, "no shift: the card");
+  assert.strictEqual(r.rollWhilePicking, 0, "click to roll: no attack window while the shift is chosen");
+  assert.deepStrictEqual(r.rollAfter, ["attack"], "then the attack window");
+  assert.strictEqual(r.damageOff, 1, "damage on a hit: off by default");
+  assert.strictEqual(r.damageMiss, 1, "a miss: no damage");
+  assert.deepStrictEqual(r.damageHit, ["attack", "damage"], "a hit: the damage window");
+  assert.strictEqual(r.off, 2, "card off: nothing opens");
+  assert.deepStrictEqual(errors, [], "no page errors");
   console.log("PHASE 88 CHECKS PASSED");
-})().catch(e => { console.error(e); process.exit(1); });
+  await browser.close();
+})().catch(err => { console.error(err); process.exit(1); });

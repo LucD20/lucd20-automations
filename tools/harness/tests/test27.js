@@ -219,6 +219,40 @@ const out = __dirname;
   console.log("wall through centres:", JSON.stringify(centres));
   assert.ok(centres.some(p => p[1] >= 7), "goes round a wall that runs through square centres");
 
+  // ---------- v0.99.0: 4e diagonals (each costs 1): straightest of equal routes; Ctrl from mouse events ----------
+  const fourE = await page.evaluate(async () => {
+    canvas.dimensions.sceneRect = { x: 0, y: 0, width: 1200, height: 800 };
+    __walls.length = 0;
+    canvas.grid.diagonals = 0; // EQUIDISTANT
+    __enemy.document.x = 1100; __enemy.document.y = 0; // out of the way
+    Hooks.callAll("updateWall", {}, {}, {});
+    const go = async (to) => {
+      const res = CONFIG.Token.objectClass.prototype.findMovementPath.call(__mover, [{ x: 100, y: 300 }, { x: to[0] * 100, y: to[1] * 100 }], { constrainOptions: {} });
+      return (res.result ?? (await res.promise)).map(w => [w.x / 100, w.y / 100]);
+    };
+    const out = {};
+    out.straight = await go([7, 3]);   // a straight row: no detour
+    out.slant = await go([6, 5]);      // 5 across, 2 down
+    // Enemy in a corridor (walls above and below row 3, gap at column 4 below): with Ctrl the route can't avoid it.
+    __enemy.document.x = 400; __enemy.document.y = 200;
+    __walls.push({ document: { c: [0, 300, 1200, 300], move: 20, door: 0, ds: 0 } }, { document: { c: [0, 400, 1200, 400], move: 20, door: 0, ds: 0 } });
+    Hooks.callAll("updateWall", {}, {}, {});
+    window.dispatchEvent(new PointerEvent("pointermove", { ctrlKey: true }));
+    out.corridor = await go([7, 3]);
+    const hint = document.querySelector(".lucd20-drag-hint");
+    out.hint = { on: hint?.classList.contains("is-on"), stuck: hint?.classList.contains("is-stuck"), note: hint?.querySelector(".lucd20-drag-hint-note")?.textContent };
+    window.dispatchEvent(new PointerEvent("pointermove", { ctrlKey: false }));
+    __walls.length = 0; __enemy.document.x = 300; __enemy.document.y = 200;
+    Hooks.callAll("updateWall", {}, {}, {});
+    canvas.grid.diagonals = 4;
+    return out;
+  });
+  console.log("4e:", JSON.stringify(fourE));
+  assert.deepStrictEqual(fourE.straight, [[1, 3], [7, 3]], "4e: a straight row stays straight");
+  // Cells of the slanted route: the two diagonal steps spread out (no zigzag back and forth).
+  assert.ok(fourE.slant.length <= 5, "4e: the slanted route has few turns");
+  assert.ok(fourE.hint.on && fourE.hint.stuck && /3|2|1/.test(fourE.hint.note ?? ""), "Ctrl read from a mouse event; the hint says there is no way around");
+
   // ---------- Player: explored areas only ----------
   page = await open("gm=0");
   await set(page, "pathfinding_enabled", true);

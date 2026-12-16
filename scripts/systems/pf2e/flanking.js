@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
-import { isShowing, registerOverlay, show } from "./tactical-overlay.js";
+import { isShowing, registerOverlay, show } from "../../core/tactical-overlay.js";
 
 /**
  * Rule 24 (docs/pf2e-rules.md, owner Q292; v0.81.1 rework): the flanking overlay. PF2e / SF2e, per user.

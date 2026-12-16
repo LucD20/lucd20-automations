@@ -68,7 +68,7 @@ function actionLabel(item) {
 	return key ? L(`Actions.${key}`) : "";
 }
 
-async function postCard({ actor, token, powers, reasonKey, reasonData, targetToken = null }) {
+export async function postCard({ actor, token, powers, reasonKey, reasonData, targetToken = null }) {
 	if (!powers.length) return;
 	const buttons = powers.map((p) => `
 		<button type="button" class="d4ea-react-use" data-actor="${actor.uuid}" data-item="${p.id}" data-target-scene="${targetToken?.scene?.id ?? ""}" data-target="${targetToken?.id ?? ""}">

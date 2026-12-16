@@ -11,7 +11,7 @@ package list).
 | Foundry VTT | V14, build 368 |
 | PF2e (primary) | 8.7 |
 | D&D 4e (testing) | 0.9.3 |
-| 13th Age 2e (`archmage`, planned, §31) | 1.42.1, "Use 2e Rules" on, with the premium `13th-age-core-2e` module |
+| 13th Age 2e (`archmage`, planned, §33) | 1.42.1, "Use 2e Rules" on, with the premium `13th-age-core-2e` module |
 | Shadow of the Demon Lord | planned |
 
 ---
@@ -4313,7 +4313,284 @@ Plan:
 - v0.95.1 (owner): "At the table" did nothing but scroll the window up. Cause: the view area carried `data-view`, so a click anywhere without its own button counted as "show this view" (a redraw). The marker is now `data-current`, and only buttons and links act on clicks. Test 85 checks the fold and a click on plain text.
 - v0.95.2 (owner): the chronicle could not be moved and sat above every window (the file picker opened under it). It is now an ordinary Foundry window (ApplicationV2 `lucd20-chronicle`: move, resize, minimise, normal stacking; the card stays full screen). Its shortcuts (/, Esc, arrows) act only while the pointer or focus is in it, so the canvas keeps its arrow keys; the website uses `keys: "always"`. Portrait rings were clipped at the column edge: padding, no sideways scroll. Test 85.
 
-## 31. 13th Age 2e — what the system automates and what we add (owner, 2026-12-16; analysis, nothing built)
+## 31. 4e tips: marks only; Slaying Stone creatures (owner, 2026-12-07)
+
+Owner: "Lets disable the combat tips for the 4e automation except marks. Lets
+also automate all creatures from Slaying Stone adventure, one by one."
+
+### 31.1 New Player Tips: marks only (v0.96.0)
+- The card's switches are now **Marks** (on by default: the prey from Hunter's
+  Quarry, the cursed enemies from Warlock's Curse, the "nobody marked"
+  reminders, the ping at the turn's start, and Misdirected Mark when a foe is
+  next to an ally) and **Ranger / Barbarian / Elf / Bard powers** (off by
+  default: Nimble / Twin Strike, Fox's Cunning; Great Cleave, Howling /
+  Pressing Strike, charge, Furious Assault, Swift Charge; Elven Accuracy;
+  Majestic Word, Blunder, Vicious Mockery, Stirring Shout). New setting keys
+  (`marks`, `rangerPowers`, …), so a value saved under the old class keys does
+  not turn the suggestions back on. Test 56.
+
+### 31.2 Monster powers: how (v0.97.0)
+The creatures are in `LucD20/lucd20-personal` (pack `slaying-stone-creatures`,
+built by hand, powers as text, no system effects). The automation reads the
+power's text, so the same wording in any monster (the 4e compendium's too)
+works; book text stays out of this repository (tests use made-up wording).
+New card **Monster powers** (`dnd4eMonsterPowers`, GM, Classes page), NPCs
+only, four switches:
+- **Hit riders** (`monsters/parse.mjs` `hitRidersFor`, `monsters/powers.mjs`):
+  dazed / stunned / slowed / immobilized / weakened / blinded / deafened /
+  restrained / dominated, ongoing N [type] damage (system `dots`, so the
+  system's own ongoing damage and save reminders run them), "−N penalty to
+  Fortitude" (a change on the defence; cumulative effects stack), with the
+  duration the sentence gives (save ends [both] → one effect; until the end
+  of the attacker's / target's next turn; until the grab ends: removed with
+  the Grabbed status). "The target is marked …" → the module's mark; "the
+  target marks the ankheg" → the nearest creature of that name marks it.
+  "If the target is in the origin square of the burst" → the newest area
+  (Region) placed in the last 2 minutes gives the square; none found → a GM
+  note. Skipped when the power carries its own hit effects. Prone and grabbed
+  stay with the existing riders.
+- **Conditional damage and attacks**: "X damage, or Y against a prone target /
+  if it has combat advantage against the target / while bloodied / if it
+  moved at least N squares this turn" → a box with Y − X in the damage
+  window, ticked when it holds for every target (prone and combat advantage
+  as they were when the attack was rolled: `onPreAttackRoll` snapshot;
+  squares moved this turn from `moveToken`). "+10 vs. AC, or +12 while
+  bloodied" → +2 in the attack window. "One creature within N squares of the
+  target takes N damage" → pick it, damage card.
+- **Traits, auras and special powers** (`monsters/specials.mjs`, patterns in
+  `parse.mjs` `SPECIAL_PATTERNS`): powers with their own code.
+- **More triggered powers** (`monsters/triggers.mjs`, kinds in `parse.mjs`
+  `monsterTriggersOf`): reaction cards for monster triggers the general cards
+  don't know; movement ones on `moveToken` (active GM): an adjacent enemy
+  shifts away, an enemy moves adjacent, an enemy within N squares moves.
+- **Traits** (`monsters/traits.mjs`, patterns in `parse.mjs` `TRAIT_PATTERNS`).
+- Power symbols (◆) count these as automated.
+
+### 31.3 Creature by creature
+Encounter order. ✅ done · ◐ partly (what is left) · ☐ to do.
+
+| Enc. | Creature | Status |
+|---|---|---|
+| 1 | Ravenous Wolf | ✅ Bite grabs (v0.65.0); Drag Away: pick the wolf's squares (a shift), the grabbed creature follows into the square it left |
+| 1 | Gray Wolf | ✅ Bite: +1d6 vs a prone target (prone before the attack), prone with combat advantage (existing), shift 4 after (existing) |
+| 1 | Treona | ✅ Flash Powder: blinded until the end of her next turn |
+| 4 | Kobold Dragonshield | ✅ Short Sword marks (riders); Mob Attack: +1 per kobold ally adjacent to the target (attack window); Dragonshield Tactics: a reaction card when an adjacent enemy shifts away or an enemy moves next to it (its shift then picked as usual); Shifty: free shift (existing); Trap Sense: no traps automated |
+| 4 | Kobold Guttersnipe | ✅ Sack of Junk: ongoing 5 only for a target in the burst's origin square; Ramshackle Armor: −4 AC until the end of the encounter on the first hit, with a chat line |
+| 5 | Scurrying Rat Swarm | ✅ Swarm of Teeth: +5 after moving 2 squares this turn, shift 1 (existing); Swarm Attack: an enemy starting its turn in the aura (the power's aura size, else 1) gets a damage card and its slide picked; Swarm: melee / ranged forced movement skips it (a notice), close and area still move it. Sharing squares / difficult terrain: by hand |
+| 5 | Stirge | ✅ Bite grabs (existing) with ongoing 5 until the grab ends (removed with Grabbed); Bloodsucker: −5 to attacks vs its AC / Reflex while it grabs, a warning if it attacks while grabbing |
+| 6 | Iron Defender | ✅ Pursue and Attack: a shift picked when its opportunity attack is used and another after the roll; Guard Creature: a reaction card when an enemy next to it attacks one of its allies (every ally counts as guarded: the GM decides) |
+| 6 | Speelock | ✅ Icy Wand slowed, Splash of Ankheg Oil (the nearest ankheg marks the target, save ends), Animus Rays dazed + a card with a free melee basic attack for each ally in the burst (the newest area, else the targets); Shifty (existing) |
+| 6 | Ankheg | ✅ Mandible Grab grabs (existing) + a warning if it is already grabbing; Acid Spray slowed + ongoing 5 acid (save ends both); Gnaw and Scuttle: a warning if the target isn't grabbed by it, ongoing 5 acid, then its 2-square shift picked and the target pulled behind it. Mandible Carry: nothing to do (speed while grabbing isn't limited by the module) |
+| 7 | Gray Ooze | ✅ Bone Melt: −2 Fortitude (save ends), each hit its own effect so they stack; Slimy: free shift (existing). Ooze (squeezing): by hand |
+| 7 | Rort | ✅ Chaotic Tome: rolls the d6 and offers the power whose requirement names the result (used as a free action: the tome took the action); Black Bolt dazed (save ends), Violent Crescendo push 3 (existing); Page of Summoning: a gray ooze (world actor, else a compendium's) in the nearest free square, in the combat with its initiative, counted against "no more than three per encounter" (combat flag); Goblin Tactics card. Explosion of Gore's automatic hit on the minion: by hand |
+| 7 | Goblin Cutter | ✅ Short Sword +1 with combat advantage; Goblin Tactics: a reaction card when missed (all goblins), its shift then picked |
+| 8 | Goblin Beast Marshal | ✅ Last Instinct (aura 3): an allied beast in it dropping to 0 HP gets a card with its free melee basic attack; Command the Predator: an allied beast within 10 (chosen) shifts half its speed, then its attack card; Block the Escape: a card when an enemy within 5 moves, then the goblin's shift and one beast's shift near that enemy; Goblin Tactics card |
+| 8 | Bloodmonger Wolf | ✅ Jagged Spikes: an adjacent enemy attacking it gets a 3-damage card; Bite marks until the end of its next turn; Subduing Jaws: a card when an adjacent enemy it marked attacks someone else (prone on its hit: existing) |
+| 8 | Wolf Packmate | ✅ Bite +3 vs a prone target; Predator's Strafe: its basic-attack card and its half-speed shift picked |
+| 9 | Krayd the Butcher | ✅ Gratuitous Violence dazed; crits and Axe Whirl's miss damage from the data; Path of Blood: a card when an enemy hits him with an opportunity attack (known from the attack's start: the opportunity mark is cleared early in the roll); Brutal Kick push (existing). Recharge: by hand |
+| 11 | Kiris Hoyt | ✅ Regeneration: +10 HP at his turn's start when he has at least 1 HP, with the power's exception (silvered weapons) in the GM's note (undo by hand if it applies); Skirmish: a +1d8 box on melee attacks, ticked when he is 4+ squares from where he started this turn; Bite ongoing 2; Wererat Waltz: a card with two basic attacks and his half-speed shift picked. Change Shape, filth fever, the form requirements: by hand |
+| 11 | Goblin Grunt | ✅ Goblin Tactics card |
+| 11 | Triflik | ✅ Blade +1d6 with combat advantage; Power of the Blade: Fortitude or Reflex asked, the Blade used against it (its defence goes back to AC after the roll, or after 10 minutes); Goblin Tactics card. Sneaky (swapping with an ally): by hand |
+| 12 | Hu-Jat | ✅ Goblin Phalanx Leader: −2 to attacks vs his AC with a goblin/hobgoblin ally adjacent, −1 vs an adjacent goblin ally's AC; Commander's Call: enemies in burst 3 marked until the end of his next turn; Mount's Sacrifice: a card when he is hit while his token sits on an ally's (the mount); Raging Mount bonuses while mounted. Redirecting the hit, Rider's Clout: by hand |
+| 12 | Goblin Warrior | ✅ Great Position: a +1d6 box on ranged attacks, ticked after ending 4+ squares from the start; Mobile Ranged Attack (E8 pattern); Goblin Tactics card |
+| 12 | Rage Drake | ✅ Bite / Raking Charge bloodied bonuses; Raging Mount: +2 attack and damage to the melee attacks of the rider (an ally whose token overlaps the drake's) while it is bloodied. Raking Charge's two attacks: rolled twice by hand |
+| 13 | Orc Bludgeoner | ✅ Heedless Blood: +2 to attacks vs its AC while bloodied; Morningstar +6 while bloodied; Shield Push: the adjacent enemy pushed 1 (picked), the orc shifts into the square it left; Savage Demise: a melee basic attack card when it drops to 0 HP |
+| 13 | Orc Slasher | ✅ Two-Scar Step: a card with two basic attacks (−2 noted, entered by hand) and the half-speed shift picked; Bloodied Swing: on first bloodied, a basic attack card and its full-speed shift picked; Savage Demise |
+| 13 | Orc Wolf Shaman | ✅ Lightning Strike splash; Skull of the Wolf: on first bloodied, Vengeful Wolf Spirit regained and a card to use it; Savage Demise. The wolf spirit's path and attacks, the no-provoke part: by hand |
+| 13 | Vohx | ✅ Entangling Chain immobilized + ongoing 5 (save ends both); Strike Fear slowed, then a melee basic attack card after a hit; Eye of Leadership: +2 attack rolls and saving throws on the ally (targeted, else chosen) until he uses it again or drops to 0 HP; Bloodied Defense: +5 all defences until the end of his next turn, on first bloodied; Mercenary's Trap (aura): an enemy in it that was flanked by his allies where it started and moves willingly gives a card with the flankers' melee basic attacks; Savage Demise |
+
+"First bloodied" fires once per combat per token (combat flag `bloodied.<tokenId>`); "drops to 0 hit points" once each time it goes down. Test 86.
+
+### 31.4 Translation repair (v0.98.1)
+The dnd4e 0.9.3 pt-BR file defines `DND4E.CreatureType` as a string and keeps the old flat keys
+(`DND4E.CreatureTypeBeast`), hiding the English group that `CONFIG.DND4E.creatureType` labels point to:
+sheets showed `DND4E.CreatureType.Beast`. Also when the "4e game language" card merges pt-BR over English.
+At `i18nInit` (after the system's pre-localisation) `language.mjs` `repairTranslations` gives any config
+label still showing a raw `DND4E.…` key the flat key's text, else English, else a readable name. Always on
+(a fix, not a feature).
+
+## 32. 4e playtest feedback (owner, 2026-12-09) — sorted, not started
+
+The owner's list after a 4e session, checked against the code before any
+change. Same layout as §29.
+
+### 32.1 Bugs
+| # | Item | Where | Finding / question |
+|---|---|---|---|
+| D1 | Chat not scrolling down (today; "disabled pretty much all of it and it still kept happening; I think it's related to DSN still") | `features/chat-trim.js` | The keep-at-the-bottom watcher (0.87.5–0.87.7: new message at the end, growth of a message while Dice So Nice hides it, `diceSoNiceRollComplete`) lives **inside Chat Log Trim**: with that feature off nothing of ours keeps the chat down, so turning things off could not have helped. **Plan:** split it into its own small feature, **Chat Follows New Messages** (chat, per player, on by default), independent of trimming; then find what V14 + Dice So Nice do (DSN adds the message hidden and shows it when the dice stop; the scroll Foundry makes on creation happens while it has no height). Harness test with a DSN-like hide/show. **Ask:** Dice So Nice version; does it happen with DSN off, or with DSN's "show chat messages immediately" on; every roll or some (own / other players' / GM's); chat in the sidebar, popped out, or V14's notifications with the sidebar closed. |
+| D2 | Ctrl to go around enemies doesn't work | `features/pathfinding.js` (`AVOID_KEYS`, `context()`) | Ctrl was never checked in Foundry (v0.75.1 note). Possible causes: (a) the route is only searched again when the pointer moves, so pressing Ctrl while holding still changes nothing until the mouse moves; (b) Ctrl may not reach `game.keyboard.downKeys` during a V14 token drag, or V14 uses it during a drag; (c) on a Mac, Ctrl+click is a right-click. **Plan:** read the modifier from the pointer event (`ctrlKey` / `metaKey`) as well as `downKeys`; search again when Ctrl is pressed or released mid-drag; log the key state with `CONFIG.debug.lucd20Pathfinding`. **Ask:** does the "Hold Ctrl" hint appear while dragging; does the path change after moving the mouse with Ctrl held; Windows or Mac. |
+| D3 | Golpe Lépido (Nimble Strike) triggers the opportunity attack before the attack is rolled | `reactions/opportunity.mjs` `onUsePower`; `movement/forced.mjs` `onUsePower`; `actions/free-shift.mjs` | Nimble Strike is a **ranged** attack, so the opportunity card is posted on `dnd4e.usePower`, at once, from every adjacent enemy, while the shift picker ("before or after") is still open. Shifting away first means no provocation. **Plan:** for a power whose free shift can come before the attack, wait for the shift (picked or skipped) and check adjacency from where the token ends; the card then follows. Other ranged / area powers: unchanged (the card before the roll is the rule). |
+| D4 | Charge path zigzags ("because it avoids reactions, or bugged?") | `movement/reach.mjs` `reachable` (mode `pull`) via `chargeDestinations` | Not reaction avoidance: a bug in how the route is chosen. The charge path is a breadth-first search where each step must be closer to the target; many squares qualify, and the **first one found in a fixed direction order** is kept, so the route alternates diagonals and straights. Ordinary drags use Pathfinding (`pathfinding.js`), whose zigzag rules were settled in v0.47.3; charge doesn't use it. **Plan:** among routes of equal length, keep the one closest to the straight line to the end square (then fewest turns). **Ask:** should a charge also prefer routes that don't leave squares next to enemies (it does provoke), or always the straightest? |
+
+### 32.2 Changes to what exists
+| # | Item | Where | Finding / question |
+|---|---|---|---|
+| D5 | Remove combat aid, keep only reminders like "No prey" / "No cursed creature" | `hud/tips.mjs` | **Already done** in v0.96.0 (§31.1, released in v0.97.0): only **Marks** is on by default; the class power tips are off. **Ask:** on v0.98.1, is something still showing that you'd call combat aid (what does it say)? |
+| D6 | Click on an action rolls the attack | `hud/hud.mjs:544` (`actor.usePower(item, { configureDialog: true, fastForward: false })`) | Today a click posts the power card; the attack needs the card's button. **Plan:** after the card, roll its attack at once (the system's attack roll for that card, our cover / combat advantage modifiers filled in as now). **Ask:** skip the attack window (Shift+click opens it), or keep the window and just open it straight away? Damage too on a hit, or keep damage as a button? HUD only, or the sheet's power list too? |
+| D7 | Cover lines fade after 5 seconds, like PF2e | `cover-preview.mjs` | PF2e: `previewSeconds` (default 5, 0 = always) in `pf2e/tactical-overlay.js`. **Plan:** the same option on the 4e Cover card, on the same triggers (select your token, target, your token moves). Move the timing part of `tactical-overlay.js` to `scripts/core/` so both systems share it. |
+| D8 | Flanking overlay for 4e | new, with D7 | 4e flanking: you and an ally on opposite sides of the enemy, both adjacent to it (combat advantage, +2). **Plan:** as PF2e's rule 24 (a line to the flanking ally, a broken shield over the target, the squares you could flank it from; while dragging, for where you'd end), shown with the cover lines for the same seconds. Only tokens you see. **Ask:** also tick combat advantage in the attack window when you flank (the system may already do it; to check), or only show it? |
+| D9 | Redo the skill challenge window | `skill-challenge*.mjs` (§9) | **Ask:** which window (the GM's runner, the players' view, the editor) and what's wrong with it (looks, layout, too many clicks, missing info)? Proposal: mockups first, as for the Session Chronicle. |
+| D10 | UI: movement squares; the prey / cursed icon on the token | `movement/picker.mjs` (squares, colours by mode); `badges.mjs` (portrait in a ring, top-right of the token) | **Ask:** what bothers you about each (too strong / too faint, size, position, hard to read)? Proposal: a few mockups of each, then pick. |
+
+### 32.3 New
+| # | Item | Question |
+|---|---|---|
+| D11 | Show where you can move while dragging, and what is / isn't difficult terrain | Nothing draws this today: Pathfinding steers around difficult terrain but doesn't show it, and the 4e movement code (picker, move-action counting) ignores difficult terrain altogether (it costs 1 extra square in 4e; shifting into it isn't possible). **Proposal:** while dragging your token in combat, a tint on the squares reachable with this move action (and a fainter one with the next), difficult terrain squares hatched; the action counting and the click-to-move squares made to charge difficult terrain. **Ask:** in combat only, or always? Where does your difficult terrain come from (Regions with a terrain behaviour, drawings, Enhanced Terrain Layer, something else)? |
+| D12 | Sustain automation for 4e | dnd4e powers carry a sustain (`system.sustain`: action and text). **Proposal:** using such a power puts "Sustaining X" on the caster; on their turn a card / HUD line "Sustain X (minor)" spends that action through the action tracker; at the end of their turn, if not sustained, its effects and zone end (with a chat line). **Ask:** which powers in your group (so we test with them), and should not sustaining end the effects automatically or only remind? |
+
+Proposed order: D1–D4 (bugs; D1 first), D6, D7 + D8 together, D11, D12,
+then D9 and D10 after their mockups. D5: nothing unless the owner says
+something still shows.
+
+### 32.4 Owner's answers (2026-12-12) — organise only, nothing built yet
+- **D1 chat:** Dice So Nice 6.4.5; "it stopped now and it is working as
+  intended". No fix needed now. Still worth doing later (small): move the
+  keep-at-the-bottom watcher out of Chat Log Trim, so turning trimming off
+  doesn't also turn it off.
+- **D2 Ctrl:** the hint shows and turns on while Ctrl is held (so the key is
+  read: `showHint` uses the same `avoidDown()` as the search); the path
+  doesn't change, even after moving the mouse; Windows. Causes left: (a) with
+  Ctrl the search gives up (`MAX_NODES`, or no route) and `announce` falls
+  back to Foundry's own path without a word; (b) `THREAT_COST` (4) loses
+  against the detour on that map; (c) the drag keeps a path found earlier.
+  Next step: reproduce in the harness (a corridor past an enemy, Ctrl on /
+  off, both paths compared); log "fell back to Foundry's path" and the key
+  state with `CONFIG.debug.lucd20Pathfinding`. If the harness can't
+  reproduce it, ask the owner for that log and a screenshot.
+- **D4 charge — what the rules say:** neither version asks for a straight
+  line. PHB (2008, the Livro do Jogador): "move at least 2 squares ... and
+  you must move **directly** to the nearest square from which you can attack
+  the enemy". The later wording (PHB update / Rules Compendium, as read when
+  the charge was built): "**each square of movement must bring you closer**
+  to the enemy", ending on the nearest square to attack from; occupied →
+  no charge. (verify) against the owner's book. So a zigzag that keeps
+  getting closer is legal under the later wording, and "directly" reads as
+  the plain approach. Proposal (owner to confirm): the straightest route by
+  default; of routes the same length, the one leaving fewer squares next to
+  enemies (as Pathfinding's v0.47.3 tie-break); hold Ctrl to prefer fewer
+  provoking squares over straightness.
+- **D5 combat aid:** done in v0.96.0 (no change).
+- **D6 click to roll:** a click posts the power card **and opens the attack
+  roll window** (not a silent roll). New option **Roll damage on a hit** (off
+  by default): after a hit, damage is rolled for the targets that were hit.
+  From the 4e HUD **and** the character sheet's power list.
+- **D7 + D8:** cover fades after N seconds (default 5, as PF2e), with a 4e
+  flanking overlay shown with it; **flanking also ticks combat advantage** in
+  the attack window. (verify) whether dnd4e 0.9.3 already reads flanking, so
+  it isn't counted twice.
+- **D11 movement while dragging:** difficult terrain marking dropped
+  ("Regions, I think this can be skipped; regions are enough"). The
+  reachable-squares display while dragging stays, drawn in the new movement
+  square style from the mockups (D10). Separate note, not asked: the 4e
+  action counting and click-to-move squares don't charge difficult terrain
+  (1 extra square); to raise with the owner when D11 is built.
+- **D12 sustain:** for monsters too (the goblin shaman has one). At the end
+  of the creature's turn, a chat reminder "Goblin Shaman: sustain X?" with
+  an **End** button (GM, and the owner for a PC). Clicking it ends what the
+  power made (its effects, its zone / Region); doing nothing keeps it. No
+  automatic ending.
+- **D9 skill challenge window, D10 movement squares and mark badges:** "make
+  it look better"; the movement squares look too "gamey", the prey / curse
+  icons too plain. **Mockups first, made by a Fable subagent at medium
+  effort** (owner's choice): skill challenge window (GM and player views),
+  movement squares (shift, push / pull / slide, charge, reachable while
+  dragging), mark badges on tokens (prey, curse, mark). Made-up content, in
+  `docs/mockups/`.
+
+Order now: D2, D3, D4 (bugs); D6; D7 + D8; D12; the mockups (D9, D10, D11's
+look) and, after the owner picks, D9, D10, D11; D1's split when convenient.
+
+### 32.5 Built v0.99.0 (owner: "put an agent to do the mockups and build what you can")
+- **D2 Ctrl / Pathfinding zigzag** (`features/pathfinding.js`): the cause found in the harness with 4e's
+  diagonals (each costs 1): many routes tie, and the v0.47.3 tie-break already keeps away from enemies when
+  it costs nothing, so Ctrl rarely changed anything; among the ties the search kept whichever it met first
+  (the zigzag). Now a state remembers the direction it came from and each turn costs `TURN_COST` (1e-4, far
+  below `LEAVE_COST`): of equal routes, the fewest turns (open floor: one or two straight legs). A state
+  more than one turn dearer than the best for its square is dropped (the 150×150 test: 122 ms a mouse move,
+  was 68). Ctrl is also read from every key / pointer event (`ctrlKey` / `metaKey`), not only
+  `game.keyboard.downKeys`. While Ctrl is held and the route still leaves squares next to an enemy, the hint
+  turns red and says "no way around: leaves N squares next to enemies" (`state.provokes`); a search that
+  fails logs "no route found, Foundry's own path used". Test 27. (verify) in Foundry: if Ctrl still does
+  nothing, the hint's note now tells whether no route exists.
+- **D3 Golpe Lépido** (`reactions/opportunity.mjs`, `movement/forced.mjs`, `actions/free-shift.mjs`
+  `shiftPicks`, `main.mjs`): the opportunity check of a ranged / area power runs after the module's other
+  usePower handlers and waits for the power's own shift picker (Nimble Strike "before or after"); the token's
+  square after the shift is used. Shifting away first → no card; skipping → the card. Test 88.
+- **D4 charge** (`movement/reach.mjs` `chargeRoutes`): for each end square, the route (every step closer, all
+  the same length) leaving the fewest squares next to an enemy (the target counts), then the fewest turns.
+  Owner to confirm against §32.4's proposal (Ctrl not used for the charge: fewest provoking squares always
+  wins, as the later rules allow any route that keeps getting closer). Test 87.
+- **D6 Click to roll** (`click-roll.mjs`, card `dnd4eClickRoll`, per player, on): after `dnd4e.usePower` of an
+  attack power (HUD, sheet, macro, the charge's attack), `item.rollAttack({})` opens the attack window; after
+  a shift before the attack is chosen when the power has one. Option **Roll damage on a hit** (off): on
+  `dnd4e.rollAttack` with a target hit, `item.rollDamage({})` opens the damage window (extras included).
+  (verify) in dnd4e 0.9.3: `rollDamage({})` opens the window; the system doesn't already roll on use. Test 88.
+- **D7 cover for N seconds** (`cover-preview.mjs`; `core/tactical-overlay.js`, moved from `systems/pf2e/`):
+  the 4e Cover card's **Show for (seconds)** (default 5, 0 = always); shown after selecting your token,
+  targeting, or your token moving.
+- **D8 4e flanking** (`flanking.mjs`, card `dnd4eFlanking`, per player, on): both adjacent to the enemy, on
+  opposite sides or corners (the centres' line crosses two opposite edges), allies that can take opportunity
+  actions; a line to the ally, a broken shield over the target, the free squares to flank from; while
+  dragging, the square under the token. Option **Combat advantage in the attack window** (on):
+  `bonuses.comAdv.shouldApply` in `dnd4e.evaluateCommonAttackBonuses`. (verify) whether dnd4e already ticks
+  it for flanking. Test 89.
+- **D12 Sustain** (`sustain.mjs`, card `dnd4eSustain`, world, on): powers with `system.sustain.actionType` or
+  "Sustain Minor / Standard / Move" ("Sustentar Mínima…") in the text, used in combat, remembered on the
+  actor (flag `sustain`). At the end of each later turn of that creature (`combatTurnChange`, active GM), a
+  whispered line (GM + owners) with **End**: through `executeAsGM`, deletes effects whose origin is the caster
+  or the power created within 2 minutes after the use, and the Regions / templates its user placed then;
+  the line becomes "Ended: N effects, M areas removed". The combat's end forgets them. Test 90. (verify) the
+  goblin shaman's power (its sustain field or text) and what its zone is (a Region?).
+- **D9, D10, D11's look**: mockups made by a separate helper, `docs/mockups/`; choices in §32.6.
+- Not done: D1's split (chat keep-at-bottom out of Chat Log Trim): no change needed now.
+
+### 32.6 Mockup choices (owner, 2026-12-12) — `docs/mockups/4e-ui-mockups.md`
+- **D9 Skill challenge window: A (Chronicle), with B's squarer pips and buttons.** Serif title, gold accents,
+  successes grouped by stage, DC seals and the three-bar difficulty meter from A; the pips are small squares
+  (filled = success, crossed = failure) and the Roll / action buttons are B's flat rectangles, not A's round ones.
+- **D10/D11 Movement squares: A (Outline).** One tinted area with a single thin outline (outer edges of the set
+  of squares), no box per square; white corner brackets under the pointer; a white path ending in a ring;
+  a second move action dotted and fainter. Same colours as today (shift blue, forced orange, charge red,
+  plain movement warm white) in softer tones, a dark edge under each line.
+- **D10 Mark icons: A (Pennants).** A pennant per mark hanging from a rod at the token's top edge: the kind's
+  colour and symbol on the cloth, the applier's face as the pin. Check against Foundry's bar 2 and the
+  elevation label.
+
+### 32.7 Harness check (2026-12-12)
+- test62 (Chain Lightning) failed every run, also before 0.99: the 10 ms sampler stamped the first token's
+  reaction late (the first coin builds its textures and blocks the page), so the first gap looked ~150 ms.
+  The test now stamps each coin when the engine makes it; the module's timing was right (gap 240 + travel 120).
+- test9 (Dice Stats, player): counted the Actors-tab button straight after the render hooks; the DOM watcher
+  adds it a moment later. Now waits for it, then checks it is there once.
+- test84 / test85 printed "testNN passed" instead of `PHASE n CHECKS PASSED`; changed so a suite run sees them.
+- test44 failed once in a full run and could not be reproduced (18 passes, alone and two at once): left as is.
+
+### 32.8 Built v0.100.0 (the §32.6 choices, and D11)
+- **Movement squares, "Outline"** (`core/area-outline.js`, `movement/picker.mjs`): one tint and one thin
+  outline for the whole set of squares (outer edges only), dark edge under every line; squares the mover
+  can only cross (a charge's way there, step by step) faint with a dotted outline; white corner brackets and
+  a ring on the square under the pointer; the route white, its planned stretches in the move's colour.
+  Softer colours (shift `#74b9f5`, forced `#f5ab5c`, charge `#f27a68`, plain move `#f3efe4`). Shared
+  picks send the same shapes (`size`, `areas`, `route`, `target`) and the watchers draw them alike.
+- **Hidden creatures** (`movement/reach.mjs`): the squares are worked out with the creatures this user can
+  see only (the GM: all); before, a square left out could give away an unseen enemy.
+- **D11 reach while dragging** (`movement/drag-reach.mjs`, option **While dragging, show where you can go**
+  on Click-to-move & charge, per player, on): in a started combat, dragging your own token outlines what this
+  move action reaches (on its turn what is left of the current walk / run block, else its walk speed) and,
+  dotted and fainter, what a second move action adds; brackets on the square under the token. Enemies block,
+  allies are passed through, difficult terrain is not counted (§32.4). Test 91.
+- **Mark badges, "Pennants"** (`badges.mjs`): per quarry / curse / mark a pennant from a gold rod above the
+  token's top edge, right to left, in the kind's colours with its symbol (reticle, eye, shield), the
+  applier's face as the pin (a plain pin when unknown); 20% of the token wide. (verify) in Foundry: overlap
+  with bar 2 at the top and the elevation label. Test 92.
+- **Skill challenge windows** (`skill-challenge.mjs`, `-player.mjs`, `-shared.mjs`, `styles/dnd4e.css`): A's
+  look (eyebrow "Skill challenge · Level · XP", the name in Cormorant Garamond, big counts, gold section
+  headings with a rule, notes in Spectral italic, the DC in a seal at the left of each GM row, the players'
+  difficulty as a three-bar meter and the word) with B's square pips (successes gold, failures red; the GM's
+  grouped by stage with the current one underlined) and flat rectangular buttons. Runner 520 px wide (was
+  460). Tests 29, 30.
+
+## 33. 13th Age 2e — what the system automates and what we add (owner, 2026-12-16; analysis, nothing built)
 
 The owner will run 13th Age **2nd edition**: the Foundry system `archmage`
 (Asacolips) with its "Use 2e Rules" world setting, plus the premium
@@ -4323,7 +4600,7 @@ the private repo; paraphrased here, no book text) with the system's code and
 lists what our module should automate. The detailed notes, with page
 references, are in `LucD20/lucd20-personal`, `notes/13th-age-2e/`.
 
-### 31.1 The system today (1.42.1, Foundry 14 only)
+### 33.1 The system today (1.42.1, Foundry 14 only)
 
 - **Source.** The live code is `github.com/asacolips-projects/13th-age`; the
   GitLab repository is stale (1.29, Foundry 12).
@@ -4380,7 +4657,7 @@ references, are in `LucD20/lucd20-personal`, `notes/13th-age-2e/`.
   - Methods worth wrapping with `feature.wrap`: `ItemArchmage#roll`, `#recharge`, and `ActorArchmage#rollSave`, `#rollRecovery`, `#restQuick`, `#restFull`, `#rollDisengage`.
 - **Unknown:** whether the premium module's powers carry embedded macros or Active Effects. The owner can check in Foundry (a power's Macro tab / Effects).
 
-### 31.2 2e rules that matter for automation (changes from 1e)
+### 33.2 2e rules that matter for automation (changes from 1e)
 
 - **Usage:** "arc" replaces daily. An arc is four battles, or three hard ones, and the GM decides.
 - **New usage "arc/desperate":** a power comes back once per arc on the first failed death save, or when you spend your last recovery.
@@ -4419,7 +4696,7 @@ references, are in `LucD20/lucd20-personal`, `notes/13th-age-2e/`.
   - Cleric heal: twice per battle, once per round. Only one invocation per side per battle.
   - Spells are cast at the caster's level and add no ability modifier to damage.
 
-### 31.3 Proposed features (system code in `scripts/systems/archmage/`)
+### 33.3 Proposed features (system code in `scripts/systems/archmage/`)
 
 Ranked by how often they come up at the table. Every item is togglable. A GM's client does the writes (`executeAsGM`). Nothing reveals hidden HP, hidden tokens or secret rolls.
 
@@ -4522,7 +4799,7 @@ Ranked by how often they come up at the table. Every item is togglable. A GM's c
 
 **Generic features to check in `archmage`.** Most of ours declare no system and should run as they are: Turn Announcer, Damage Log, Encounter Report, NPC Health Bars, Defeat Automation, Token Tooltip, Combat Cards and others. Those limited to `["pf2e", "dnd4e"]` need an adapter: Roll Chances (hit chance against AC/PD/MD), Damage Estimate, Modifiers Matter and Party Load. Each gets a quick check before the first 13th Age session.
 
-### 31.4 Open questions for the owner
+### 33.4 Open questions for the owner
 
 1. Which classes are in the party? *Owner, 2026-12-16: no party yet (not played).* The class
    helpers (13–21) wait; the core (1–12) comes first.
@@ -4533,26 +4810,26 @@ Ranked by how often they come up at the table. Every item is togglable. A GM's c
 6. Recoveries: roll or take the average? The book lets the GM fix one per player.
 7. Optional rules: three-battle arcs, base crit range 18+, crits doubling ongoing damage, honorable combat.
 
-### 31.5 Notes for building
+### 33.5 Notes for building
 
 - System id `archmage`; features declare `systems: ["archmage"]` and check
   `CONFIG.ARCHMAGE.is2e`, so 1e tables stay untouched.
 - The harness needs an `archmage` mock: card HTML as the system makes it,
   actors with `system.attributes.hp`, `recoveries`, `escalation`, AEs with
   `flags.archmage.duration`.
-- Reading results: prefer the card markup listed in 31.1; re-run the
+- Reading results: prefer the card markup listed in 33.1; re-run the
   system's `HitEvaluation` only if the markup proves unreliable.
 - Before building, check how the system and the premium module write
   resistance and vulnerability text on monsters, so (1) can parse it.
 
-### 31.6 Built (v0.96.0, owner 2026-12-16: "do the automation"; sheet mockups in another chat)
+### 33.6 Built (v0.96.0, owner 2026-12-16: "do the automation"; sheet mockups in another chat)
 
 The owner will mock up new character sheets in a separate chat (the system's sheet "doesn't look
 great"); the automation here does not touch sheets.
 
 - Settings: a **13th Age** group with a **Core Rules** page (`archmage` category, NAV group).
 - **Apply Attack Results** (`archmageApply`, `scripts/systems/archmage/apply.js`, card reading in
-  `card.js`): item 1 of 31.3. "Apply to targets" on attack cards with targets (GM and the attacker;
+  `card.js`): item 1 of 33.3. "Apply to targets" on attack cards with targets (GM and the attacker;
   players go through `executeAsGM`). Per roll: hit / crit (×2) / miss / natural 1 (nothing), the
   defense read from "vs. AC/PD/MD" (lowest of several), a crit or a natural 1 as the system marked it;
   2e natural 2 with two weapons is a hit when the system flags it (`dc-reroll`). 2e vulnerability from
@@ -4572,11 +4849,11 @@ great"); the automation here does not touch sheets.
   `rechargeDesperate`), the 2e stunned hard save. Death at negative half HP or the last skull. End
   and start run in order (a queue), so the cards come out in turn order. Not yet: grab damage, rage,
   bard songs, confused (they need the class / condition work).
-- Test 86.
+- Test 93.
 
-### 31.7 Mooks (v0.97.0, owner 2026-12-16: "continue with mooks")
+### 33.7 Mooks (v0.97.0, owner 2026-12-16: "continue with mooks")
 
-`archmageMooks` (`scripts/systems/archmage/mooks.js`), item 4 of 31.3. GM-only, on by default.
+`archmageMooks` (`scripts/systems/archmage/mooks.js`), item 4 of 33.3. GM-only, on by default.
 
 - **The mob:** every visible, unlinked token of the same actor on a scene whose role (or second role)
   is Mook. Hidden tokens are left out (they are not in the fight yet, and overflow onto them would give
@@ -4592,11 +4869,11 @@ great"); the automation here does not touch sheets.
 - **Card and tracker:** a card names the mooks that fell to the overflow, with how many are left. The
   combat tracker shows "living / all" next to each mook of a mob of two or more.
 - Ongoing damage on mooks: already skipped by Turn Automation.
-- Test 87.
+- Test 94.
 
-### 31.8 Engagement and opportunity attacks (v0.98.0, owner 2026-12-16: "continue with engagement")
+### 33.8 Engagement and opportunity attacks (v0.98.0, owner 2026-12-16: "continue with engagement")
 
-`archmageEngagement` (`scripts/systems/archmage/engagement.js`), item 6 of 31.3. On by default, for
+`archmageEngagement` (`scripts/systems/archmage/engagement.js`), item 6 of 33.3. On by default, for
 everyone (the marks show on each client).
 
 - **Engaged** = hostile tokens next to each other on a square grid (the tables use a grid; 13th Age
@@ -4621,16 +4898,16 @@ everyone (the marks show on each client).
   penalty (−1 for each beyond the first); the system's own dialog has the penalty buttons.
 - **Not yet:** intercepting (an unengaged creature stopping a mover with its interrupt action), and
   "moving past" an enemy without ever being next to it. Both wait for the action tracker (item 7).
-- Test 88.
+- Test 95.
 
-### 31.9 Order agreed, and Conditions (v0.99.0, owner 2026-12-16)
+### 33.9 Order agreed, and Conditions (v0.99.0, owner 2026-12-16)
 
 **Order (owner: "Rules features first"):** the action tracker and intercept go into a 13th Age
 **Action HUD**, built after the owner's mockups (done in another chat, with the sheet mockups). Until
 then, the rules features that need no new UI, in this order: conditions (this), rally / assist / fight
 in spirit, end of battle and the arc, usage rules, monster triggers, HP-threshold targeting.
 
-`archmageConditions` (`scripts/systems/archmage/conditions.js`), item 3 of 31.3. On by default.
+`archmageConditions` (`scripts/systems/archmage/conditions.js`), item 3 of 33.3. On by default.
 
 - **Shocked:** a shocked creature's attack text has every d20 term (d20, 1d20, 2d20kh) turned into
   2d20kl, on the system's throwaway copy of the item (wrapping `ItemArchmage#_handleFighterMomentum`,
@@ -4652,11 +4929,11 @@ in spirit, end of battle and the arc, usage rules, monster triggers, HP-threshol
 - **Shooting into melee** (in Apply Attack Results, option, on): a natural 1 with a ranged or
   close-quarters attack against an enemy engaged with the attacker's allies but not with the attacker:
   one of those allies, at random, takes half the hit damage (rounded up). In the summary and its Undo.
-- Test 89.
+- Test 96.
 
-### 31.10 Rally, Combat Assist, Fight in Spirit (v1.0.0, owner 2026-12-16: "rules features first")
+### 33.10 Rally, Combat Assist, Fight in Spirit (v1.0.0, owner 2026-12-16: "rules features first")
 
-`archmageRally` (`scripts/systems/archmage/rally.js`), item 6 of 31.3. On by default. Three entries in
+`archmageRally` (`scripts/systems/archmage/rally.js`), item 6 of 33.3. On by default. Three entries in
 the chat's Automations menu while an encounter runs (each has its own setting); the active GM's client
 does the bookkeeping (GM request `archmageRally`).
 
@@ -4675,11 +4952,11 @@ does the bookkeeping (GM request `archmageRally`).
   acting for a player). Once per round per user: the targeted ally gets +1 to attacks, AC, PD or MD
   (a dialog asks which) until the round ends; the first use in a battle, by anyone, is +2 (combat
   flag `amSpirit`). A dying character (death saves) can't: it still has rolls to make.
-- Test 90.
+- Test 97.
 
-### 31.11 End of Battle and the Arc (v1.1.0, owner 2026-12-16: "continue with end of battle and the arc")
+### 33.11 End of Battle and the Arc (v1.1.0, owner 2026-12-16: "continue with end of battle and the arc")
 
-`archmageBattle` (`scripts/systems/archmage/battle.js`), items 4–5 of 31.3. GM only, on by default.
+`archmageBattle` (`scripts/systems/archmage/battle.js`), items 4–5 of 33.3. GM only, on by default.
 
 What the system already does (1.42.1), so we don't: on encounter deletion it clears PCs' temp HP,
 deletes effects timed to the battle, and posts its end-of-battle effects card; `ActorArchmage#restQuick`
@@ -4707,11 +4984,11 @@ Added, on the active GM's client when an encounter that had started is deleted:
 - Not done: potions restocked, casters re-choosing spells, connections lost reminders, honorable
   combat, the "staggered PC must use a recovery" choice (the system's quick rest spends until
   unstaggered).
-- Test 91.
+- Test 98.
 
-### 31.12 Usage Rules (v1.2.0, owner 2026-12-16: "continue usage rules")
+### 33.12 Usage Rules (v1.2.0, owner 2026-12-16: "continue usage rules")
 
-`archmageUsage` (`scripts/systems/archmage/usage.js`), item 10 of 31.3. On by default.
+`archmageUsage` (`scripts/systems/archmage/usage.js`), item 10 of 33.3. On by default.
 
 Already in the system (1.42.1), so not ours: power uses counted on roll and a confirm at 0; cyclic
 powers free on an even escalation die; recharge rolls; per-battle powers back at quick rest;
@@ -4732,11 +5009,11 @@ Added:
   which sets them when the combatant is added.
 - Not done: extra uses that unlock mid-battle (e.g. "at escalation 5+ you may use it again"), feats'
   own use counts, a use counter shown on NPC sheets.
-- Test 92.
+- Test 99.
 
-### 31.13 Monster Triggers (v1.3.0, owner 2026-12-16: "yes", go on to monster triggers)
+### 33.13 Monster Triggers (v1.3.0, owner 2026-12-16: "yes", go on to monster triggers)
 
-`archmageTriggers` (`scripts/systems/archmage/triggers.js`), item 11 of 31.3. GM only, on by default.
+`archmageTriggers` (`scripts/systems/archmage/triggers.js`), item 11 of 33.3. GM only, on by default.
 The system keeps a monster's conditional abilities as text only. This reads the descriptions of an
 NPC's traits, nastier specials, actions and powers (and a parenthesis in the name, e.g. "(1/battle
 while staggered)"), splits them into sentences, and sorts each sentence by pattern:
@@ -4760,12 +5037,12 @@ Checked against the system's 3,637 sample monster items: 46 staggered, 14 while-
 escalation, 57 death and 58 turn-start sentences, almost all real triggers; some turn-start ones are
 about an enemy engaged with the monster at the start of *its* (the enemy's) turn, which still reads
 as a useful reminder.
-- Test 93.
+- Test 100.
 
-### 31.14 HP-Threshold Targeting (v1.4.0, owner 2026-12-16: "HP targeting next")
+### 33.14 HP-Threshold Targeting (v1.4.0, owner 2026-12-16: "HP targeting next")
 
-`archmageThreshold` (`scripts/systems/archmage/threshold.js`), item 12 of 31.3. On by default. The
-last of the rules features agreed in 31.9; next come the Action HUD (after the owner's mockups) and
+`archmageThreshold` (`scripts/systems/archmage/threshold.js`), item 12 of 33.3. On by default. The
+last of the rules features agreed in 33.9; next come the Action HUD (after the owner's mockups) and
 the class helpers (once there is a party).
 
 - When an attack card with targets appears, its text (the system renders the target line at the
@@ -4778,4 +5055,15 @@ the class helpers (once there is a party).
 - Apply Attack Results: a target over the line gets the outcome "not a valid target" and takes
   nothing (no damage, effects or miss damage). HP is read when the results are worked out.
 - Mooks: each mook's own HP is compared (the book's rule for mobs not checked).
-- Test 94.
+- Test 101.
+
+### 33.15 Merged with the 4e branch (v1.4.1, owner 2026-12-16: "merge the 4e branch and release 1.4.1")
+
+The release workflow releases from any branch. The 4e work of 7–12 December
+(`claude/inspiring-wozniak-vf6nc7`, §31–§32, released as 0.97.0–0.100.0) and this 13th Age branch both
+started from 0.95.2, so 1.0.0–1.4.0 (built from this branch) left that 4e work out. 1.4.1 merges it:
+- PLAN: the 4e sections keep §31–§32; 13th Age moved from §31 to §33 (its code comments too).
+- Catalog phases and tests: the 4e ones keep 86–92; 13th Age moved from 86–94 to 93–101.
+- All 102 harness tests pass on the merge.
+Before starting work in a new chat, branch from the latest release's commit, not from `main`, until
+the branches are merged into `main`.

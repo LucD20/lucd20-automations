@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { F, L, setting, log, areEnemies, isDefeated, isRangedPower, isAreaPower, tokenForActor } from "../utils.mjs";
 import { combatantForActor, getState } from "../actions/state.mjs";
+import { offsetOf } from "../movement/reach.mjs";
 
 /*
  * Opportunity attacks. An enemy provokes from you when, adjacent to you, it
@@ -10,7 +11,7 @@ import { combatantForActor, getState } from "../actions/state.mjs";
  * with a button that makes its melee basic attack as an opportunity attack against the provoker.
  */
 
-const NO_OPPORTUNITY = ["dazed", "stunned", "dominated", "helpless", "unconscious", "surprised", "dying", "dead", "removed"];
+export const NO_OPPORTUNITY = ["dazed", "stunned", "dominated", "helpless", "unconscious", "surprised", "dying", "dead", "removed"];
 const SAFE_ACTIONS = ["shift", "teleport"];
 const pendingOpportunity = new Map(); // actor uuid -> timestamp
 const recentCards = new Map(); // dedupe key -> timestamp
@@ -156,19 +157,49 @@ export function onMoveToken(tokenDoc, movement, operation) {
 	}
 }
 
-/** dnd4e.usePower hook (attacker's client): ranged and area attacks provoke from adjacent enemies. */
-export function onUsePower(item) {
-	if (!setting("opportunityAttacks") || !game.combat?.started) return;
+const noProvoke = new Map(); // actor uuid -> timestamp: its next ranged / area attack doesn't provoke
+
+/** The actor's next ranged or area attack doesn't provoke (a monster's "ranged attack without provoking"). */
+export function skipNextProvoke(actor) {
+	if (actor) noProvoke.set(actor.uuid, Date.now());
+}
+
+/**
+ * dnd4e.usePower hook (attacker's client): ranged and area attacks provoke from adjacent enemies.
+ * v0.99.0 (owner: "Golpe Lépido triggering the AoO before the attack"): a power that lets you shift before the
+ * attack (Nimble Strike) waits for that choice (`pick`, the picker's promise); adjacency is then checked from where the token ends.
+ */
+export async function onUsePower(item, pick = null) {	if (!setting("opportunityAttacks") || !game.combat?.started) return;
+	const skip = noProvoke.get(item?.actor?.uuid);
+	if (skip) {
+		noProvoke.delete(item.actor.uuid);
+		if (Date.now() - skip < 5 * 60 * 1000) return;
+	}
 	const sys = item?.system;
 	if (!sys?.attack?.isAttack) return;
 	const attacker = tokenForActor(item.actor);
 	if (!attacker) return;
 	const provokes = isAreaPower(item) || (sys.rangeType === "range") || (sys.rangeType === "weapon" && sys.weaponType === "ranged");
 	if (!provokes) return;
+	if (pick) {
+		const result = await Promise.resolve(pick).catch(() => null);
+		const end = result?.moved ? result.path?.at(-1) : null;
+		if (end) await arrived(attacker, end);
+		if (attacker.destroyed) return;
+	}
 	const fa = tokenFootprint(attacker);
 	for (const threat of canvas.tokens.placeables) {
 		if (threat === attacker || !areEnemies(attacker, threat) || !canTakeOpportunity(threat)) continue;
 		if (adjacent(fa, tokenFootprint(threat))) postCard(threat, attacker, isAreaPower(item) ? "Opportunity.ReasonArea" : "Opportunity.ReasonRanged");
+	}
+}
+
+/** Wait (up to 1.5 s) until the token stands on grid square `end` ({ i: row, j: column }). */
+async function arrived(token, end) {
+	for (let t = 0; t < 1500; t += 50) {
+		const at = offsetOf(token.document);
+		if (at.i === end.i && at.j === end.j) return;
+		await new Promise((r) => setTimeout(r, 50));
 	}
 }
 

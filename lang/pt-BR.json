@@ -231,6 +231,12 @@
       "FreeShiftRefund": "{power}: o ajuste de {name} fazia parte do poder, então a ação de movimento foi devolvida.",
       "FreeShiftGranted": "{power}: {name} pode ajustar {squares} quadrado(s) neste turno sem gastar a ação de movimento."
     },
+    "Sustain": {
+      "Line": "<strong>{name}</strong>: {power} (sustentar {action}) — sustentado?",
+      "End": "Encerrar",
+      "Ended": "Encerrado: {effects} efeito(s), {areas} área(s) removidos.",
+      "Action": { "minor": "mínima", "standard": "padrão", "move": "movimento" }
+    },
     "Opportunity": {
       "Title": "Ataque de oportunidade",
       "ReasonMove": "<strong>{provoker}</strong> se afastou de <strong>{threat}</strong> sem ajustar.",
@@ -264,6 +270,63 @@
       "NoTargets": "Este cartão não tem alvos. Mire os tokens e use Trocar alvo.",
       "NoSelection": "Selecione pelo menos um token.",
       "NoCurrentTargets": "Mire pelo menos um token primeiro."
+    },
+    "Monster": {
+      "Ongoing": "{amount} contínuo {type}",
+      "Penalty": "{value} {defence}",
+      "Def": { "ac": "CA", "fort": "Fortitude", "ref": "Reflexos", "wil": "Vontade" },
+      "OriginUnknown": "{power}: a área da explosão não foi encontrada no mapa; se {target} está no quadrado de origem, sofre o dano contínuo (aplique à mão).",
+      "NoMarker": "{power}: nenhum(a) {name} nesta cena para ser marcado.",
+      "SplashTitle": "{power}: quem sofre o dano?",
+      "SplashHint": "Uma criatura a até {range} quadrados de {target} sofre {amount} de dano.",
+      "SplashFlavor": "{power} (em {target})",
+      "AltDamage": "+{extra} ({when})",
+      "AltDamageHint": "O poder causa mais dano nesse caso. Marcado quando vale para todos os alvos.",
+      "AltAttack": "{power} (sangrando)",
+      "NothingGrabbed": "{power}: {name} não está agarrando ninguém.",
+      "Mob": "{power} (+1 × {n})",
+      "RamshackleName": "{power}: −{value} CA",
+      "Ramshackle": "<strong>{name}</strong> é atingido pela primeira vez: {power}, −{value} CA até o fim do encontro.",
+      "ReasonShiftsAway": "<strong>{enemy}</strong> se ajusta para longe de <strong>{actor}</strong>.",
+      "ReasonAdjacent": "<strong>{enemy}</strong> se move para o lado de <strong>{actor}</strong>.",
+      "ReasonNearMoves": "<strong>{enemy}</strong> se move perto de <strong>{actor}</strong>.",
+      "DefenceWhile": "{power} (+{value} de defesa)",
+      "CantAttackGrabbing": "{name} não pode atacar enquanto agarra ({power}).",
+      "ForcedImmune": "{name} não pode ser movido por {power} (ataques corpo a corpo ou à distância não o empurram, puxam ou conduzem).",
+      "AuraFlavor": "{power}: {target} começa o turno na aura",
+      "Requirement": "{power}: {text}",
+      "NotGrabbedTarget": "{power}: {target} não está agarrado por esta criatura.",
+      "BasicButton": "{name}: ataque básico corpo a corpo (ação livre)",
+      "AllyInBurst": "um aliado de {name} na explosão pode fazer um ataque básico corpo a corpo como ação livre.",
+      "ReasonGuard": "<strong>{enemy}</strong>, ao lado de <strong>{actor}</strong>, ataca {guarded}.",
+      "ReasonMissed": "<strong>{enemy}</strong> errou <strong>{actor}</strong>.",
+      "Rolled": "rolou {total}: {power}.",
+      "UseButton": "Usar {power}",
+      "SummonLimit": "{power}: já usado {limit} vezes neste encontro.",
+      "SummonMissing": "Nenhum ator chamado {name} no mundo ou nos compêndios.",
+      "Summoned": "{power}: {name} aparece ({n} de {limit} neste encontro).",
+      "ReasonMarkedOther": "<strong>{enemy}</strong>, marcado por <strong>{actor}</strong>, ataca outra criatura.",
+      "RangedButton": "{name}: ataque básico à distância (ação livre)",
+      "ChooseBeast": "{power}: qual fera?",
+      "NoBeast": "{power}: nenhuma fera aliada a até {range} quadrados.",
+      "CommandBeast": "{name} se ajusta metade do seu deslocamento (escolhido no mapa) e faz um ataque corpo a corpo, em qualquer ordem.",
+      "MoveAndAttack": "{name} se move metade do seu deslocamento (escolhido no mapa) e ataca em qualquer ponto desse movimento.",
+      "SpikesFlavor": "{power}: {target} atacou do lado dele",
+      "LastInstinct": "{name} cai: pode fazer um ataque básico.",
+      "ReasonHitByOpportunity": "<strong>{enemy}</strong> acerta <strong>{actor}</strong> com um ataque de oportunidade.",
+      "PenaltyWhile": "{power}: −{value} na defesa (+{value} para acertar)",
+      "MountBonus": "{power}: +{value} (montaria sangrando)",
+      "Skirmish": "{power}: +{extra}",
+      "SkirmishHint": "Marcado quando terminou o movimento longe o bastante de onde começou neste turno.",
+      "Regenerates": "{name} recupera {n} pontos de vida ({power}).",
+      "BloodiedReason": "<strong>{name}</strong> está sangrando.",
+      "DownReason": "<strong>{name}</strong> cai a 0 pontos de vida.",
+      "TwoBasics": "<strong>{name}</strong> faz dois ataques básicos corpo a corpo; o ajuste (metade do deslocamento) é escolhido agora e pode ser pulado.",
+      "TwoBasicsPenalty": "<strong>{name}</strong> faz dois ataques básicos corpo a corpo contra duas criaturas diferentes (−{penalty} em cada ataque; informe na janela de ataque); o ajuste (metade do deslocamento) é escolhido agora e pode ser pulado.",
+      "ChooseDefence": "{power} contra qual defesa?",
+      "BasicAfterHit": "um ataque básico corpo a corpo contra uma criatura atingida ({targets}).",
+      "ReasonFlankedMoves": "<strong>{enemy}</strong> se moveu flanqueado: um aliado que flanqueia pode fazer um ataque básico corpo a corpo (ação de oportunidade).",
+      "ReasonHitMounted": "<strong>{actor}</strong> é atingido montado em <strong>{mount}</strong>."
     },
     "OnHit": {
       "MockeryName": "{power}: −2 nos ataques",
@@ -488,7 +551,8 @@
           "preview": {
             "Name": "Linhas de prévia da cobertura",
             "Hint": "Enquanto você mira um token, desenha as linhas de cobertura a partir do seu token. Só você vê."
-          }
+          },
+          "previewSeconds": { "Name": "Mostrar por (segundos)", "Hint": "Quanto tempo as linhas de cobertura e o flanqueamento ficam no mapa depois de selecionar seu token, mirar uma criatura ou seu token se mover. 0: sempre, enquanto houver um alvo." }
         }
       },
       "dnd4eActionTracker": {
@@ -527,7 +591,13 @@
       },
       "dnd4eClickMovement": {
         "Name": "Movimento por quadrados e investida",
-        "Hint": "Destaca os quadrados para ajustar e empurrar / puxar / conduzir; clique para mover. Ao acertar, abre sozinho depois da rolagem; se pular, fica um botão no chat."
+        "Hint": "Destaca os quadrados para ajustar e empurrar / puxar / conduzir; clique para mover. Ao acertar, abre sozinho depois da rolagem; se pular, fica um botão no chat.",
+        "Setting": {
+          "dragReach": {
+            "Name": "Ao arrastar, mostrar até onde dá para ir",
+            "Hint": "Em combate, ao arrastar seu token: os quadrados que esta ação de movimento alcança contornados, uma segunda ação de movimento pontilhada. Só criaturas que você vê bloqueiam; terreno difícil não é contado."
+          }
+        }
       },
       "dnd4eReadableRolls": {
         "Name": "Rolagens legíveis e testes de perícia",
@@ -569,29 +639,57 @@
           }
         }
       },
+      "dnd4eClickRoll": {
+        "Name": "Clicar para rolar",
+        "Hint": "Usar um poder de ataque (pelo HUD de 4e, pela ficha, por uma macro ou numa investida) posta o cartão e já abre a janela da jogada de ataque. Um poder que permite ajustar antes do ataque a abre depois que o ajuste é escolhido. Por jogador.",
+        "Setting": {
+          "damageOnHit": { "Name": "Rolar dano ao acertar", "Hint": "Depois de um ataque que acerta, a janela da jogada de dano também abre (com presa, maldição e os outros extras)." }
+        }
+      },
+      "dnd4eFlanking": {
+        "Name": "Flanqueamento no mapa",
+        "Hint": "Junto com as linhas de cobertura (pelos segundos da Cobertura) depois de selecionar seu token, mirar uma criatura ou seu token se mover: uma linha até cada aliado com quem você flanqueia o alvo, um escudo partido sobre o alvo e cada quadrado livre ao lado dele de onde você o flanquearia. Enquanto você arrasta o token os quadrados continuam. Só você vê.",
+        "Setting": {
+          "combatAdvantage": { "Name": "Vantagem de combate na janela de ataque", "Hint": "Atacar um alvo que você flanqueia marca Vantagem de Combate (+2)." }
+        }
+      },
+      "dnd4eSustain": {
+        "Name": "Lembrete de sustentar",
+        "Hint": "Um poder com sustentação usado em combate é lembrado. No fim de cada turno seguinte daquela criatura, uma linha no chat (mestre e donos) o cita, com um botão Encerrar: remove os efeitos e áreas que o poder criou e o esquece. Sem clicar, o poder continua."
+      },
+      "dnd4eMonsterPowers": {
+        "Name": "Poderes de monstros",
+        "Hint": "O que o texto do poder de um monstro diz, feito quando ele é rolado: condições, dano contínuo, penalidades e marcas num acerto; dano extra \"contra um alvo derrubado\", \"com vantagem de combate\" ou \"sangrando\"; características e poderes desencadeados. Para PdMs.",
+        "Setting": {
+          "riders": { "Name": "Efeitos no acerto", "Hint": "Pasmo, lento, imobilizado, cego…, dano contínuo e penalidades em defesas com a duração (termina com um TR, até o fim do próximo turno do atacante ou do alvo, até o agarrão terminar); marcas. Não quando o poder tem efeitos próprios." },
+          "conditional": { "Name": "Dano e ataques condicionais", "Hint": "\"1d6 + 5 de dano, ou 2d6 + 5 contra um alvo derrubado\": o dano extra como uma caixa na janela de dano, marcada quando vale. \"+12 sangrando\": o bônus na janela de ataque." },
+          "traits": { "Name": "Características, auras e poderes especiais", "Hint": "Poderes que movem ou funcionam do seu jeito (Arrastar…), regeneração, auras que causam dano, armaduras que mudam, bônus que dependem de aliados ou de estar sangrando." },
+          "triggers": { "Name": "Mais poderes desencadeados", "Hint": "Cartões de reação para gatilhos de monstros: errado por um ataque, reduzido a 0 pontos de vida, sangrando, um inimigo se movendo perto." }
+        }
+      },
       "dnd4eTips": {
         "Name": "Dicas para Novos Jogadores",
-        "Hint": "Sugestões acima do HUD de 4e, com o poder indicado piscando (até 3 de uma vez): durante o seu turno, e depois de uma rolagem quando vale a pena usar um poder (não contra lacaios ou criaturas mais de 2 níveis abaixo). Patrulheiro, Bruxo, Bárbaro, Elfo, Bardo. Precisa do HUD de 4e.",
+        "Hint": "Sugestões acima do HUD de 4e, com o poder indicado piscando (até 3 de uma vez): durante o seu turno, e depois de uma rolagem quando vale a pena usar um poder (não contra lacaios ou criaturas mais de 2 níveis abaixo). As marcas vêm ligadas; as sugestões de poderes de cada classe vêm desligadas. Precisa do HUD de 4e.",
         "Setting": {
-          "ranger": {
-            "Name": "Patrulheiro",
-            "Hint": "Presa do Caçador, Golpe Ágil ou Golpe Duplo, Astúcia da Raposa quando atacado."
+          "marks": {
+            "Name": "Marcas",
+            "Hint": "Quem é a sua presa (Presa do Caçador) e quem está amaldiçoado (Maldição do Bruxo), um lembrete quando não há nenhum, um sinal neles no início do seu turno, e Marca Enganosa quando um inimigo está ao lado de um aliado."
           },
-          "warlock": {
-            "Name": "Bruxo",
-            "Hint": "Maldição do Bruxo: ninguém amaldiçoado, ou quem está amaldiçoado."
+          "rangerPowers": {
+            "Name": "Poderes de Patrulheiro",
+            "Hint": "Golpe Ágil ou Golpe Duplo, Astúcia da Raposa quando atacado."
           },
-          "barbarian": {
-            "Name": "Bárbaro",
-            "Hint": "Grande Trespassar, Golpe Insistente ou investida; Assalto Furioso após um acerto; Investida Veloz após derrubar um inimigo."
+          "barbarianPowers": {
+            "Name": "Poderes de Bárbaro",
+            "Hint": "Grande Trespassar, Golpe Uivante, Golpe Insistente ou investida; Assalto Furioso após um acerto; Investida Veloz após derrubar um inimigo."
           },
-          "elf": {
-            "Name": "Elfo",
+          "elfPowers": {
+            "Name": "Poderes de Elfo",
             "Hint": "Precisão Élfica após um erro."
           },
-          "bard": {
-            "Name": "Bardo",
-            "Hint": "Palavra Majestosa para um aliado sangrando ou morrendo; Trapalhada, Marca Enganosa ou Zombaria Cruel; Grito Inspirador contra um inimigo perigoso."
+          "bardPowers": {
+            "Name": "Poderes de Bardo",
+            "Hint": "Palavra Majestosa para um aliado sangrando ou morrendo; Trapalhada ou Zombaria Cruel; Grito Inspirador contra um inimigo perigoso."
           }
         }
       }
@@ -639,6 +737,8 @@
       "Roll": "Rolar",
       "DC": "CD {dc}",
       "DCLabel": "CD",
+      "Eyebrow": "Desafio de perícia",
+      "GMMark": "Mestre",
       "DCStep": "A CD muda em {step} a cada uso desta perícia.",
       "MaxSuccesses": "Sucessos com esta perícia (máximo {max})",
       "MaxUses": "Usos bem-sucedidos desta perícia (máximo {max})",

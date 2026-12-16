@@ -15,10 +15,14 @@ import { defineFeature } from "../core/registry.js";
  *   costs, so a route around it wins when it's better — hold **T** while
  *   dragging to ignore terrain;
  * - squares next to a visible enemy count as threatened (no reach or
- *   reaction checks, on purpose): while **Q** is held, passing through them
+ *   reaction checks, on purpose): while **Ctrl** is held (was Q), passing through them
  *   costs extra, so a route around them wins when there is one (v0.39.0, the
  *   owner: dodging is the exception, so it is the one that needs the key;
  *   before, Q switched it off). The destination itself is never penalised.
+ * - v0.99.0 (owner: "pathfinding in 4e is very awkward, zigzagging"): of routes that cost the same, the
+ *   one with the fewest turns wins (few straight legs instead of a staircase). With 4e's diagonals (each costs 1) many routes
+ *   tie, and the search used to keep whichever it met first. Ctrl is also read from mouse / key events (not
+ *   only Foundry's keyboard list), and while it is held the hint says when no route avoids the enemies.
  * - squares an enemy stands on are closed (PF2e and D&D 4e do not let you walk through enemies);
  *   passing diagonally between two enemies stays possible;
  * - Players only route through explored or currently visible areas (Q28),
@@ -36,8 +40,12 @@ const THREAT_COST = 4; // extra squares for stepping through a threatened square
 // v0.47.3 (owner): even without Q, of two routes of the same length take the one that leaves fewer squares
 // next to an enemy (leaving one is what provokes). Far below any real difference in length.
 const LEAVE_COST = 0.01;
+// v0.99.0: each change of direction costs this much. Only breaks ties (a route's turns stay far below
+// LEAVE_COST): of routes that cost the same, the one with the fewest turns, drawn as few straight legs.
+const TURN_COST = 1e-4;
+const NO_DIR = 8; // the start: no direction yet
 const MAX_NODES = 400000;
-const state = { feature: null, versions: 0, context: null, logged: new Set() };
+const state = { feature: null, versions: 0, context: null, logged: new Set(), provokes: 0 };
 
 /* -------------------------------------------- */
 /*  Small helpers                               */
@@ -46,7 +54,9 @@ const state = { feature: null, versions: 0, context: null, logged: new Set() };
 const keyDown = code => !!game.keyboard?.downKeys?.has?.(code);
 /** v0.75.1 (owner): Ctrl (Cmd on a Mac) held while dragging keeps away from enemies (was Q). */
 const AVOID_KEYS = ["ControlLeft", "ControlRight", "MetaLeft", "MetaRight"];
-const avoidDown = () => AVOID_KEYS.some(keyDown);
+/** v0.99.0: Ctrl as the last mouse / key event saw it (owner: Ctrl did nothing in Foundry, hint or not). */
+const modifier = { ctrl: false };
+const avoidDown = () => modifier.ctrl || AVOID_KEYS.some(keyDown);
 
 /** Tell other features which path a token is about to take (hook `lucd20MovementPath`: token, search). */
 function announce(token, search) {
@@ -70,7 +80,16 @@ function showHint() {
   }
   const bar = (document.getElementById("lucd20-hud4e") ?? document.getElementById("hotbar"))?.getBoundingClientRect();
   hint.style.bottom = `${bar?.height ? Math.max(8, window.innerHeight - bar.top + 8) : 90}px`;
-  hint.classList.toggle("is-on", avoidDown());
+  const on = avoidDown();
+  hint.classList.toggle("is-on", on);
+  // While Ctrl is held: say so when the route found still leaves squares next to an enemy.
+  const stuck = on && state.provokes > 0;
+  hint.classList.toggle("is-stuck", stuck);
+  let note = hint.querySelector(".lucd20-drag-hint-note");
+  if (stuck) {
+    if (!note) hint.append(note = Object.assign(document.createElement("span"), { className: "lucd20-drag-hint-note" }));
+    note.textContent = localize("LUCD20.Pathfinding.NoWayAround", { n: state.provokes });
+  } else note?.remove();
   clearTimeout(state.hintTimer);
   state.hintTimer = setTimeout(hideHint, 6000);
 }
@@ -418,26 +437,31 @@ function route(ctx, from, to, w, h, startOdd) {
   if (diag) dirs.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
   const wallCache = new Uint8Array(cellCount * dirs.length); // 0 unknown, 1 open, 2 blocked
 
-  const states = cellCount * 2;
+  // A state is a square, the diagonal parity (PF2e 5/10/5) and the direction it was entered by (for turns).
+  const states = cellCount * 2 * 9;
   const g = new Float64Array(states).fill(Infinity);
   const parent = new Int32Array(states).fill(-1);
+  // Best cost per square (and parity), any direction: a state more than one turn dearer can never win.
+  const best = new Float64Array(cellCount * 2).fill(Infinity);
   const heuristic = (i, j) => Math.max(Math.abs(i - to.i), Math.abs(j - to.j));
-  const start = idx(from.i, from.j) * 2 + (startOdd ? 1 : 0);
+  const start = (idx(from.i, from.j) * 2 + (startOdd ? 1 : 0)) * 9 + NO_DIR;
   g[start] = 0;
   const open = new Heap();
   open.push({ s: start, f: heuristic(from.i, from.j) });
   let expanded = 0;
   while (open.size) {
     const { s, f } = open.pop();
-    const cell = s >> 1;
-    const odd = s & 1;
+    const cellOdd = Math.floor(s / 9);
+    const inDir = s % 9;
+    const cell = cellOdd >> 1;
+    const odd = cellOdd & 1;
     const ci = (cell % cols) + minI;
     const cj = Math.floor(cell / cols) + minJ;
     if (f - heuristic(ci, cj) > g[s] + 1e-9) continue; // stale entry
     if (ci === to.i && cj === to.j) {
       const out = [];
       for (let k = s; k !== -1; k = parent[k]) {
-        const c = k >> 1;
+        const c = Math.floor(k / 9) >> 1;
         out.push({ i: (c % cols) + minI, j: Math.floor(c / cols) + minJ });
       }
       return out.reverse();
@@ -475,9 +499,13 @@ function route(ctx, from, to, w, h, startOdd) {
       if (mult > 1) step = step * mult + 0.25;
       if (!isGoal && footThreat[n]) step += THREAT_COST;
       if (footNear[cell]) step += LEAVE_COST; // leaving a square next to an enemy
-      const ns = n * 2 + nOdd;
+      if (inDir !== NO_DIR && inDir !== d) step += TURN_COST;
+      const ns = (n * 2 + nOdd) * 9 + d;
       const ng = g[s] + step;
       if (ng >= g[ns]) continue;
+      const nb = n * 2 + nOdd;
+      if (ng >= best[nb] + TURN_COST) continue;
+      if (ng < best[nb]) best[nb] = ng;
       g[ns] = ng;
       parent[ns] = s;
       open.push({ s: ns, f: ng + heuristic(i, j) });
@@ -539,12 +567,17 @@ function solve(token, waypoints, options) {
     odd = false;
   }
   const out = [{ ...full[0], ...waypoints[0] }];
+  let provokes = 0;
   for (let k = 1; k < full.length; k++) {
     const a = full[k - 1];
     const b = full[k];
     if (a.level !== b.level || a.width !== b.width || a.height !== b.height) return null;
     const cells = route(ctx, cellOf(a), cellOf(b), Math.max(1, Math.round(a.width)), Math.max(1, Math.round(a.height)), odd);
     if (!cells) return null;
+    // Squares next to an enemy this leg leaves (each can provoke), for the hint while Ctrl is held.
+    const fw = Math.max(1, Math.round(a.width)), fh = Math.max(1, Math.round(a.height));
+    const nearEnemy = c => { for (let i = c.i; i < c.i + fw; i++) for (let j = c.j; j < c.j + fh; j++) if (ctx.near.has(`${i},${j}`)) return true; return false; };
+    for (let n = 0; n < cells.length - 1; n++) if (nearEnemy(cells[n])) provokes++;
     for (const c of simplify(cells).slice(1, -1)) {
       out.push({ ...a, x: origin.x + c.i * size, y: origin.y + c.j * size, snapped: true, explicit: false, checkpoint: true });
     }
@@ -552,6 +585,7 @@ function solve(token, waypoints, options) {
     // Diagonal parity carries on (PF2e 5/10/5).
     for (let n = 1; n < cells.length; n++) if (cells[n].i !== cells[n - 1].i && cells[n].j !== cells[n - 1].j) odd = !odd;
   }
+  state.provokes = provokes;
   return out;
 }
 
@@ -620,6 +654,7 @@ defineFeature({
           state.logged.add(skip);
           console.log(`${MODULE_ID} | Pathfinding skipped: ${skip}.`);
         }
+        state.provokes = 0;
         return announce(this, original(waypoints, options));
       }
       // v0.28.3: computed right away and returned as `result` (fast: ~50 ms on a big
@@ -631,7 +666,11 @@ defineFeature({
         console.error(`${MODULE_ID} | Pathfinding failed.`, err);
       }
       if (CONFIG.debug?.lucd20Pathfinding) console.log(`${MODULE_ID} | Pathfinding result`, path ? path.map(w => `${w.x},${w.y}`).join(" → ") : "no route (Foundry's own path used)");
-      if (!path) return announce(this, original(waypoints, options)); // no route found: Foundry's own
+      if (!path) {
+        state.provokes = 0;
+        if (avoidDown()) console.log(`${MODULE_ID} | Pathfinding: no route found, Foundry's own path used.`);
+        return announce(this, original(waypoints, options)); // no route found: Foundry's own
+      }
       return announce(this, { result: path, promise: Promise.resolve(path), cancel: () => {} });
     });
     const bump = () => (state.versions++, (state.context = null));
@@ -641,6 +680,22 @@ defineFeature({
     }
     ui.controls?.render?.();
     const onKey = event => { if (event.key === "Escape") hideHint(); };
+    // Ctrl as the browser reports it on every key / pointer event (Foundry's own key list may miss it mid-drag).
+    const readCtrl = event => {
+      const ctrl = !!(event.ctrlKey || event.metaKey);
+      if (ctrl === modifier.ctrl) return;
+      modifier.ctrl = ctrl;
+      state.context = null;
+      if (document.querySelector(".lucd20-drag-hint")) showHint();
+    };
+    const clearCtrl = () => { modifier.ctrl = false; };
+    for (const type of ["keydown", "keyup", "pointermove", "pointerdown"]) window.addEventListener(type, readCtrl, true);
+    window.addEventListener("blur", clearCtrl);
+    feature.onCleanup(() => {
+      for (const type of ["keydown", "keyup", "pointermove", "pointerdown"]) window.removeEventListener(type, readCtrl, true);
+      window.removeEventListener("blur", clearCtrl);
+      modifier.ctrl = false;
+    });
     window.addEventListener("pointerup", hideHint, true);
     window.addEventListener("contextmenu", hideHint, true);
     window.addEventListener("keydown", onKey, true);

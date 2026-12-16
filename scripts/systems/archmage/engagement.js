@@ -5,7 +5,7 @@ import { shing } from "../../core/sound.js";
 import { markNoTrigger, takeNoTrigger } from "./card.js";
 
 /**
- * 13th Age: Engagement and Opportunity Attacks (PLAN §31.3 item 6). On a square grid, hostile tokens
+ * 13th Age: Engagement and Opportunity Attacks (PLAN §33.3 item 6). On a square grid, hostile tokens
  * next to each other are engaged. In combat:
  * - Moving away (a step that leaves the squares next to an engaged enemy) provokes an opportunity attack
  *   from that enemy, unless the mover teleports or disengaged from it this turn.

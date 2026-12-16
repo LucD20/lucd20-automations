@@ -1,12 +1,13 @@
 import { MODULE_ID, SOCKET } from "../constants.mjs";
 import { F, L, setting, log, tokenForActor, areAllies, areEnemies, isDefeated, gridDistance } from "../utils.mjs";
 import { pickMovement } from "./picker.mjs";
-import { freeShiftFor, freeShiftTiming } from "../actions/free-shift.mjs";
+import { freeShiftFor, freeShiftTiming, shiftPicks } from "../actions/free-shift.mjs";
 import { combatantForActor, isCombatantsTurn, spend, getState } from "../actions/state.mjs";
 import { meleeBasicAttack } from "../reactions/opportunity.mjs";
 import { addPendingAttackMod } from "../features/conditional.mjs";
 import { markFreeUse } from "../actions/hooks.mjs";
 import { forcedMovesFor, allyShiftsFor } from "./parse.mjs";
+import { forcedImmune } from "../monsters/traits.mjs";
 
 /*
  * Movement chosen on the map (see picker.mjs):
@@ -35,7 +36,10 @@ export async function onAttackRolled(itemData, targetData, actor) {
 	const later = shiftAfter.get(actor.uuid);
 	shiftAfter.delete(actor.uuid);
 	for (const move of forcedMovesFor(item)) {
-		for (const target of groups[move.when]) await offerForced({ power: item.name, attacker, target, move });
+		for (const target of groups[move.when]) {
+			if (forcedImmune(target, item)) { ui.notifications.info(F("Monster.ForcedImmune", { name: target.name, power: item.name })); continue; }
+			await offerForced({ power: item.name, attacker, target, move });
+		}
 	}
 	for (const shift of allyShiftsFor(item)) {
 		for (const target of groups[shift.when]) if (target !== attacker && areAllies(attacker, target)) requestShift(target, shift.squares, item.name);
@@ -60,7 +64,11 @@ export async function onUsePower(item, actor) {
 		// In combat the tracker already refunded a shift made just before the power: nothing left to pick
 		const available = !count || (getState(combatant).freeShift || 0) > 0;
 		if (available && freeShiftTiming(item) === "after") shiftAfter.set(actor.uuid, { squares: free, count, time: Date.now() });
-		else if (available) pickMovement({ token: me, mode: "shift", squares: free, power: item.name, moveOptions: { countMovement: count } });
+		else if (available) {
+			// The opportunity check of a ranged attack waits for this choice (v0.99.0: Nimble Strike shifted away).
+			const pick = pickMovement({ token: me, mode: "shift", squares: free, power: item.name, moveOptions: { countMovement: count } });
+			shiftPicks.set(actor.uuid, pick);
+		}
 	}
 	if (item.system?.attack?.isAttack) return false; // forced movement waits for the attack result
 	const targets = Array.from(game.user.targets).filter((t) => t.actor);

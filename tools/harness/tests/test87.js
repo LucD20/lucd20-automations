@@ -1,101 +1,53 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** Phase 87: 13th Age (archmage) — Mooks: shared damage, overflow, mob staggered, tracker count (PLAN §31). */
+/** v0.99.0 (PLAN §32 D4): D&D 4e charge routes: fewest squares next to enemies left, then fewest turns. */
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   const errors = [];
   page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
-  await page.goto("http://localhost:8765/index.html?gm=1&system=archmage");
+  await page.goto("http://localhost:8765/index.html?gm=1&system=dnd4e");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
   const r = await page.evaluate(async () => {
     const M = "lucd20-automations";
-    const settle = (ms = 80) => new Promise(res => setTimeout(res, ms));
-    const out = {};
-    CONFIG.ARCHMAGE = { is2e: true };
-    game.user.isActiveGM = true;
-    game.messages = Object.assign([], { get(id) { return this.find(m => m.id === id); } });
-    window.ChatMessage = { getSpeaker: () => ({}), create: async d => { game.messages.push(d); return d; } };
-
-    const scene = { id: "s", tokens: [] };
-    const mkToken = (id, name, actorId, x, { hp = 9, role = "mook", hidden = false, linked = false } = {}) => {
-      const doc = { id, uuid: `Scene.s.Token.${id}`, name, actorId, actorLink: linked, hidden, x, y: 0, parent: scene };
-      const actor = {
-        name, isToken: true, token: doc, effects: [],
-        system: { attributes: { hp: { value: hp, max: hp } }, details: { role: { value: role } } },
-        statuses: new Set(),
-        async update(change) {
-          const before = this.system.attributes.hp.value;
-          foundry.utils.setProperty(this, "system.attributes.hp.value", change["system.attributes.hp.value"]);
-          // What the system does on any HP change: staggered at half (per creature), dead at 0.
-          const v = this.system.attributes.hp.value;
-          if (v <= this.system.attributes.hp.max / 2) this.statuses.add("staggered"); else this.statuses.delete("staggered");
-          if (v <= 0) this.statuses.add("dead"); else this.statuses.delete("dead");
-          Hooks.callAll("updateActor", this, { system: { attributes: { hp: { value: v } } } });
-          return before;
-        },
-        async toggleStatusEffect(sid, { active }) { if (active) this.statuses.add(sid); else this.statuses.delete(sid); }
-      };
-      doc.actor = actor;
-      scene.tokens.push(doc);
-      return doc;
+    CONST.GRID_TYPES = { GRIDLESS: 0, SQUARE: 1 };
+    CONST.TOKEN_DISPOSITIONS ??= { SECRET: -2, HOSTILE: -1, NEUTRAL: 0, FRIENDLY: 1 };
+    const { chargeDestinations } = await import(`/modules/${M}/scripts/systems/dnd4e/movement/reach.mjs`);
+    const token = (id, col, row, disposition) => {
+      const t = { name: id, actor: { name: id, statuses: new Set(), system: { attributes: { hp: { value: 10 } } } }, visible: true };
+      t.document = { id, name: id, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden: false, object: t };
+      return t;
     };
-    const g = [1, 2, 3, 4].map(n => mkToken(`g${n}`, `Goblin ${n}`, "gob", n * 100));
-    const hiddenOne = mkToken("g5", "Goblin 5", "gob", 50, { hidden: true });
-    const boss = mkToken("boss", "Goblin Boss", "boss", 0, { hp: 40, role: "wrecker" });
-    const kobold = mkToken("k1", "Kobold", "kob", 120);
-    canvas.scene = scene;
-    // Switch the feature off and on so it reads the scene.
-    await game.settings.set(M, "archmageMooks_enabled", false);
-    await game.settings.set(M, "archmageMooks_enabled", true);
-    await settle();
-
-    const { mobOf } = await import("/modules/lucd20-automations/scripts/systems/archmage/mooks.js");
-    out.mob = mobOf(g[0]).map(t => t.id);
-    out.bossMob = mobOf(boss).length;
-
-    // 1. Goblin 4 takes 5: the system marks it staggered by its own HP; the mob is not staggered yet.
-    await g[3].actor.update({ "system.attributes.hp.value": 4 });
-    await settle();
-    out.g4Staggered = g[3].actor.statuses.has("staggered");
-
-    // 2. Goblin 1 takes 25 (HP -16): 16 carries on. Goblin 4 (most hurt, 4) falls, then Goblin 2 (nearest, 9),
-    //    Goblin 3 takes the last 3. Three of four down: the mob is staggered.
-    await g[0].actor.update({ "system.attributes.hp.value": -16 });
-    await settle(150);
-    out.hp = [...g, hiddenOne, kobold].map(t => t.actor.system.attributes.hp.value);
-    out.g3Staggered = g[2].actor.statuses.has("staggered");
-    out.card = game.messages.filter(m => m.flags?.[M]?.archmageMooks).map(m => m.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
-
-    // 3. The tracker: living / all.
-    const combatants = [...g, boss].map(t => ({ id: `c-${t.id}`, token: t }));
-    game.combat = { combatants: Object.assign(combatants, { get(id) { return this.find(c => c.id === id); } }) };
-    const ol = document.createElement("ol");
-    ol.id = "combat";
-    ol.innerHTML = combatants.map(c => `<li data-combatant-id="${c.id}"><span class="token-name"><strong>${c.token.name}</strong></span></li>`).join("");
-    document.body.append(ol);
-    await settle(100);
-    out.marks = [...ol.querySelectorAll("li")].map(li => li.querySelector(".lucd20-am-mob")?.textContent ?? null);
-
-    // 4. Off: the marks go.
-    await game.settings.set(M, "archmageMooks_enabled", false);
-    await settle(100);
-    out.marksOff = ol.querySelectorAll(".lucd20-am-mob").length;
+    const hero = token("hero", 0, 0, 1), ogre = token("ogre", 7, 3, -1), goblin = token("goblin", 3, 0, -1);
+    Object.assign(canvas, { ready: true, grid: { size: 100, type: 1 }, dimensions: { size: 100, sceneRect: { x: 0, y: 0, width: 1200, height: 800 } } });
+    CONFIG.Canvas ??= {}; CONFIG.Canvas.polygonBackends = { move: { testCollision: () => false } };
+    const turns = path => { let n = 0; for (let k = 2; k < path.length; k++) { const a = [path[k - 1].i - path[k - 2].i, path[k - 1].j - path[k - 2].j], b = [path[k].i - path[k - 1].i, path[k].j - path[k - 1].j]; if (a[0] !== b[0] || a[1] !== b[1]) n++; } return n; };
+    const out = {};
+    // Open floor: the route to the ogre has at most one turn.
+    canvas.tokens = { placeables: [hero, ogre] };
+    let res = chargeDestinations(hero, ogre, { speed: 8, reach: 1 });
+    out.open = [...res.destinations.values()].map(e => ({ end: [e.pos.i, e.pos.j], path: e.path.map(p => [p.i, p.j]), turns: turns([{ i: 0, j: 0 }, ...e.path]), provokes: e.provokes }));
+    // A goblin beside the straightest line: the route keeps clear of it when a route of the same length can.
+    canvas.tokens = { placeables: [hero, ogre, goblin] };
+    res = chargeDestinations(hero, ogre, { speed: 8, reach: 1 });
+    out.goblin = [...res.destinations.values()].map(e => ({ path: e.path.map(p => [p.i, p.j]), provokes: e.provokes, turns: turns([{ i: 0, j: 0 }, ...e.path]) }));
+    // Unavoidable: a goblin right on the way (every route passes next to it): the least, 1.
+    canvas.tokens = { placeables: [hero, ogre, token("goblin2", 3, 1, -1)] };
+    res = chargeDestinations(hero, ogre, { speed: 8, reach: 1 });
+    out.unavoidable = [...res.destinations.values()].map(e => e.provokes);
     return out;
   });
-  console.log(JSON.stringify(r, null, 1));
-  assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(r.mob, ["g1", "g2", "g3", "g4"], "hidden goblin 5 is not in the mob");
-  assert.strictEqual(r.bossMob, 0);
-  assert.strictEqual(r.g4Staggered, false, "a single hurt mook is not staggered");
-  assert.deepStrictEqual(r.hp, [0, 0, 6, 0, 9, 9]);
-  assert.strictEqual(r.g3Staggered, true);
-  assert.strictEqual(r.card.length, 1);
-  assert.ok(/Goblin 4, Goblin 2 fall/.test(r.card[0]) && /1 of 4 still standing/.test(r.card[0]), r.card[0]);
-  assert.deepStrictEqual(r.marks, ["1/4", "1/4", "1/4", "1/4", null]);
-  assert.strictEqual(r.marksOff, 0);
-  await browser.close();
+  console.log(JSON.stringify(r));
+  assert.ok(r.open.length >= 1, "a charge end square");
+  for (const e of r.open) assert.ok(e.turns <= 1 && e.provokes === 0, `open floor: one straight leg or two (${JSON.stringify(e)})`);
+  for (const e of r.goblin) {
+    assert.strictEqual(e.provokes, 0, "keeps away from the goblin");
+    assert.ok(!e.path.some(([i, j]) => Math.abs(i - 0) <= 1 && Math.abs(j - 3) <= 1), "no square next to the goblin");
+  }
+  assert.ok(r.unavoidable.length && r.unavoidable.every(n => n === 1), "unavoidable: one square next to the goblin, not more");
+  assert.deepStrictEqual(errors, [], "no page errors");
   console.log("PHASE 87 CHECKS PASSED");
-})().catch(e => { console.error(e); process.exit(1); });
+  await browser.close();
+})().catch(err => { console.error(err); process.exit(1); });

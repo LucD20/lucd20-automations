@@ -3,7 +3,7 @@ import { defineFeature } from "../../core/registry.js";
 import { onTurns } from "../pf2e/rules.js";
 
 /**
- * 13th Age: Monster Triggers (PLAN §31.3 item 11, §31.13). GM only. A monster's traits, nastier
+ * 13th Age: Monster Triggers (PLAN §33.3 item 11, §33.13). GM only. A monster's traits, nastier
  * specials and actions say what happens "when it is first staggered", "when the escalation die is 3+",
  * "when it dies", "at the start of each of its turns". The system keeps that as text. This reads each
  * NPC's item texts, sentence by sentence, and whispers the GM the sentence when it comes up:

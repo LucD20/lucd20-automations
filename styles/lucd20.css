@@ -3233,7 +3233,7 @@ blockquote.lucd20-chron-table { margin: 0.4rem 0; padding: 0.2rem 0.75rem; borde
 .lucd20-conv-result .hint, .lucd20-conv-panel .hint { opacity: 0.75; font-size: 0.9em; }
 .lucd20-conv-panel { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 
-/* 13th Age: Apply Attack Results and Turn Automation (PLAN §31) */
+/* 13th Age: Apply Attack Results and Turn Automation (PLAN §33) */
 .lucd20-am-apply { margin-top: 6px; width: 100%; }
 .lucd20-am-summary header, .lucd20-am-turn header { font-weight: bold; margin-bottom: 4px; }
 .lucd20-am-summary ul, .lucd20-am-turn ul { list-style: none; margin: 0; padding: 0; }
@@ -3250,3 +3250,5 @@ blockquote.lucd20-chron-table { margin: 0.4rem 0; padding: 0.2rem 0.75rem; borde
 .lucd20-am-mob { margin-left: 6px; padding: 0 4px; border-radius: 3px; font-size: 0.8em; background: rgba(120, 120, 120, 0.35); }
 .lucd20-am-oa-buttons { display: flex; gap: 4px; }
 .lucd20-am-oa-passed, .lucd20-am-oa-used { opacity: 0.6; }
+.lucd20-drag-hint .lucd20-drag-hint-note { color: #f0b46a; }
+.lucd20-drag-hint.is-stuck { border-color: #d9534f; }

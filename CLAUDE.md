@@ -4,7 +4,7 @@
   layout, feature specs, build order and open questions. Update it when a
   decision changes.
 - Targets: Foundry V14 (build 368), PF2e 8.7, D&D 4e 0.9.3; planned: 13th Age 2e
-  (`archmage` 1.42.1, PLAN §31). Foundry cannot run
+  (`archmage` 1.42.1, PLAN §33). Foundry cannot run
   in the dev container; the owner tests in Foundry and reports back.
 - Before a release, test in the mock-Foundry browser harness:
   `tools/harness/README.md` (setup, server, one test per phase).

@@ -3,7 +3,7 @@ import { defineFeature } from "../../core/registry.js";
 import { watchDOM } from "../../core/dom-watch.js";
 
 /**
- * 13th Age: Mooks (PLAN §31.3 item 4). A mob is every visible, unlinked token of the same mook actor
+ * 13th Age: Mooks (PLAN §33.3 item 4). A mob is every visible, unlinked token of the same mook actor
  * (role "Mook") on a scene. The mob shares its damage: when a mook drops below 0 HP, the damage beyond
  * what killed it carries on to the next mook (the most hurt first, then the nearest), and on, so one hit
  * can fell several, even out of reach. On the active GM's client, whatever applied the damage (our Apply

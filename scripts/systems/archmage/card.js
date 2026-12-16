@@ -1,5 +1,5 @@
 /**
- * Reading the 13th Age system's (`archmage`) power / action chat cards (PLAN §31.1).
+ * Reading the 13th Age system's (`archmage`) power / action chat cards (PLAN §33.1).
  *
  * The system rolls a power into a card of `.card-prop` rows ("<strong>Attack:</strong> [[d20…]] vs. AC",
  * "<strong>Hit:</strong> [[2d8]] fire damage", "<strong>Miss:</strong> …", trigger rows such as

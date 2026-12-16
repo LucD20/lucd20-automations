@@ -1,79 +1,81 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** Phase 92: 13th Age (archmage) — Usage Rules: monster N/battle, 2 per arc once a battle, per-battle resources. */
+/** v0.100.0 (PLAN §32.6, D10): D&D 4e mark badges as pennants: one per mark from a rod above the token's top
+ *  edge, right to left, the kind's colour and symbol, the applier's face as the pin; off → gone. */
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 900, height: 420 }, deviceScaleFactor: 2 });
   const errors = [];
   page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
-  await page.goto("http://localhost:8765/index.html?gm=1&system=archmage");
+  await page.goto("http://localhost:8765/index.html?gm=0&system=dnd4e");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
   const r = await page.evaluate(async () => {
     const M = "lucd20-automations";
+    const settle = (ms = 80) => new Promise(res => setTimeout(res, ms));
+    for (const el of document.querySelectorAll(".lucd20-hub, #core-config")) el.style.display = "none";
+    await game.settings.set(M, "dnd4eTokenBadges_enabled", true);
+    foundry.canvas ??= {};
+    foundry.canvas.loadTexture = async src => { const t = await PIXI.Assets.load(src); return t; };
+    window.fromUuidSync ??= () => null;
+    const app = new PIXI.Application({ width: 900, height: 420, background: 0x5f7d45, antialias: true });
+    Object.assign(app.view.style, { position: "fixed", left: 0, top: 0, zIndex: 50 });
+    document.body.append(app.view);
+    const grid = new PIXI.Graphics().lineStyle(1, 0x000000, 0.28);
+    for (let x = 0; x <= 900; x += 100) grid.moveTo(x, 0).lineTo(x, 420);
+    for (let y = 20; y <= 420; y += 100) grid.moveTo(0, y).lineTo(900, y);
+    app.stage.addChild(grid);
+    const { refreshBadges } = await import(`/modules/${M}/scripts/systems/dnd4e/badges.mjs`);
+    const fx = (kind, portrait) => ({ id: kind, disabled: false, flags: { [M]: { kind, portrait } }, statuses: new Set() });
+    const tokens = [];
+    const make = async (x, y, size, art, effects) => {
+      const t = new PIXI.Container();
+      t.position.set(x, y);
+      t.w = t.h = size;
+      const tex = await PIXI.Assets.load(art);
+      const s = new PIXI.Sprite(tex); s.width = s.height = size; t.addChild(s);
+      t.actor = { effects };
+      app.stage.addChild(t);
+      await refreshBadges(t);
+      tokens.push(t);
+      return t;
+    };
+    const one = await make(60, 120, 100, "/icons/goblin.webp", [fx("quarry", "/icons/valeros.webp")]);
+    const three = await make(260, 120, 100, "/icons/goblin.webp", [fx("mark", "/icons/valeros.webp"), fx("curse", "/icons/ezren.webp"), fx("quarry", "/icons/valeros.webp")]);
+    const large = await make(500, 120, 200, "/icons/boss-actor.png", [fx("curse", "/icons/ezren.webp"), fx("mark", `modules/${M}/assets/dnd4e/mark.svg`)]);
+    await settle(150);
+    const box = c => c.getChildByName(`${M}-badges`);
     const out = {};
-    CONFIG.ARCHMAGE = { is2e: true };
-    game.user.isActiveGM = true;
-    const flagged = o => Object.assign(o, { getFlag(ns, k) { return this.flags?.[ns]?.[k]; }, async setFlag(ns, k, v) { ((this.flags ??= {})[ns] ??= {})[k] = v; } });
-    class ItemArchmage {
-      constructor(d) { Object.assign(this, d); }
-      async resolveMaxQuantity() { return this.system?.maxQuantity?.value ?? null; }
-      async roll() { window.__rolled.push(this.name); await Hooks.callAll("createChatMessage", { flags: { archmage: { item: this.uuid } } }); return true; }
-    }
-    CONFIG.Item = { documentClass: ItemArchmage };
-    window.__asked = [];
-    window.__confirm = false;
-    foundry.applications.api.DialogV2 = { confirm: async o => { window.__asked.push(o.content.replace(/<[^>]+>/g, "")); return window.__confirm; } };
-    window.__rolled = [];
-    const npc = { type: "npc" };
-    const pc = { type: "character", uuid: "Actor.pc", system: { resources: { perCombat: { momentum: { current: 1 }, focus: { current: 0 }, bravado: { current: 3, default: 1 }, commandPoints: { current: 2 } } } },
-      async update(c) { out.resourceUpdate = c; } };
-    const missiles = new ItemArchmage({ uuid: "Scene.s.Token.n.Actor.n.Item.fm", name: "Force missiles", actor: npc, system: { description: { value: "<p>Limited use: 1/battle.</p>" } } });
-    const breath = new ItemArchmage({ uuid: "Item.br", name: "Breath (twice per battle)", actor: npc, system: { description: { value: "" } } });
-    const bite = new ItemArchmage({ uuid: "Item.bite", name: "Bite", actor: npc, system: { description: { value: "<p>Natural 16+: the target is dazed.</p>" } } });
-    const smite = new ItemArchmage({ uuid: "Item.smite", name: "Big Spell", actor: pc, system: { powerUsage: { value: "daily" }, maxQuantity: { value: 2 } } });
-    const strike = new ItemArchmage({ uuid: "Item.strike", name: "Arc Strike", actor: pc, system: { powerUsage: { value: "daily" }, maxQuantity: { value: 1 } } });
-    game.combat = flagged({ id: "cb", started: true, round: 1, flags: {}, combatants: [{ actor: pc }, { actor: pc }] });
-
-    await game.settings.set(M, "archmageUsage_enabled", false);
-    await game.settings.set(M, "archmageUsage_enabled", true);
-    const U = await import("/modules/lucd20-automations/scripts/systems/archmage/usage.js");
-    out.limits = [U.battleLimit(missiles), U.battleLimit(breath), U.battleLimit(bite)];
-    out.twice = [await U.isTwicePerArc(smite), await U.isTwicePerArc(strike)];
-
-    for (const item of [missiles, missiles, breath, breath, breath, bite, bite, smite, smite, strike, strike]) await item.roll();
-    out.rolled = [...window.__rolled];
-    out.asked = [...window.__asked];
-    out.uses = { ...game.combat.flags[M].amUses };
-    window.__confirm = true;
-    window.__rolled = [];
-    await missiles.roll();
-    out.anyway = [...window.__rolled];
-
-    // Per-battle resources when round 1 begins (once).
-    Hooks.callAll("updateCombat", game.combat, { round: 1 });
-    await new Promise(res => setTimeout(res, 50));
-    out.resources = out.resourceUpdate;
-    delete out.resourceUpdate;
-    Hooks.callAll("updateCombat", game.combat, { round: 1 });
-    await new Promise(res => setTimeout(res, 50));
-    out.again = out.resourceUpdate ?? null;
+    out.counts = tokens.map(t => box(t)?.children.filter(c => c.name?.startsWith("pennant-")).length ?? 0);
+    out.order = box(three).children.filter(c => c.name?.startsWith("pennant-")).map(c => c.name.slice(8));
+    // Right to left, and above the top edge: the first pennant's right end is near the token's right edge.
+    const b = box(three).children[1].getLocalBounds();
+    out.first = [Math.round(b.right), Math.round(b.top)];
+    out.portraits = box(three).children[1].children.some(c => c instanceof PIXI.Sprite);
+    out.noPortrait = box(large).children[2].children.some(c => c instanceof PIXI.Sprite); // the default icon: no face
+    // Off: the pennants go.
+    await game.settings.set(M, "dnd4eTokenBadges_enabled", false);
+    await refreshBadges(one);
+    out.off = !!box(one);
+    await game.settings.set(M, "dnd4eTokenBadges_enabled", true);
+    await refreshBadges(one);
+    out.back = !!box(one);
     return out;
   });
-  console.log(JSON.stringify(r, null, 1));
-  assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(r.limits, [1, 2, 0]);
-  assert.deepStrictEqual(r.twice, [true, false]);
-  assert.deepStrictEqual(r.rolled, ["Force missiles", "Breath (twice per battle)", "Breath (twice per battle)", "Bite", "Bite", "Big Spell", "Arc Strike", "Arc Strike"]);
-  assert.strictEqual(r.asked.length, 3);
-  assert.ok(/Force missiles is limited to 1 per battle \(used this battle: 1\)/.test(r.asked[0]), r.asked[0]);
-  assert.ok(/Breath .* limited to 2 per battle \(used this battle: 2\)/.test(r.asked[1]), r.asked[1]);
-  assert.ok(/Big Spell \(2 per arc\) was already used this battle/.test(r.asked[2]), r.asked[2]);
-  assert.deepStrictEqual(r.uses, { "Scene.s.Token.n.Actor.n.Item.fm": 1, "Item.br": 2, "Item.bite": 2, "Item.smite": 1, "Item.strike": 2 });
-  assert.deepStrictEqual(r.anyway, ["Force missiles"]);
-  assert.deepStrictEqual(r.resources, { "system.resources.perCombat.momentum.current": 0, "system.resources.perCombat.bravado.current": 1 });
-  assert.strictEqual(r.again, null);
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: `${__dirname}/test92-pennants.png` });
+  console.log(JSON.stringify(r));
+  assert.deepStrictEqual(r.counts, [1, 3, 2], "one pennant per mark");
+  assert.deepStrictEqual(r.order, ["mark", "curse", "quarry"], "in the order of the effects, from the right");
+  assert.ok(r.first[0] <= 95 && r.first[0] >= 85 && r.first[1] < 0, `the first hangs at the right, over the top edge (${r.first})`);
+  assert.strictEqual(r.portraits, true, "the applier's face as the pin");
+  assert.strictEqual(r.noPortrait, false, "no face known: a plain pin");
+  assert.deepStrictEqual([r.off, r.back], [false, true], "off and on again");
+  assert.deepStrictEqual(errors, [], "no page errors");
   await browser.close();
   console.log("PHASE 92 CHECKS PASSED");
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

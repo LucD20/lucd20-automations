@@ -3,7 +3,7 @@ import { defineFeature } from "../../core/registry.js";
 import { levelOf } from "./card.js";
 
 /**
- * 13th Age: HP-Threshold Targeting (PLAN §31.3 item 12, §31.14). Many control spells only work on a target
+ * 13th Age: HP-Threshold Targeting (PLAN §33.3 item 12, §33.14). Many control spells only work on a target
  * with N hit points or fewer (the card's target line, at the spell's level: "Target with 64 hp or fewer"),
  * with fewer hit points than the caster, or under the bard's control threshold (a table by level, entered
  * by the GM in this feature's settings; the book's numbers are not shipped). The book says the GM tells

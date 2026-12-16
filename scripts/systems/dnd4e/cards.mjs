@@ -31,14 +31,21 @@ export const SETTING_MAP = {
   actionWarnings: ["dnd4eActionTracker", "warnings"],
   dockPips: ["dnd4eActionTracker", "dockPips"],
   opportunityAttacks: ["dnd4eOpportunity"],
+  clickRoll: ["dnd4eClickRoll"],
+  clickRollDamage: ["dnd4eClickRoll", "damageOnHit"],
   reactionPrompts: ["dnd4eTriggeredPowers"],
   damageTargets: ["dnd4eDamageApply"],
   clickMovement: ["dnd4eClickMovement"],
+  dragReach: ["dnd4eClickMovement", "dragReach"],
   readableRolls: ["dnd4eReadableRolls"],
   sheetModHighlights: ["dnd4eSheetHighlights"],
   powerLevels: ["dnd4ePowerSymbols"],
   tokenBadges: ["dnd4eTokenBadges"],
-  textOverrides: ["dnd4eMonsterTexts"]
+  textOverrides: ["dnd4eMonsterTexts"],
+  monsterRiders: ["dnd4eMonsterPowers", "riders"],
+  monsterConditional: ["dnd4eMonsterPowers", "conditional"],
+  monsterTraits: ["dnd4eMonsterPowers", "traits"],
+  monsterTriggers: ["dnd4eMonsterPowers", "triggers"]
 };
 
 /** The old module's setting(key), now read from the cards. */
@@ -80,7 +87,10 @@ card({
 
 card({
   id: "dnd4eCover",
-  settings: { preview: { kind: "boolean", default: true, scope: "client" } },
+  settings: {
+    preview: { kind: "boolean", default: true, scope: "client" },
+    previewSeconds: { kind: "number", default: 5, min: 0, scope: "client", dependsOn: "preview" }
+  },
   enable: () => refresh.cover(),
   disable: () => refresh.cover(),
   onSettingChange: () => refresh.cover()
@@ -115,25 +125,43 @@ card({
 });
 
 // New Player Tips (owner, Q252–Q255): on the HUD, class by class; each player can turn them off.
+// v0.96.0 (owner: "disable the combat tips except marks"): Marks (prey, curse, Misdirected Mark) stay on; the
+// power suggestions are off by default. New keys, so a value saved under the old ones doesn't turn them back on.
 card({
   id: "dnd4eTips",
   scope: "client",
   settings: {
-    ranger: { kind: "boolean", default: true, scope: "client" },
-    warlock: { kind: "boolean", default: true, scope: "client" },
-    barbarian: { kind: "boolean", default: true, scope: "client" },
-    elf: { kind: "boolean", default: true, scope: "client" },
-    bard: { kind: "boolean", default: true, scope: "client" }
+    marks: { kind: "boolean", default: true, scope: "client" },
+    rangerPowers: { kind: "boolean", default: false, scope: "client" },
+    barbarianPowers: { kind: "boolean", default: false, scope: "client" },
+    elfPowers: { kind: "boolean", default: false, scope: "client" },
+    bardPowers: { kind: "boolean", default: false, scope: "client" }
   },
   enable: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {}),
   disable: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {}),
   onSettingChange: () => import("./hud/hud.mjs").then(m => m.refreshHud?.()).catch(() => {})
 });
 
+// Monster powers (owner, 2026-12-07: the Slaying Stone's creatures, PLAN §31): read from the power's text.
+card({
+  id: "dnd4eMonsterPowers",
+  gmOnly: true,
+  settings: {
+    riders: { kind: "boolean", default: true },
+    conditional: { kind: "boolean", default: true },
+    traits: { kind: "boolean", default: true },
+    triggers: { kind: "boolean", default: true }
+  },
+  enable: noop,
+  onSettingChange: noop
+});
+
 card({ id: "dnd4eOpportunity", enable: noop });
+// Click to roll (PLAN §32 D6): a used attack power opens its attack roll window at once; per player.
+card({ id: "dnd4eClickRoll", scope: "client", settings: { damageOnHit: { kind: "boolean", default: false, scope: "client" } }, enable: noop, onSettingChange: noop });
 card({ id: "dnd4eTriggeredPowers", enable: noop });
 card({ id: "dnd4eDamageApply", enable: noop });
-card({ id: "dnd4eClickMovement", enable: noop });
+card({ id: "dnd4eClickMovement", settings: { dragReach: { kind: "boolean", default: true, scope: "client" } }, enable: noop, onSettingChange: noop });
 card({ id: "dnd4eReadableRolls", scope: "client", enable: noop });
 card({ id: "dnd4eSheetHighlights", scope: "client", enable: noop });
 card({ id: "dnd4ePowerSymbols", scope: "client", enable: () => refresh.powers(), disable: () => refresh.powers() });

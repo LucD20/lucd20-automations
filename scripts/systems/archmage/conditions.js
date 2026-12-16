@@ -6,7 +6,7 @@ import { markNoTrigger } from "./card.js";
 import { opportunityItem, areEnemies } from "./engagement.js";
 
 /**
- * 13th Age: Conditions with teeth (PLAN §31.3 item 3). The system gives most 2e conditions an icon and
+ * 13th Age: Conditions with teeth (PLAN §33.3 item 3). The system gives most 2e conditions an icon and
  * a text; this makes them do what the text says.
  * - Shocked: every d20 is rolled twice and the lower kept, also when the roll would have been 2d20 keep
  *   highest (power attacks, and the saves Turn Automation rolls).

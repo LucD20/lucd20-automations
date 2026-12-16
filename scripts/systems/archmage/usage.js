@@ -2,7 +2,7 @@ import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 
 /**
- * 13th Age: Usage Rules (PLAN §31.3 item 10, §31.12). The system counts a power's uses (and asks at 0),
+ * 13th Age: Usage Rules (PLAN §33.3 item 10, §33.12). The system counts a power's uses (and asks at 0),
  * recharges, and brings arc/desperate powers back on a failed death save or the last recovery. Missing:
  * - Monster limited use: an NPC action whose name or description says "N/battle" (the system's monsters
  *   write "Limited use: 1/battle.") or "once / twice per battle" has no uses field. Its uses this battle

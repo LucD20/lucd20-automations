@@ -1,10 +1,10 @@
 const { chromium } = require("playwright");
 const assert = require("assert");
 
-/** Phase 94: 13th Age (archmage) — HP-Threshold Targeting, and Apply Attack Results skipping invalid targets. */
+/** Phase 94: 13th Age (archmage) — Mooks: shared damage, overflow, mob staggered, tracker count (PLAN §33). */
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
   const errors = [];
   page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
@@ -12,87 +12,90 @@ const assert = require("assert");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
   const r = await page.evaluate(async () => {
     const M = "lucd20-automations";
+    const settle = (ms = 80) => new Promise(res => setTimeout(res, ms));
     const out = {};
     CONFIG.ARCHMAGE = { is2e: true };
     game.user.isActiveGM = true;
-    game.users = Object.assign([{ id: "gm", isGM: true }, { id: "p1", isGM: false }], { get(id) { return this.find(u => u.id === id); } });
-    const registry = {};
-    window.fromUuidSync = u => registry[u];
-    const flagged = o => Object.assign(o, { getFlag(ns, k) { return this.flags?.[ns]?.[k]; }, async setFlag(ns, k, v) { ((this.flags ??= {})[ns] ??= {})[k] = v; } });
-    game.messages = [];
-    window.ChatMessage = { create: async d => { game.messages.push(d); return d; } };
-    window.Roll = class { static fromJSON(j) { return Object.assign(new Roll(), JSON.parse(j)); } };
-    const text = m => { const d = document.createElement("div"); d.innerHTML = m.content.replace(/<\/(li|header)>/g, " "); return d.textContent.replace(/\s+/g, " ").trim(); };
-    const roll = (total, natural) => `<a class="inline-result" data-roll="${encodeURIComponent(JSON.stringify({ total, terms: [{ faces: 20, results: [{ result: natural, active: true }] }] }))}">${total}</a>`;
-    const mk = (id, name, hp, { hidden = false, type = "npc" } = {}) => {
-      const actor = { uuid: `Actor.${id}`, name, type, statuses: new Set(), system: { attributes: { hp: { value: hp, max: 100 }, md: { value: 12 }, level: { value: 3 } }, details: {} } };
-      const doc = { uuid: `Scene.s.Token.${id}`, name, actor, hidden };
-      registry[doc.uuid] = doc;
-      registry[actor.uuid] = actor;
+    game.messages = Object.assign([], { get(id) { return this.find(m => m.id === id); } });
+    window.ChatMessage = { getSpeaker: () => ({}), create: async d => { game.messages.push(d); return d; } };
+
+    const scene = { id: "s", tokens: [] };
+    const mkToken = (id, name, actorId, x, { hp = 9, role = "mook", hidden = false, linked = false } = {}) => {
+      const doc = { id, uuid: `Scene.s.Token.${id}`, name, actorId, actorLink: linked, hidden, x, y: 0, parent: scene };
+      const actor = {
+        name, isToken: true, token: doc, effects: [],
+        system: { attributes: { hp: { value: hp, max: hp } }, details: { role: { value: role } } },
+        statuses: new Set(),
+        async update(change) {
+          const before = this.system.attributes.hp.value;
+          foundry.utils.setProperty(this, "system.attributes.hp.value", change["system.attributes.hp.value"]);
+          // What the system does on any HP change: staggered at half (per creature), dead at 0.
+          const v = this.system.attributes.hp.value;
+          if (v <= this.system.attributes.hp.max / 2) this.statuses.add("staggered"); else this.statuses.delete("staggered");
+          if (v <= 0) this.statuses.add("dead"); else this.statuses.delete("dead");
+          Hooks.callAll("updateActor", this, { system: { attributes: { hp: { value: v } } } });
+          return before;
+        },
+        async toggleStatusEffect(sid, { active }) { if (active) this.statuses.add(sid); else this.statuses.delete(sid); }
+      };
+      doc.actor = actor;
+      scene.tokens.push(doc);
       return doc;
     };
-    const wizard = mk("wiz", "Wizard", 30, { type: "character" });
-    const goblin = mk("gob", "Goblin", 22);
-    const ogre = mk("ogre", "Ogre", 70);
-    const shade = mk("shade", "Shade", 10, { hidden: true });
-    const card = (targetLine, targets) => flagged({ id: `c${Math.random()}`, author: { id: "p1" }, flags: { archmage: { actor: "Actor.wiz", item: "Item.spell", targets: targets.map(t => t.uuid) } },
-      content: `<div class="card-prop"><strong>Target:</strong> ${targetLine}</div>`
-        + `<div class="card-prop"><strong>Attack:</strong> ${targets.map(() => roll(18, 12)).join(" ")} vs. MD</div>`
-        + `<div class="card-prop"><strong>Hit:</strong> The target is <a class="effect-link" data-type="condition" data-id="confused" data-ends="NormalSaveEnds" data-name="Confused">confused</a>.</div>` });
+    const g = [1, 2, 3, 4].map(n => mkToken(`g${n}`, `Goblin ${n}`, "gob", n * 100));
+    const hiddenOne = mkToken("g5", "Goblin 5", "gob", 50, { hidden: true });
+    const boss = mkToken("boss", "Goblin Boss", "boss", 0, { hp: 40, role: "wrecker" });
+    const kobold = mkToken("k1", "Kobold", "kob", 120);
+    canvas.scene = scene;
+    // Switch the feature off and on so it reads the scene.
+    await game.settings.set(M, "archmageMooks_enabled", false);
+    await game.settings.set(M, "archmageMooks_enabled", true);
+    await settle();
 
-    await game.settings.set(M, "archmageThreshold_enabled", false);
-    await game.settings.set(M, "archmageThreshold_enabled", true);
-    const T = await import("/modules/lucd20-automations/scripts/systems/archmage/threshold.js");
-    const A = await import("/modules/lucd20-automations/scripts/systems/archmage/apply.js");
+    const { mobOf } = await import("/modules/lucd20-automations/scripts/systems/archmage/mooks.js");
+    out.mob = mobOf(g[0]).map(t => t.id);
+    out.bossMob = mobOf(boss).length;
 
-    const c1 = card("One nearby enemy with 40 hp or fewer", [goblin, ogre]);
-    out.rule1 = T.thresholdFor(c1);
-    await T._test.announce(c1);
-    out.card1 = text(game.messages.at(-1));
-    out.whisper1 = game.messages.at(-1).whisper;
-    await T._test.announce(c1);
-    out.once = game.messages.length;
-    out.apply1 = A.resolveAttack(c1).results.map(x => [x.name, x.outcome, x.effects.length, x.notes.join("|")]);
+    // 1. Goblin 4 takes 5: the system marks it staggered by its own HP; the mob is not staggered yet.
+    await g[3].actor.update({ "system.attributes.hp.value": 4 });
+    await settle();
+    out.g4Staggered = g[3].actor.statuses.has("staggered");
 
-    // A hidden target: the GM only.
-    const c2 = card("One nearby enemy with 40 hp or fewer", [shade]);
-    await T._test.announce(c2);
-    out.whisper2 = game.messages.at(-1).whisper;
+    // 2. Goblin 1 takes 25 (HP -16): 16 carries on. Goblin 4 (most hurt, 4) falls, then Goblin 2 (nearest, 9),
+    //    Goblin 3 takes the last 3. Three of four down: the mob is staggered.
+    await g[0].actor.update({ "system.attributes.hp.value": -16 });
+    await settle(150);
+    out.hp = [...g, hiddenOne, kobold].map(t => t.actor.system.attributes.hp.value);
+    out.g3Staggered = g[2].actor.statuses.has("staggered");
+    out.card = game.messages.filter(m => m.flags?.[M]?.archmageMooks).map(m => m.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 
-    // Fewer hit points than you (the wizard has 30).
-    const c3 = card("One nearby creature with fewer hit points than you", [goblin, ogre]);
-    out.rule3 = T.thresholdFor(c3);
-    await T._test.announce(c3);
-    out.card3 = text(game.messages.at(-1));
+    // 3. The tracker: living / all.
+    const combatants = [...g, boss].map(t => ({ id: `c-${t.id}`, token: t }));
+    game.combat = { combatants: Object.assign(combatants, { get(id) { return this.find(c => c.id === id); } }) };
+    const ol = document.createElement("ol");
+    ol.id = "combat";
+    ol.innerHTML = combatants.map(c => `<li data-combatant-id="${c.id}"><span class="token-name"><strong>${c.token.name}</strong></span></li>`).join("");
+    document.body.append(ol);
+    await settle(100);
+    out.marks = [...ol.querySelectorAll("li")].map(li => li.querySelector(".lucd20-am-mob")?.textContent ?? null);
 
-    // Control threshold: unchecked until the table is set; level 3 → the third number.
-    const c4 = card("One nearby enemy under your control threshold", [goblin, ogre]);
-    out.noTable = T.thresholdFor(c4);
-    await game.settings.set(M, "archmageThreshold_table", "10, 15, 25, 30");
-    out.rule4 = T.thresholdFor(c4);
-    out.eligible4 = [T.eligible(c4, goblin.actor), T.eligible(c4, ogre.actor)];
-
-    // No threshold on the card: nothing.
-    const before = game.messages.length;
-    await T._test.announce(card("One nearby enemy", [ogre]));
-    out.none = game.messages.length - before;
+    // 4. Off: the marks go.
+    await game.settings.set(M, "archmageMooks_enabled", false);
+    await settle(100);
+    out.marksOff = ol.querySelectorAll(".lucd20-am-mob").length;
     return out;
   });
   console.log(JSON.stringify(r, null, 1));
   assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(r.rule1, { kind: "number", max: 40 });
-  assert.strictEqual(r.card1, "Valid targets (40 hp or fewer) Goblin: valid target. Ogre: not a valid target; the spell has no effect on it.");
-  assert.ok(!/22|70/.test(r.card1));
-  assert.deepStrictEqual(r.whisper1, ["gm", "p1"]);
-  assert.strictEqual(r.once, 1);
-  assert.deepStrictEqual(r.apply1, [["Goblin", "hit", 1, ""], ["Ogre", "ineligible", 0, "too many hit points for this spell: no effect"]]);
-  assert.deepStrictEqual(r.whisper2, ["gm"]);
-  assert.deepStrictEqual(r.rule3, { kind: "self", max: 29 });
-  assert.ok(/fewer hit points than the caster\) Goblin: valid target\. Ogre: not a valid/.test(r.card3), r.card3);
-  assert.strictEqual(r.noTable, null);
-  assert.deepStrictEqual(r.rule4, { kind: "table", max: 25 });
-  assert.deepStrictEqual(r.eligible4, [true, false]);
-  assert.strictEqual(r.none, 0);
+  assert.deepStrictEqual(r.mob, ["g1", "g2", "g3", "g4"], "hidden goblin 5 is not in the mob");
+  assert.strictEqual(r.bossMob, 0);
+  assert.strictEqual(r.g4Staggered, false, "a single hurt mook is not staggered");
+  assert.deepStrictEqual(r.hp, [0, 0, 6, 0, 9, 9]);
+  assert.strictEqual(r.g3Staggered, true);
+  assert.strictEqual(r.card.length, 1);
+  assert.ok(/Goblin 4, Goblin 2 fall/.test(r.card[0]) && /1 of 4 still standing/.test(r.card[0]), r.card[0]);
+  assert.deepStrictEqual(r.marks, ["1/4", "1/4", "1/4", "1/4", null]);
+  assert.strictEqual(r.marksOff, 0);
   await browser.close();
   console.log("PHASE 94 CHECKS PASSED");
 })().catch(e => { console.error(e); process.exit(1); });

@@ -111,7 +111,9 @@ async function setup(page, userId) {
   // ================= Player =================
   page = await open("gm=0", "p2", { [`${M}.diceStats_enabled`]: true, [`${M}.diceStats_data`]: saved });
   await page.evaluate(() => Hooks.callAll("renderActorDirectory", ui.actors, ui.actors.element));
-  await page.evaluate(() => Hooks.callAll("renderActorDirectory", ui.actors, ui.actors.element));
+  // The button is put in by the DOM watcher, a moment later: wait for it, then make sure it is there once.
+  await page.waitForSelector(".lucd20-dice-stats-open");
+  await page.waitForTimeout(150);
   assert.strictEqual(await page.$$eval(".lucd20-dice-stats-open", e => e.length), 1, "added once");
   await page.waitForTimeout(150);
   await page.click(".lucd20-dice-stats-open");

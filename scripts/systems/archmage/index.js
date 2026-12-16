@@ -11,3 +11,4 @@ import "./rally.js";
 import "./battle.js";
 import "./usage.js";
 import "./triggers.js";
+import "./threshold.js";

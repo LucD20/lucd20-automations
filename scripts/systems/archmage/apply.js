@@ -6,6 +6,7 @@ import {
   readAttackCard, triggerFires, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e
 } from "./card.js";
 import { engagedWith, areEnemies, isRanged } from "./engagement.js";
+import { eligible } from "./threshold.js";
 
 /**
  * 13th Age: Apply Attack Results (PLAN §31.3 item 1). The system marks each target as hit, crit or missed
@@ -51,12 +52,16 @@ export function resolveAttack(message, options = {}) {
     // An invisible target (Conditions): the 50% flat miss rolled when the card appeared.
     const invisible = message.getFlag?.(MODULE_ID, "amInvisible")?.[roll.targetUuid];
     if (invisible?.missed && outcome !== "unknown") outcome = "invisible";
+    // HP-threshold spells (HP-Threshold Targeting): a target over the line is not affected at all.
+    const valid = options.threshold === false ? null : eligible(message, actor);
+    if (valid === false && outcome !== "unknown") outcome = "ineligible";
 
     const entry = { tokenUuid: roll.targetUuid, actorUuid: actor.uuid, name: token.name ?? actor.name, hidden: !!token.hidden,
       natural: roll.natural, total: roll.total, defense, outcome, damage: 0, notes: [], effects: [], crit: outcome === "crit" };
     results.push(entry);
     if (invisible) entry.notes.push(L(invisible.missed ? "NoteInvisibleMiss" : "NoteInvisibleHit", { roll: invisible.roll }));
-    if (["fumble", "unknown", "invisible"].includes(outcome)) continue;
+    if (outcome === "ineligible") entry.notes.push(L("NoteIneligible"));
+    if (["fumble", "unknown", "invisible", "ineligible"].includes(outcome)) continue;
 
     const side = outcome === "miss" ? card.miss : card.hit;
     const noTrigger = !!message.getFlag?.(MODULE_ID, "noTrigger");

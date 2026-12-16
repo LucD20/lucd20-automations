@@ -4761,3 +4761,21 @@ escalation, 57 death and 58 turn-start sentences, almost all real triggers; some
 about an enemy engaged with the monster at the start of *its* (the enemy's) turn, which still reads
 as a useful reminder.
 - Test 93.
+
+### 31.14 HP-Threshold Targeting (v1.4.0, owner 2026-12-16: "HP targeting next")
+
+`archmageThreshold` (`scripts/systems/archmage/threshold.js`), item 12 of 31.3. On by default. The
+last of the rules features agreed in 31.9; next come the Action HUD (after the owner's mockups) and
+the class helpers (once there is a party).
+
+- When an attack card with targets appears, its text (the system renders the target line at the
+  spell's level) is read for "N hp / hit points or fewer" (N > 0), "fewer hit points than you"
+  (the caster's current HP), or "control / HP threshold" (the bard's table: a GM setting, hit points
+  for levels 1, 2, 3, … separated by commas; empty by default because the numbers are the book's).
+- The active GM whispers the caster's player and the GMs one line per target: valid, or not valid
+  (no effect). Never the target's HP. GM only when a target is hidden. Once per card (flag
+  `amThreshold`).
+- Apply Attack Results: a target over the line gets the outcome "not a valid target" and takes
+  nothing (no damage, effects or miss damage). HP is read when the results are worked out.
+- Mooks: each mook's own HP is compared (the book's rule for mobs not checked).
+- Test 94.

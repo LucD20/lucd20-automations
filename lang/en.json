@@ -274,6 +274,16 @@
           }
         }
       },
+      "archmageThreshold": {
+        "Name": "HP-Threshold Targeting",
+        "Hint": "For spells that only work on a target with N hp or fewer (the number on the card), with fewer hit points than the caster, or under the bard's control threshold: the caster's player and the GM get one line per target, valid or not, never the target's HP (GM only when a target is hidden). Apply Attack Results leaves an invalid target untouched.",
+        "Setting": {
+          "table": {
+            "Name": "Control thresholds by level",
+            "Hint": "For spells that refer to the control threshold: the hit point limit for levels 1, 2, 3 … separated by commas, from your book. Empty: those spells are not checked."
+          }
+        }
+      },
       "archmageEngagement": {
         "Name": "Engagement and Opportunity Attacks",
         "Hint": "On a square grid, hostile tokens next to each other are engaged. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
@@ -2258,12 +2268,13 @@
         "NoteNoTrigger": "no-trigger attack: riders ignored",
         "NoteInvisibleMiss": "invisible: misses outright (d100 {roll})",
         "NoteInvisibleHit": "invisible: d100 {roll}, the attack goes on",
+        "NoteIneligible": "too many hit points for this spell: no effect",
         "NoteIntoMelee": "natural 1 shooting into melee at {target}: half damage",
         "Outcome": {
           "hit": "hit",
           "crit": "crit",
           "miss": "miss",
-          "fumble": "natural 1: no effect", "invisible": "missed (invisible)", "intoMelee": "hit by a friend",
+          "fumble": "natural 1: no effect", "invisible": "missed (invisible)", "ineligible": "not a valid target", "intoMelee": "hit by a friend",
           "unknown": "no defense to compare"
         },
         "Reason": {
@@ -2383,6 +2394,14 @@
         "Death": "{name} dies",
         "Escalation": "Escalation die {die}",
         "TurnStart": "{name}: start of turn"
+      },
+      "Threshold": {
+        "Speaker": "Targets",
+        "Title": "Valid targets ({rule})",
+        "RuleNumber": "{max} hp or fewer",
+        "RuleSelf": "fewer hit points than the caster",
+        "Valid": "{name}: valid target.",
+        "Invalid": "{name}: not a valid target; the spell has no effect on it."
       }
     },
     "PF2eRules": {

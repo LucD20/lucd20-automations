@@ -25,15 +25,15 @@
   --l13a-esc:        #A3202F;  /* escalation die face */
   --l13a-staggered:  #F2C46B;  --l13a-dead: #5A1414;
 }
-.theme-dark .l13a, .l13a.theme-dark {   /* DARK: gilded night */
-  --l13a-paper:      #17130F;  --l13a-paper-2: #2C251D;  --l13a-card: #221D17;
-  --l13a-ink:        #EDE3CF;  --l13a-muted:   #B3A68E;  --l13a-line: #4A3F30;
-  --l13a-gold:       #D8B25E;  --l13a-gold-rule: #8C6E2E;
-  --l13a-crimson:    #EF8A8F;  --l13a-navy:    #A9BCEB;  --l13a-plum: #5B2D51;
-  --l13a-on-band:    #FFF8EC;  --l13a-link:    #8FB6F0;
+.theme-dark .l13a, .l13a.theme-dark {   /* DARK: plum damask (owner's pick, 2026-12-16; from the book preview's and Pelgrane's module's plum band) */
+  --l13a-paper:      #1C1219;  --l13a-paper-2: #2C1D29;  --l13a-card: #241821;
+  --l13a-ink:        #F4EADB;  --l13a-muted:   #C3AEB9;  --l13a-line: #4A3044;
+  --l13a-gold:       #D4B062;  --l13a-gold-rule: #8C6E2E;
+  --l13a-crimson:    #F2909A;  --l13a-navy:    #DDB8D2;  --l13a-plum: #5B2D51;   /* --navy = shape outlines: mauve in dark */
+  --l13a-on-band:    #FFF8EC;  --l13a-link:    #C9B6F0;
   /* usage fills unchanged (same hex in both modes = recognisable) */
-  --l13a-adv:        #1E2E3A;  --l13a-champ: #33233A;  --l13a-epic: #3A2F15;
-  --l13a-hit:        #7FD08A;  --l13a-miss: #F08C84;  --l13a-crit: #E3B341; --l13a-on-crit: #17130F;
+  --l13a-adv:        #22283A;  --l13a-champ: #3A2340;  --l13a-epic: #3A2E18;
+  --l13a-hit:        #7FD08A;  --l13a-miss: #F08C84;  --l13a-crit: #E3B341; --l13a-on-crit: #1C1219;
   --l13a-trigger-lit:#E3B341;  /* lit row turns gold with dark ink */
   --l13a-esc:        #A3202F;
 }

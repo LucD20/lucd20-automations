@@ -111,9 +111,10 @@ The guide's detail is in `style-guide.md`.
 - crimson for attack and damage numbers, navy for the sheet's shapes
 - a thin plum band at the top
 
-**Dark, "gilded night":**
-- near-black paper, cream ink
-- gold titles and shapes
+**Dark, "plum damask"** (owner's pick, 2026-12-16; the first try, "gilded night", came out like 2d12's dark mode):
+- plum-black paper `#1C1219`, cream ink `#F4EADB`
+- mauve shapes `#DDB8D2`, gold titles, a plum top band edged in gold
+- from the plum damask band of the book preview and Pelgrane's Foundry module
 
 Every text pair passes AA in both modes. The usage colours keep the system's meanings, so players still recognise them: green at-will, red per battle, slate arc, blue recharge.
 

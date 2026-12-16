@@ -4581,7 +4581,7 @@ attack and the damage together. Research for the mockups is in `docs/design/13th
 the brief; style guide; the system's data paths and chat pipeline). Proposed:
 - our own AppV2 sheets for `character` and `npc`, picked per actor, calling the system's roll methods;
 - a two-step attack card: wrap `ItemArchmage#_rollRender` so only the attack rolls, then a "Roll damage" button;
-- light "book page" and dark "gilded night" styles that follow Foundry's theme.
+- light "book page" and dark "plum damask" styles that follow Foundry's theme (owner 2026-12-16: plum damask, not the first "gilded night", which looked like 2d12).
 Nothing is built until the owner picks from the mockups.
 
 **Mockups** (`docs/mockups/13a-*.html` / `.png`, light and dark side by side, made-up content):

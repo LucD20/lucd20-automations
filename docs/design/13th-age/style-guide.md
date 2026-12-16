@@ -138,7 +138,7 @@ In those lists the attack bonus and damage are coloured crimson inline (`+6`, `5
 
 ## 3. Design tokens
 
-Prefix `--l13a-`. Light is the "Book page" register (A). Dark is "Gilded night" (C: black and gold
+Prefix `--l13a-`. Light is the "Book page" register (A). Dark is "Plum damask" (owner's pick 2026-12-16, replacing "Gilded night", which matched 2d12; the live values are in `docs/mockups/13a-base.css`). Gilded night was (C: black and gold
 leaf, like the icon pennants). Usage colours keep archmage's hue associations (green, red, slate, blue),
 but as flat, darker fills so that white text passes AA in both modes.
 

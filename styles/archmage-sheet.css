@@ -7,13 +7,20 @@
   flex: 1; min-height: 0; display: flex; flex-direction: column;
   background: var(--l13a-paper); color: var(--l13a-ink); font: 13px/1.35 var(--l13a-f-body);
 }
+/* Foundry sizes every box border-box; this sheet's sizes are the mockup's, drawn content-box (rules that want
+   border-box say so below and win by coming later). */
+.l13a-sheet, .l13a-sheet *, .l13a-sheet *::before, .l13a-sheet *::after { box-sizing: content-box; }
 .theme-dark .l13a-sheet, .themed.theme-dark .l13a-sheet { --temp: #5CC6D6; }
 .themed.theme-light .l13a-sheet { --temp: #2A8FA0; }
-.l13a-sheet button { font: inherit; cursor: pointer; color: inherit; background: transparent; border: 0; padding: 0; margin: 0; width: auto; height: auto; min-height: 0; line-height: inherit; box-shadow: none; border-radius: 0; }
+.l13a-sheet button { display: inline-block; gap: 0; font: inherit; cursor: pointer; color: inherit; background: transparent; border: 0; padding: 0; margin: 0; width: auto; height: auto; min-height: 0; line-height: inherit; box-shadow: none; text-shadow: none; border-radius: 0; white-space: normal; transition: none; text-align: inherit; }
+.l13a-sheet button:hover, .l13a-sheet button:focus { box-shadow: none; text-shadow: none; outline: 0; }
 .l13a-sheet button:disabled { cursor: default; }
 .l13a-sheet button:focus-visible { outline: 2px solid var(--l13a-gold); outline-offset: 1px; }
-.l13a-sheet input, .l13a-sheet select { font: 500 12.5px/1.2 var(--l13a-f-ui); color: var(--l13a-ink); background: var(--l13a-card); border: 1px solid var(--l13a-line); border-radius: 2px; height: 22px; padding: 0 4px; box-sizing: border-box; }
-.l13a-sheet input[type="checkbox"] { width: 14px; height: 14px; padding: 0; margin: 0; accent-color: var(--shape); }
+.l13a-sheet input, .l13a-sheet select { width: auto; outline: 0; font: 500 12.5px/1.2 var(--l13a-f-ui); color: var(--l13a-ink); background: var(--l13a-card); border: 1px solid var(--l13a-line); border-radius: 2px; height: 22px; padding: 0 4px; box-sizing: border-box; }
+.l13a-sheet input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; width: 14px; height: 14px; padding: 0; margin: 0; border: 1.5px solid var(--shape); border-radius: 2px; background: transparent; font-size: 0; cursor: pointer; }
+.l13a-sheet input[type="checkbox"]::before { content: none; display: none; }
+.l13a-sheet input[type="checkbox"]:checked { background: var(--shape); }
+.l13a-sheet input[type="checkbox"]:checked::after { content: ""; width: 7px; height: 3.5px; border: solid var(--l13a-paper); border-width: 0 0 1.8px 1.8px; transform: translateY(-1px) rotate(-45deg); }
 .l13a-sheet input.l13a-plain { border-color: transparent; background: transparent; padding: 0; text-align: left; }
 .l13a-sheet input.l13a-plain:hover, .l13a-sheet input.l13a-plain:focus { border-color: var(--l13a-line); background: var(--l13a-card); }
 .l13a-sheet input[type="number"] { -moz-appearance: textfield; }
@@ -74,6 +81,8 @@
 :where(.l13a-sheet) .l13a-hp-top { display: flex; align-items: baseline; gap: 6px; }
 :where(.l13a-sheet) .l13a-big { margin-top: 2px; font: 500 26px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
 .l13a-sheet .l13a-big input.l13a-hpv { font: 500 26px/1 var(--l13a-f-ui); height: 28px; width: 2.4em; field-sizing: content; min-width: 1ch; color: var(--l13a-ink); }
+/* The inline width is the estimate for browsers without field-sizing; Foundry's Chromium sizes the field to its digits. */
+@supports (field-sizing: content) { .l13a-sheet .l13a-big input.l13a-hpv { width: auto !important; } }
 :where(.l13a-sheet) .l13a-big small { font-size: 16px; color: var(--l13a-muted); }
 .l13a-sheet .l13a-big small input { font: 500 16px/1 var(--l13a-f-ui); width: 2.4em; height: 20px; }
 :where(.l13a-sheet) .l13a-tmpin { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font: 600 10px/1 var(--l13a-f-ui); text-transform: uppercase; color: var(--l13a-muted); }
@@ -195,6 +204,7 @@
 .l13a-sheet .l13a-btn { height: 24px; padding: 0 9px; border: 1px solid var(--l13a-line); border-radius: 3px; font: 600 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); background: var(--l13a-card); }
 
 /* power row */
+.l13a-sheet .l13a-opener { cursor: pointer; }
 :where(.l13a-sheet) .l13a-pr { display: grid; grid-template-columns: 5px 34px minmax(0, 1fr) auto auto; column-gap: 7px; align-items: center; min-height: 28px; border-bottom: 1px solid var(--l13a-line); background: var(--l13a-card); }
 :where(.l13a-sheet) .l13a-ub { align-self: stretch; background: var(--u); }
 :where(.l13a-sheet) .l13a-at { font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .04em; color: var(--l13a-muted); text-transform: uppercase; }

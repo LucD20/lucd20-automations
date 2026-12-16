@@ -4,6 +4,9 @@
    while the feature is off keeps the system's look. Light and dark follow Foundry's interface theme. */
 
 /* ---------- the message = the card ---------- */
+/* Foundry sizes every box border-box; the card's sizes are the mockup's, drawn content-box (rules that want
+   border-box say so below and win by coming later). */
+.chat-message.lucd20-13a, .chat-message.lucd20-13a *, .chat-message.lucd20-13a *::before, .chat-message.lucd20-13a *::after { box-sizing: content-box; }
 .chat-message.lucd20-13a {
   --u: var(--l13a-other);
   position: relative;
@@ -177,7 +180,14 @@
 /* an effect Apply will add: a tick box and plain text */
 .lucd20-13a label.l13a-fx { display: flex; align-items: baseline; gap: 6px; font: 13px/1.3 var(--l13a-f-body); color: var(--l13a-ink); cursor: pointer; }
 .lucd20-13a .l13a-fx input {
-  flex: none; width: 11px; height: 11px; margin: 0; position: relative; top: 1px; accent-color: var(--l13a-navy);
+  appearance: none; -webkit-appearance: none; flex: none; display: grid; place-items: center; width: 11px; height: 11px; min-width: 0;
+  margin: 0; padding: 0; position: relative; top: 1px; border: 1px solid var(--l13a-muted); border-radius: 2px; background: transparent;
+  font-size: 0; box-shadow: none; cursor: pointer;
+}
+.lucd20-13a .l13a-fx input::before { content: none; display: none; }
+.lucd20-13a .l13a-fx input:checked { background: var(--l13a-navy); border-color: var(--l13a-navy); }
+.lucd20-13a .l13a-fx input:checked::after {
+  content: ""; width: 6px; height: 3px; border: solid var(--l13a-card); border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg);
 }
 .lucd20-13a .l13a-du { font: 12.5px/1.3 var(--l13a-f-ui); color: var(--l13a-muted); }
 /* apply: one control. Apply N | ½ | ×2 | Heal, then the GM's HP preview */

@@ -11,7 +11,11 @@ const path = require("path");
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
   await page.goto("http://localhost:8765/index.html?gm=1&system=archmage");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
+  // As Foundry: core CSS, then the system's, then the module's (stand-ins: tools/harness/*-standin.css).
+  await page.addStyleTag({ url: "/foundry-core-standin.css" });
+  await page.addStyleTag({ url: "/archmage-system-standin.css" });
   await page.addStyleTag({ url: "/modules/lucd20-automations/styles/archmage.css" });
+  await page.addStyleTag({ url: "/modules/lucd20-automations/styles/archmage-cards.css" });
   await page.addStyleTag({ url: "/modules/lucd20-automations/styles/archmage-sheet.css" });
   await page.addStyleTag({ content: "#core-config, .application:not(.lucd20-13a-sheet) { display: none !important; } div.application.lucd20-13a-sheet .window-header { color: #ddd; }" });
 

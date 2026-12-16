@@ -653,7 +653,8 @@ function sheetClass() {
       const wrap = inner => `<div class="l13a-item${spent ? " spent" : ""}" data-item-id="${item.id}"${draggable}>${inner}</div>`;
       if (!open) {
         const sum = this.#summary(item, o.rollData, o.atkPenalty);
-        return wrap(`<div class="l13a-pr u-${ucls}${spent ? " spent" : ""}">
+        // The whole row opens the card (its buttons keep their own actions: the innermost data-action wins).
+        return wrap(`<div class="l13a-pr l13a-opener u-${ucls}${spent ? " spent" : ""}" data-action="toggleCard">
           <i class="l13a-ub"></i><span class="l13a-at">${esc(act)}</span>
           <span class="l13a-mid"><button type="button" class="l13a-n" data-action="toggleCard">${esc(item.name)}</button><span class="l13a-s${sum.ff ? " ff" : ""}">${sum.html}</span></span>
           ${marks || "<span></span>"}<span class="l13a-tools">${tools}${roll}</span></div>`);
@@ -694,7 +695,7 @@ function sheetClass() {
       const usage = [usageLabel(u), u.startsWith("recharge") && num(s.quantity?.value) > 0 ? `${num(s.recharge?.value) || 16}+` : ""].filter(Boolean).join(" ");
       const pinBtn = o.canAct ? `<button type="button" class="l13a-ibtn l13a-pinb${isBasic ? " on" : ""}" data-action="togglePin" data-tooltip="${esc(L(isBasic ? "Unpin" : "Pin"))}">${SVG.pin}</button>` : "";
       return wrap(`<div class="l13a-pcw u-${ucls}${spent ? " spent" : ""}"><i class="l13a-ub"></i><div class="l13a-pc">
-        <div class="l13a-pc-h">${act ? `<span class="l13a-at">${esc(act)}</span>` : ""}<button type="button" class="l13a-t" data-action="toggleCard">${lvl && o.edit ? `[${lvl}] ` : ""}${esc(item.name)}</button>
+        <div class="l13a-pc-h l13a-opener" data-action="toggleCard">${act ? `<span class="l13a-at">${esc(act)}</span>` : ""}<button type="button" class="l13a-t" data-action="toggleCard">${lvl && o.edit ? `[${lvl}] ` : ""}${esc(item.name)}</button>
           <span class="l13a-us">${esc(usage)} ${marks}</span>${pinBtn}${tools}${roll}</div>
         <div class="l13a-pc-b">${lines.join("")}</div>${feats.join("")}</div></div>`);
     }

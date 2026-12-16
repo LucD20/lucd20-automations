@@ -22,10 +22,11 @@ const path = require("path");
     const M = "lucd20-automations";
     const settle = (ms = 80) => new Promise(res => setTimeout(res, ms));
     const out = {};
-    for (const href of ["archmage.css", "archmage-cards.css"]) {
+    // As Foundry: core CSS, then the system's, then every module stylesheet (stand-ins: tools/harness/*-standin.css).
+    for (const href of ["/foundry-core-standin.css", "/archmage-system-standin.css", ...["archmage.css", "archmage-cards.css", "archmage-sheet.css"].map(f => `/modules/${M}/styles/${f}`)]) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `/modules/${M}/styles/${href}`;
+      link.href = href;
       const loaded = new Promise(res => { link.onload = res; link.onerror = res; });
       document.head.append(link);
       await loaded;
@@ -168,6 +169,8 @@ const path = require("path");
       col.innerHTML = `<p style="font:600 11px sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#bbb;margin:0 0 6px">${label}</p>`;
       const log = document.createElement("ol");
       log.className = `chat-log themed theme-${theme}`;
+      // One log carries the id the system's CSS aims at (#chat-log .message: an ID beats our classes).
+      if (key === "dark") log.id = "chat-log";
       log.style.cssText = `list-style:none;margin:0;padding:6px 5px;display:flex;flex-direction:column;gap:6px;border-radius:4px;background:${theme === "light" ? "#cfc7b6" : "#1C1219"}`;
       col.append(log);
       stage.append(col);

@@ -4653,3 +4653,26 @@ in spirit, end of battle and the arc, usage rules, monster triggers, HP-threshol
   close-quarters attack against an enemy engaged with the attacker's allies but not with the attacker:
   one of those allies, at random, takes half the hit damage (rounded up). In the summary and its Undo.
 - Test 89.
+
+### 31.10 Rally, Combat Assist, Fight in Spirit (v1.0.0, owner 2026-12-16: "rules features first")
+
+`archmageRally` (`scripts/systems/archmage/rally.js`), item 6 of 31.3. On by default. Three entries in
+the chat's Automations menu while an encounter runs (each has its own setting); the active GM's client
+does the bookkeeping (GM request `archmageRally`).
+
+- **Rally:** for the user's character (a token they control, else their assigned character; must be
+  in the encounter, above 0 HP). The first rally each battle spends a recovery (the system's
+  `rollRecovery`, which halves healing with no recoveries left); each later one first rolls a normal
+  save (11+, save bonus, 2d20kl when shocked). A failure is recorded on the combatant (flag `amRally`
+  {count, failRound}) and the next try is refused until the next round. The count lives on the
+  combatant, so a new encounter starts at zero. Actions are not spent for you (no action tracker yet).
+- **Combat Assist:** the targeted ally gets an effect (+2 to `system.attributes.attackMod.value`,
+  flag `amAssist`). The ally's next chat card with a d20 (its attack, or any roll card) removes it. A
+  save rolled by Turn Automation or a rally adds the +2 and spends it (`takeAssist`). The system's own
+  save buttons and skill checks don't add it: the card says "+2", the player adds it. One at a time.
+  Ends with the encounter.
+- **Fight in Spirit:** shown to a player whose character is dead or not in the encounter (and the GM,
+  acting for a player). Once per round per user: the targeted ally gets +1 to attacks, AC, PD or MD
+  (a dialog asks which) until the round ends; the first use in a battle, by anyone, is +2 (combat
+  flag `amSpirit`). A dying character (death saves) can't: it still has rolls to make.
+- Test 90.

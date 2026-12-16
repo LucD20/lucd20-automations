@@ -7,3 +7,4 @@ import "./turns.js";
 import "./mooks.js";
 import "./engagement.js";
 import "./conditions.js";
+import "./rally.js";

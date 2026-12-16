@@ -190,6 +190,24 @@
           }
         }
       },
+      "archmageRally": {
+        "Name": "Rally, Combat Assist, Fight in Spirit",
+        "Hint": "Three entries in the chat's Automations menu during an encounter. Rally: the first each battle spends a recovery; later ones roll a normal save (11+) first, and a failure means no retry this round. Combat Assist: your targeted ally gets +2 on its next attack roll or save. Fight in Spirit: for a player whose character is dead or not in the encounter; once per round, the targeted ally gets +1 (the battle's first use: +2) to attacks, AC, PD or MD until the round ends.",
+        "Setting": {
+          "rally": {
+            "Name": "Rally",
+            "Hint": "Show the Rally entry and keep count of rallies each battle."
+          },
+          "assist": {
+            "Name": "Combat Assist",
+            "Hint": "Show the Combat Assist entry: +2 on the targeted ally's next attack roll or save."
+          },
+          "spirit": {
+            "Name": "Fight in Spirit",
+            "Hint": "Show the Fight in Spirit entry to players whose character is out of the fight."
+          }
+        }
+      },
       "archmageEngagement": {
         "Name": "Engagement and Opportunity Attacks",
         "Hint": "On a square grid, hostile tokens next to each other are engaged. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
@@ -2230,6 +2248,38 @@
         "ConfusedTitle": "{name} is confused",
         "ConfusedPick": "{name} moves to {ally} and makes a no-trigger attack at half damage (an ally may intercept).",
         "ConfusedNone": "{name} has no ally nearby and does nothing."
+      },
+      "Rally": {
+        "RallyControl": "Rally",
+        "AssistControl": "Combat Assist",
+        "SpiritControl": "Fight in Spirit",
+        "Title": "{name} rallies",
+        "Free": "First rally this battle: no save needed.",
+        "SaveMade": "Rally save: {total} (11+), made.",
+        "SaveFailed": "Rally save: {total}, failed. No more tries this round.",
+        "Count": "Rallies this battle: {count}.",
+        "NotInCombat": "Your character isn't in the encounter.",
+        "CannotRally": "{name} can't rally now.",
+        "TryNextRound": "{name} failed a rally save this round; try again next round.",
+        "NoToken": "Select your character's token (or have a character assigned).",
+        "NeedAlly": "Target one ally first.",
+        "AssistTitle": "{name}: Combat Assist",
+        "AssistLine": "{ally} gets +2 on the next attack roll, save or check (from {name}).",
+        "AssistEffect": "Combat Assist ({name})",
+        "AlreadyAssisted": "{name} already has a combat assist waiting.",
+        "SpiritTitle": "{name} fights in spirit",
+        "SpiritLine": "{ally} gets +{value} to {stat} until the round ends (from {name}).",
+        "SpiritEffect": "Fight in Spirit ({name})",
+        "SpiritAsk": "What should {ally} get?",
+        "SpiritOncePerRound": "You already fought in spirit this round.",
+        "SpiritNotOut": "Only a player whose character is out of the fight can fight in spirit.",
+        "Off": "That part of the feature is switched off.",
+        "Stat": {
+          "attack": "attacks",
+          "ac": "AC",
+          "pd": "PD",
+          "md": "MD"
+        }
       }
     },
     "PF2eRules": {

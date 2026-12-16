@@ -119,3 +119,4 @@ checks.
 | `test87.js` | 13th Age: Mooks (mob of a scene's visible mook tokens, overflow damage, mob staggered, tracker count) (87) |
 | `test88.js` | 13th Age: Engagement (marks while dragging, opportunity cards for moving away and ranged attacks, once per turn, no-trigger attack, disengage) (88) |
 | `test89.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (89) |
+| `test90.js` | 13th Age: Rally (free first, 11+ save after, one try a round), Combat Assist, Fight in Spirit (90) |

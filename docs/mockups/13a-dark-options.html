@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>13th Age 2e: dark mode options</title>
+<link rel="stylesheet" href="13a-base.css">
+<style>
+/* Two dark modes built from 13th Age's own colours, next to the first one (which ended up like 2d12's). */
+.opt { width: 340px; padding: 14px; border-radius: 4px; background: var(--paper); color: var(--ink); font: 13px/1.35 var(--l13a-f-body); }
+.opt.gilded { --paper:#17130F; --p2:#2C251D; --ink:#EDE3CF; --muted:#B3A68E; --line:#4A3F30; --shape:#D8B25E; --gold:#D8B25E; --crim:#EF8A8F; --band:#17130F; --bandedge:#8C6E2E; }
+.opt.navy   { --paper:#0E1629; --p2:#18243F; --ink:#E8EEF8; --muted:#9FB2D3; --line:#2A3B63; --shape:#A6C3E6; --gold:#C9A85A; --crim:#F08A92; --band:#1F3A7F; --bandedge:#A6C3E6; }
+.opt.plum   { --paper:#1C1219; --p2:#2C1D29; --ink:#F4EADB; --muted:#C3AEB9; --line:#4A3044; --shape:#DDB8D2; --gold:#D4B062; --crim:#F2909A; --band:#5B2D51; --bandedge:#D4B062; }
+.opt h3 { margin: 0 0 2px; font: 13px/1.2 var(--l13a-f-ui); letter-spacing: .08em; text-transform: uppercase; color: #ddd; }
+.src { font: 11.5px/1.4 var(--l13a-f-ui); color: #bbb; margin: 0 0 8px; width: 368px; }
+.band { height: 8px; margin: -14px -14px 10px; border-radius: 4px 4px 0 0; background: var(--band); border-bottom: 1px solid var(--bandedge); }
+.name { font: 22px/1.1 var(--l13a-f-head); }
+.sub { font: 12px var(--l13a-f-ui); color: var(--muted); margin-bottom: 8px; }
+.sect { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; font: 13px var(--l13a-f-head); color: var(--gold); }
+.sect::before, .sect::after { content: ""; flex: 1; height: 1px; background: var(--gold); opacity: .6; }
+.row { display: flex; gap: 10px; align-items: center; }
+.hp { flex: 1; font: 600 20px var(--l13a-f-ui); }
+.hp small { font-size: 12px; color: var(--muted); }
+.bar { height: 10px; border: 1px solid var(--muted); border-radius: 2px; position: relative; margin-top: 3px; }
+.bar i { position: absolute; inset: 0 40% 0 0; background: #2F6B3A; }
+.bar b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.shield { width: 38px; height: 42px; display: grid; place-items: center; font: 600 17px var(--l13a-f-ui); position: relative; }
+.shield svg { position: absolute; inset: 0; color: var(--shape); }
+.shield span { position: relative; top: -2px; }
+.lab { font: 10px var(--l13a-f-ui); color: var(--muted); text-align: center; letter-spacing: .06em; }
+.esc { width: 34px; height: 34px; border-radius: 6px; background: #A3202F; color: #fff; display: grid; place-items: center; font: 700 20px var(--l13a-f-ui); box-shadow: inset 0 0 0 2px var(--gold); }
+.card { background: var(--p2); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.card header { background: #8A1C1C; color: #FFF8EC; padding: 5px 8px; display: flex; justify-content: space-between; font: 14px var(--l13a-f-head); }
+.card header small { font: 600 10.5px var(--l13a-f-ui); letter-spacing: .06em; align-self: center; }
+.card .bd { padding: 6px 8px 8px; }
+.card .bd p { margin: 2px 0; }
+.num { color: var(--crim); font-weight: 600; }
+.trig { margin: 5px -8px 0; padding: 3px 8px 3px 10px; background: #E3B341; color: #17130F; border-left: 3px solid #977219; }
+.trig.off { background: none; color: var(--muted); border-left-color: transparent; opacity: .8; }
+.tgt { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font: 13px var(--l13a-f-ui); }
+.d20 { width: 26px; height: 26px; display: grid; place-items: center; border: 1.5px solid var(--shape); border-radius: 50%; font-weight: 700; }
+.badge { margin-left: auto; padding: 2px 7px; border-radius: 2px; font: 700 11px var(--l13a-f-ui); color: #fff; }
+.hit { background: #2E6B2E; } .miss { background: #9A2A2A; }
+.btn { margin-top: 8px; display: flex; gap: 6px; }
+.btn span { flex: 1; text-align: center; padding: 5px; border-radius: 2px; font: 600 12px var(--l13a-f-ui); border: 1px solid var(--muted); }
+.btn span:first-child { background: #8A1C1C; border-color: #8A1C1C; color: #fff; }
+</style></head>
+<body class="mock">
+<h2 style="font:20px var(--l13a-f-head);color:#eee;margin:0 0 4px">13th Age 2e: two dark modes from the game's own colours</h2>
+<p class="mock-note">The same small sheet strip, power card and attack card in three dark modes. Left: the first one (gilded night), for reference only, because it came out almost the same as 2d12's. Middle and right: the two options. Usage bands (red = per battle), HIT/MISS badges, the escalation die and the lit gold trigger row are the same in all three. Only the page, text, shapes and top band change. Every text colour passes 4.5:1 on both its backgrounds.</p>
+<div class="mock-pair" id="pair"></div>
+<template id="t"><div>
+ <h3></h3><p class="src"></p>
+ <div class="opt">
+  <div class="band"></div>
+  <div class="name">Corin Vale</div>
+  <div class="sub">Human · Wizard 3 · Adventurer tier</div>
+  <div class="row">
+   <div class="hp">23 <small>/ 40 HP</small><div class="bar"><i></i><b></b></div></div>
+   <div><div class="esc">2</div><div class="lab">ESC</div></div>
+  </div>
+  <div class="sect">Defenses</div>
+  <div class="row" style="justify-content:center;gap:18px">
+   <div><div class="shield"><svg viewBox="0 0 38 42"><path d="M3 4h32v14c0 11-8 18-16 21C11 36 3 29 3 18z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>15</span></div><div class="lab">PD</div></div>
+   <div><div class="shield" style="transform:scale(1.15)"><svg viewBox="0 0 38 42"><path d="M3 4h32v14c0 11-8 18-16 21C11 36 3 29 3 18z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>17</span></div><div class="lab">AC</div></div>
+   <div><div class="shield"><svg viewBox="0 0 38 42"><path d="M3 4h32v14c0 11-8 18-16 21C11 36 3 29 3 18z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>13</span></div><div class="lab">MD</div></div>
+  </div>
+  <div class="sect">Spells</div>
+  <div class="card"><header>Frost Lattice<small>PER BATTLE</small></header><div class="bd">
+   <p><b>Attack:</b> <span class="num">+7</span> vs PD</p>
+   <p><b>Hit:</b> <span class="num">4d6</span> cold damage <span style="color:var(--muted)">(avg 14)</span></p>
+   <div class="trig"><i><b>Natural even hit:</b></i> the target is stuck.</div>
+   <div class="trig off"><i><b>Escalation 3+:</b></i> one more target.</div>
+  </div></div>
+  <div class="sect">Chat</div>
+  <div class="card"><header>Frost Lattice<small>+2 ESC</small></header><div class="bd">
+   <div class="tgt"><span class="d20">14</span>Orc shaman <span style="color:var(--muted)">nat 14 · even · 23</span><span class="badge hit">HIT</span></div>
+   <div class="tgt"><span class="d20">5</span>Goblin scout <span style="color:var(--muted)">nat 5 · odd · 14</span><span class="badge miss">MISS</span></div>
+   <div class="btn"><span>Roll damage</span><span>Miss damage</span></div>
+  </div></div>
+ </div></div></template>
+<script>
+const opts = [
+ ["gilded", "Gilded night (first try)", "Invented warm black and gold. Close to 2d12's dark mode; shown for reference only."],
+ ["navy", "A · Navy night", "From the official 2e character sheet, which is printed in a single royal navy ink (#1F3A7F) with light blue (#A6C3E6). Deep navy page, blue-white text, light blue shapes, navy top band."],
+ ["plum", "B · Plum damask", "From the book preview and Pelgrane's Foundry module, whose pages carry a plum damask band (#5B2D51). Plum-black page, cream text, mauve shapes, plum top band edged in gold."]];
+const t = document.getElementById("t"), pair = document.getElementById("pair");
+for (const [cls, title, src] of opts) {
+  const n = t.content.firstElementChild.cloneNode(true);
+  n.querySelector("h3").textContent = title; n.querySelector(".src").textContent = src;
+  n.querySelector(".opt").classList.add(cls, "l13a", "theme-dark"); pair.append(n);
+}
+</script>
+</body></html>

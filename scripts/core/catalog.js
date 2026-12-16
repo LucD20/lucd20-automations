@@ -148,7 +148,9 @@ export const FEATURE_ORDER = [
   { id: "archmageBattle", category: "archmage", phase: 98, systems: ["archmage"] },
   { id: "archmageUsage", category: "archmage", phase: 99, systems: ["archmage"] },
   { id: "archmageTriggers", category: "archmage", phase: 100, systems: ["archmage"] },
-  { id: "archmageThreshold", category: "archmage", phase: 101, systems: ["archmage"] }
+  { id: "archmageThreshold", category: "archmage", phase: 101, systems: ["archmage"] },
+  { id: "archmageCards", category: "archmage", phase: 102, systems: ["archmage"] },
+  { id: "archmageSheet", category: "archmage", phase: 103, systems: ["archmage"] }
 ];
 
 /** Whether a category / feature entry applies to the active game system. */
@@ -188,7 +190,8 @@ export const NAV = [
     { id: "dnd4eChat", icon: "fa-solid fa-dice", features: ["rollChances", "modifiersMatter", "damageEstimate"] }
   ] },
   { id: "archmage", systems: ["archmage"], pages: [
-    { id: "archmageCore", icon: "fa-solid fa-book", from: ["archmage"] }
+    { id: "archmageCore", icon: "fa-solid fa-book", from: ["archmage"] },
+    { id: "archmageLook", icon: "fa-solid fa-palette", features: ["archmageCards", "archmageSheet"] }
   ] },
   { id: "setup", pages: [
     { id: "players", icon: "fa-solid fa-user-lock", from: ["playerSettings", "setup"] }

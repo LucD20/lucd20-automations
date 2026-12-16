@@ -12,3 +12,5 @@ import "./battle.js";
 import "./usage.js";
 import "./triggers.js";
 import "./threshold.js";
+import "./cards.js";
+import "./sheet.js";

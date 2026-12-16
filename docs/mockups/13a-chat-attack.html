@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>13th Age 2e: chat attack card, attack then damage (mockup)</title>
+<link rel="stylesheet" href="13a-base.css">
+<!--
+  Mockup for docs/design/13th-age/README.md §3 "Attack, then damage". Third pass after the owner's review (PLAN §33.16).
+  The card IS the chat message: one header with the speaker and the power, no card inside a chat box.
+  POWER TEXT: every line is one stored field of the item (system.<field>.value), shown whole, in the order of the system's
+  module/item/power-fields.mjs: target, always, attack, hit, hitEven, hitOdd, crit, miss, missEven, missOdd, then special, effect,
+  breathWeapon, then the active feats. The card never rewrites or shortens a power. Only the field labels are ours, one per field.
+  Each power's lines are written once in a <template id="pl-…"> (a comment names the field on every line) and the script fills
+  every <dl class="pl" data-pl="…"> from it: data-roll turns a dice formula into its total, data-lit lights a trigger row,
+  data-open shows the block opened. Long text is cut after two lines with a fade; a click on the block opens it, another closes it.
+  Powers and mechanics are from the 2e Heroes' Handbook, every clause kept, in our own words; character names are made up.
+  Each message is written once in a <template>; the script at the bottom places it in a light and a dark V14 chat column
+  (chat cards follow the interface theme). Comments in the templates say which system class / flag each piece reads.
+-->
+<style>
+  body.mock { padding: 18px 22px 30px; }
+  .page-title { font: 22px/1.1 "Almendra SC", serif; color: #F1DFB8; margin: 0 0 4px; }
+  .page-intro { max-width: 960px; font: 13px/1.45 "Sofia Sans Condensed", sans-serif; color: #d6d0c4; margin: 0 0 18px; }
+  .sec { margin: 0 0 14px; }
+  .sec > h2 { font: 700 13px/1 "Sofia Sans Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #F3C46E; margin: 0 0 10px; }
+  .cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  .col { width: 300px; flex: none; }
+  .col.gap { margin-left: 26px; }
+  .mock-note { max-width: 960px; margin: 8px 0 0; }
+  .mock-note b { color: #f3e6c8; }
+
+  /* ---------- V14 chat log (sidebar) ---------- */
+  .chatlog { padding: 6px 5px; border-radius: 4px; display: flex; flex-direction: column; gap: 6px; }
+  .chatlog.theme-light { background: #cfc7b6; }
+  .chatlog.theme-dark  { background: var(--l13a-paper); box-shadow: inset 0 0 0 1px var(--l13a-line); }
+  .cap { margin: 4px 2px -2px; font: 600 10.5px/1 var(--l13a-f-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--l13a-muted); }
+  .theme-light > .cap { color: #4d4536; }
+
+  /* ---------- the message = the card ---------- */
+  .u-battle { --u: var(--l13a-battle); }
+  .u-arc    { --u: var(--l13a-arc); }
+  .u-atwill { --u: var(--l13a-atwill); }
+  .m { border: 1px solid var(--l13a-line); border-radius: 4px; overflow: hidden; background: var(--l13a-card); color: var(--l13a-ink);
+       font: 13px/1.35 var(--l13a-f-ui); box-shadow: 0 1px 2px #0003; }
+  .theme-light .m { border-color: #a89a7c; }
+  .ic { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* one header: portrait · speaker and time · power, usage, escalation die */
+  .mh { display: grid; grid-template-columns: 36px 1fr; gap: 0 8px; align-items: center; padding: 5px 7px 5px 6px; background: var(--u); color: var(--l13a-on-band);
+        border-bottom: 2px solid var(--l13a-gold-rule); }
+  .mh .pt { grid-row: span 2; width: 36px; height: 36px; border-radius: 3px; box-shadow: 0 0 0 1px #E3B341, 0 0 0 2px #0005; color: #F4E9D2; }
+  .mh .who { display: flex; align-items: baseline; gap: 6px; font: 600 12px/1.15 var(--l13a-f-ui); opacity: .92; min-width: 0; }
+  .mh .who span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mh .who time { font-weight: 400; font-size: 11px; }
+  .mh .who .ic { width: 9px; height: 9px; opacity: .8; align-self: center; }
+  .mh .pw { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .mh .nm { flex: 1; min-width: 0; font: 17px/1.15 var(--l13a-f-head); -webkit-text-stroke: .02em currentColor; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mh .us { font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  .ed { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 3px; background: var(--l13a-esc); color: #fff;
+        font: 700 12px/1 var(--l13a-f-ui); box-shadow: inset 0 0 0 1px #E3B341, 0 0 0 1px #FFF8EC; flex: none; }
+
+  /* the power's lines: label column, text column. One row per stored field; the whole block opens and closes on a click. */
+  .pl { display: grid; grid-template-columns: auto 1fr; margin: 0; padding: 4px 0 3px; border-bottom: 1px solid var(--l13a-line); background: var(--l13a-paper); cursor: pointer; }
+  .pl dt, .pl dd { margin: 0; padding: 1px 8px; min-width: 0; }
+  .pl dt { padding-right: 2px; font: 600 13px/18px var(--l13a-f-body); white-space: nowrap; }
+  .pl dd { font: 13px/18px var(--l13a-f-body); }
+  /* closed: two lines, then the end of the second line fades out (only on text that is really cut: .clip is set by measuring) */
+  .pl .tx { max-height: 36px; overflow: hidden; }
+  .pl .tx.clip { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 18px no-repeat, linear-gradient(90deg, #000 20%, transparent 96%) 0 18px / 100% 18px no-repeat;
+                 mask: linear-gradient(#000, #000) 0 0 / 100% 18px no-repeat, linear-gradient(90deg, #000 20%, transparent 96%) 0 18px / 100% 18px no-repeat; }
+  .pl.open .tx { max-height: none; -webkit-mask: none; mask: none; }
+  .pl .lit { background: var(--l13a-trigger-lit); color: #2B221A; }
+  .theme-dark .pl .lit { color: var(--l13a-on-crit); }
+  .pl .who { float: right; margin-left: 8px; font: 700 12px/18px var(--l13a-f-ui); }
+  .pl .n { font: 600 17px/18px var(--l13a-f-ui); color: var(--l13a-crimson); font-variant-numeric: tabular-nums; }
+  .pl .dice { float: right; margin-left: 8px; font: 12px/18px var(--l13a-f-ui); color: var(--l13a-muted); white-space: nowrap; }
+  .pl .el { border-bottom: 1px solid var(--l13a-line); }                     /* the system's a.effect-link, drawn as plain text */
+  .pl .lit .el { border-color: #0005; }
+  /* the system's "effect" group (special, effect, breathWeapon…) and the active feats: full-width rows with a run-in label; feats tinted by tier */
+  .pl dd.blk, .pl dd.ft { grid-column: 1 / -1; }
+  .pl dd.blk b { font-weight: 600; margin-right: 3px; }
+  .pl dd.ft { margin-top: 2px; padding-top: 2px; padding-bottom: 2px; }
+  .pl dd.ft + dd.ft { margin-top: 0; }
+  .pl dd.ft.adv { background: var(--l13a-adv); } .pl dd.ft.champ { background: var(--l13a-champ); }
+  .pl dd.ft b { font-weight: 600; margin-right: 3px; }
+
+  /* one block per target: attack row, then (after Roll damage) effects and the apply control */
+  .t { padding: 5px 8px 6px 7px; }
+  .t + .t { border-top: 1px solid var(--l13a-line); }
+  .tr { display: grid; grid-template-columns: 26px 16px 1fr auto auto; gap: 6px; align-items: center; }
+  .tr.rr { grid-template-columns: 26px 20px 16px 1fr auto auto; }
+  .d20 { --edge: var(--l13a-muted); --fill: var(--l13a-paper-2); --num: var(--l13a-ink);
+         position: relative; width: 26px; height: 28px; display: grid; place-items: center; background: var(--edge);
+         clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%); }
+  .d20::before { content: ""; position: absolute; inset: 1.5px; background: var(--fill); clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%); }
+  .d20 b { position: relative; font: 700 13px/1 var(--l13a-f-ui); color: var(--num); font-variant-numeric: tabular-nums; }
+  .theme-dark .d20 { --edge: var(--l13a-navy); }
+  .d20.crit { --edge: #8C6E2E; --fill: #E3B341; --num: #2B1A00; }
+  .d20.fumble { --edge: var(--l13a-miss); --fill: var(--l13a-card); --num: var(--l13a-miss); }
+  .d20.old { width: 20px; height: 22px; opacity: .6; }
+  .d20.old b { font-size: 10.5px; }
+  .d20.old::after { content: ""; position: absolute; left: 2px; right: 2px; top: 50%; border-top: 1.5px solid var(--l13a-miss); transform: rotate(-30deg); }
+  .tok { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: var(--k, #555); color: #fff;
+         font: 700 8px/1 var(--l13a-f-ui); box-shadow: 0 0 0 1px var(--l13a-muted); }
+  .tn { font: 600 14px/1.2 var(--l13a-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tn .ic { width: 11px; height: 11px; vertical-align: -1px; opacity: .8; }
+  .vs { font: 12px/1 var(--l13a-f-ui); color: var(--l13a-muted); white-space: nowrap; }
+  .vs b { font: 700 14px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
+  .gm { border-bottom: 1px dotted currentColor; }                       /* GM-only: not rendered for players */
+  .bd { font: 700 11px/1 var(--l13a-f-ui); letter-spacing: .07em; padding: 4px 6px 3px; border-radius: 2px; color: #fff; min-width: 28px; text-align: center; }
+  .bd.hit { background: #2E6B2E; }
+  .bd.miss { background: #9A2A2A; }
+  .bd.crit { background: linear-gradient(180deg, #F2D27E, #E3B341 45%, #D4A232); color: #2B1A00; box-shadow: inset 0 0 0 1px #FFF0BF, 0 0 0 1px #8C6E2E; }
+  .bd.fumble { background: transparent; color: var(--l13a-miss); box-shadow: inset 0 0 0 1.5px var(--l13a-miss); }
+
+  .sub { margin: 4px 0 0 32px; }
+  /* an effect the Apply button will add: a tick box and plain text */
+  .fx { display: flex; align-items: baseline; gap: 6px; font: 13px/1.3 var(--l13a-f-body); }
+  .fx .du { font: 12.5px/1.3 var(--l13a-f-ui); color: var(--l13a-muted); }
+  .ck { width: 11px; height: 11px; flex: none; border: 1px solid var(--l13a-muted); border-radius: 2px; position: relative; top: 1px; display: grid; place-items: center; }
+  .ck.on { background: var(--l13a-navy); border-color: var(--l13a-navy); }
+  .ck.on::after { content: ""; width: 6px; height: 3px; border: solid var(--l13a-card); border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
+  /* apply: one control. Apply N | ½ | ×2 | Heal, then the GM's HP preview */
+  .ap { display: flex; align-items: center; gap: 8px; }
+  .seg { flex: 1; display: flex; height: 24px; border: 1px solid var(--u); border-radius: 3px; overflow: hidden; font: 600 12.5px/1 var(--l13a-f-ui); }
+  .seg > * { display: grid; place-items: center; font-style: normal; white-space: nowrap; }
+  .seg b { flex: 1; background: var(--u); color: var(--l13a-on-band); font-weight: 700; letter-spacing: .02em; }
+  .seg i { width: 30px; border-left: 1px solid var(--l13a-line); color: var(--l13a-ink); }
+  .seg i.h { width: 38px; color: var(--l13a-hit); }
+  .theme-dark .seg { border-color: var(--l13a-muted); }
+  .seg.q { border-color: var(--l13a-muted); }                             /* quiet: when "Apply all" is the primary */
+  .seg.q b { background: transparent; color: var(--l13a-ink); }
+  .hp { font: 12px/1 var(--l13a-f-ui); color: var(--l13a-muted); white-space: nowrap; }
+  .hp b { color: var(--l13a-ink); font-weight: 700; }
+  .stg { font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-ink); }
+  /* applied: the control becomes one line */
+  .rs { display: flex; align-items: center; gap: 6px; font: 12.5px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+  .rs .ic { color: var(--l13a-hit); stroke-width: 2.2; }
+  .rs .neg { font: 700 14px/1 var(--l13a-f-ui); color: var(--l13a-crimson); }
+  .rs .grow { flex: 1; min-width: 0; }
+  .undo { display: grid; place-items: center; width: 22px; height: 20px; border: 1px solid var(--l13a-muted); border-radius: 3px; color: var(--l13a-ink); }
+  .undo .ic { width: 12px; height: 12px; color: inherit; stroke-width: 1.6; }
+  .lk { font: 600 12.5px/1 var(--l13a-f-ui); color: var(--l13a-link); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+  /* card button */
+  .acts { padding: 2px 8px 8px; }
+  .btn { display: flex; align-items: center; justify-content: center; height: 28px; border-radius: 3px; background: var(--u); color: var(--l13a-on-band);
+         font: 700 13.5px/1 var(--l13a-f-ui); letter-spacing: .03em; box-shadow: inset 0 -2px 0 #0003; }
+</style>
+</head>
+<body class="mock">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="g-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8"/></symbol>
+    <symbol id="g-undo" viewBox="0 0 16 16"><path d="M5.5 3L2.5 6l3 3M2.5 6h7a3.8 3.8 0 0 1 0 7.6H6"/></symbol>
+    <symbol id="g-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></symbol>
+    <symbol id="g-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+    <!-- speaker portraits (flat stand-ins for actor images) -->
+    <symbol id="av" viewBox="0 0 28 28"><circle cx="14" cy="11" r="5.2" fill="currentColor"/><path d="M4.5 28c.6-6.3 4.6-9.6 9.5-9.6s8.9 3.3 9.5 9.6z" fill="currentColor"/></symbol>
+    <symbol id="av-hood" viewBox="0 0 28 28"><path d="M14 3.5c-5 0-7.8 4.4-7.8 9.4 0 2 .4 3.6 1.2 5C4.9 19.6 3.8 23 3.6 28h20.8c-.2-5-1.3-8.4-3.8-10.1.8-1.4 1.2-3 1.2-5 0-5-2.8-9.4-7.8-9.4z" fill="currentColor"/><circle cx="14" cy="13" r="3.6" fill="#0006"/></symbol>
+    <symbol id="av-helm" viewBox="0 0 28 28"><path d="M7.5 15c0-5 2.8-9.3 6.5-9.3s6.5 4.3 6.5 9.3v2H7.5z" fill="currentColor"/><path d="M9 12.5h10" stroke="#0007" stroke-width="1.6"/><path d="M14 5.7v11" stroke="#0005" stroke-width="1.2"/><path d="M4.5 28c.6-6 4.6-9 9.5-9s8.9 3 9.5 9z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+
+<!-- =====================================================================================
+     POWER TEXT, one template per power. Each <dt>/<dd> pair is one stored field (comment = system.<field>.value), text whole.
+     Labels are ours and the same for every power: target "Target", always "Effect", attack "Attack", hit "Hit", hitEven "Even hit",
+     hitOdd "Odd hit", crit "Crit", miss "Miss", missEven "Even miss", missOdd "Odd miss", special "Special",
+     breathWeapon "Breath weapon", feats "<Tier> feat". An empty field has no row. Fields of the system's "property" group are
+     label | text rows; fields of its "effect" group (special, effect, breathWeapon) and feats are full-width rows with a run-in label.
+     span.fm = an inline roll [[…]] whose formula our _rollRender wrapper holds back (span.lucd20-dmg[data-formula]); it is shown as
+     the resolved formula until Roll damage, then as its total. Flat values ([[@lvl]]) are plain numbers from the start.
+     a.el = the system's a.effect-link (preCreateChatMessageHandler replaceEffectAndConditionReferences / replaceOngoingEffectReferences),
+     kept with its data-type, data-id / data-value + data-damage-type and data-ends; still draggable from the opened text.
+     ===================================================================================== -->
+<template id="pl-thump">
+  <!-- target -->   <dt>Target</dt><dd>One enemy</dd>
+  <!-- attack -->   <dt>Attack</dt><dd>d20 + 12 vs. AC</dd>
+  <!-- hit -->      <dt>Hit</dt><dd><span class="fm" data-k="hit">5d8 + 9</span> damage</dd>
+  <!-- hitEven -->  <dt data-f="hitEven">Even hit</dt><dd data-f="hitEven">The target is <a class="el" data-type="condition" data-id="dazed" data-ends="EndOfNextSourceTurn">dazed until the end of your next turn</a>.</dd>
+  <!-- miss -->     <dt>Miss</dt><dd>5 damage. If you are wielding a two-handed weapon, the miss does not use up this use of Thump &amp; Bash.</dd>
+  <!-- special -->  <dd class="blk"><b>Special</b> From 7th level on, a natural even hit leaves the target <a class="el" data-type="condition" data-id="weakened" data-ends="Unknown">weakened</a> rather than dazed.</dd>
+</template>
+<template id="pl-acid">
+  <!-- target -->   <dt>Target</dt><dd>Up to two enemies, nearby or far away</dd>
+  <!-- attack -->   <dt>Attack</dt><dd>d20 + 12 vs. PD</dd>
+  <!-- hit -->      <dt>Hit</dt><dd><span class="fm" data-k="hit">8d6</span> acid damage</dd>
+  <!-- hitOdd -->   <dt data-f="hitOdd">Odd hit</dt><dd data-f="hitOdd"><a class="el" data-type="ongoing-damage" data-value="10" data-damage-type="acid" data-ends="EasySaveEnds">10 ongoing acid damage (easy save ends, 6+)</a></dd>
+  <!-- miss -->     <dt>Miss</dt><dd>15 acid damage</dd>
+  <!-- missOdd -->  <dt data-f="missOdd">Odd miss</dt><dd data-f="missOdd"><a class="el" data-type="ongoing-damage" data-value="10" data-damage-type="acid" data-ends="EasySaveEnds">10 ongoing acid damage (easy save ends, 6+)</a></dd>
+  <!-- breathWeapon --> <dd class="blk"><b>Breath weapon</b> The escalation die also widens this spell's crit range by its value.</dd>
+</template>
+<template id="pl-poison">
+  <!-- target -->   <dt>Target</dt><dd>Up to three nearby enemies in one group</dd>
+  <!-- attack -->   <dt>Attack</dt><dd>d20 + 12 vs. PD</dd>
+  <!-- hit -->      <dt>Hit</dt><dd><span class="fm" data-k="hit">9d6</span> poison damage, and <a class="el" data-type="ongoing-damage" data-value="10" data-damage-type="poison" data-ends="HardSaveEnds">10 ongoing poison damage (hard save ends, 16+)</a></dd>
+  <!-- miss -->     <dt>Miss</dt><dd>10 damage</dd>
+  <!-- breathWeapon --> <dd class="blk"><b>Breath weapon</b> The escalation die also widens this spell's crit range by its value.</dd>
+  <!-- feats.0 (isActive, tier adventurer) --> <dd class="ft adv"><b>Adventurer feat</b> Wild Breath: each time you cast this spell, one more nearby enemy that the spell is not already targeting takes 10 damage (20 from 8th level).</dd>
+</template>
+<template id="pl-longbow">
+  <!-- target -->   <dt>Target</dt><dd>One enemy, nearby or far away as the weapon's range allows</dd>
+  <!-- attack -->   <dt>Attack</dt><dd>d20 + 12 vs. AC</dd>
+  <!-- hit -->      <dt>Hit</dt><dd><span class="fm" data-k="hit">5d8 + 8</span> damage</dd>
+  <!-- miss -->     <dt>Miss</dt><dd>5 damage</dd>
+</template>
+<template id="pl-frost">
+  <!-- target -->   <dt>Target</dt><dd>One enemy, nearby or far away</dd>
+  <!-- attack -->   <dt>Attack</dt><dd>d20 + 12 vs. PD</dd>
+  <!-- hit -->      <dt>Hit</dt><dd><span class="fm" data-k="hit">4d10</span> cold damage</dd>
+  <!-- miss -->     <dt>Miss</dt><dd>5 damage</dd>
+</template>
+<template id="pl-carve">
+  <!-- target -->   <dt>Target</dt><dd>One enemy</dd>
+  <!-- attack -->   <dt>Attack</dt><dd>d20 + 12 vs. AC</dd>
+  <!-- hit -->      <dt>Hit</dt><dd><span class="fm" data-k="hit">5d8 + 9</span> damage, and for the rest of this battle your crit range with melee attacks is 1 wider. Each further hit adds another 1, until you land a melee critical hit; then the range goes back to normal.</dd>
+  <!-- miss -->     <dt>Miss</dt><dd>5 damage</dd>
+  <!-- feats.0 (isActive, tier adventurer) --> <dd class="ft adv"><b>Adventurer feat</b> Once in each battle, a miss with Carve an Opening widens your crit range by 1 as well.</dd>
+</template>
+<template id="pl-opp">
+  <!-- target -->   <dt>Target</dt><dd>One enemy</dd>
+  <!-- attack -->   <dt>Attack</dt><dd>d20 + 12 vs. AC</dd>
+  <!-- hit -->      <dt>Hit</dt><dd><span class="fm" data-k="hit">5d8 + 9</span> damage</dd>
+  <!-- miss -->     <dt>Miss</dt><dd>5 damage</dd>
+</template>
+
+<h1 class="page-title">Chat attack card: attack first, damage second</h1>
+<p class="page-intro">13th Age 2e on Foundry V14, 300px chat columns, light and dark. The party is level 5: Harg (troll-kin fighter), Vessa (sorcerer), Orlin (wizard), Tamsin (ranger). Each line of power text is one field of the power as the system stores it, whole; only the labels are ours. Text longer than two lines fades and opens on a click. Sections 1, 2, 3 and 5 are the GM's view; numbers with a dotted underline are GM-only.</p>
+
+<!-- =====================================================================================
+     1 · ATTACK ROLLED
+     ===================================================================================== -->
+<template id="t-s1">
+  <!-- root: li.chat-message (V14) restyled as the card; .l13a + usage class from h3.ability-usage--* (item.system.powerUsage).
+       Header: message.speaker (actor img, alias), timestamp, delete; item name; usage; ED value at roll time. -->
+  <article class="m u-battle">
+    <header class="mh"><svg class="pt" style="background:#6B3A22"><use href="#av-helm"/></svg>
+      <div class="who"><span>Harg</span><time>2m</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Thump &amp; Bash</span><span class="us">1/battle</span><span class="ed" title="Escalation die">2</span></div></header>
+    <!-- the stored fields (template pl-thump). A trigger row is lit when a target met it: div.card-prop.trigger-active,
+         checked again per roll with card.js triggerFires(). Closed: each field shows two lines at most. -->
+    <dl class="pl" data-pl="thump" data-lit="hitEven"></dl>
+    <!-- target row: Attack row a.inline-result[data-roll] (natural, total; the parts are in its tooltip); i-th roll ↔ flags.archmage.targets[i % n].
+         Badge: total ≥ defence (card.js readAttackCard). The defence value is GM-only. -->
+    <div class="t">
+      <div class="tr"><span class="d20"><b>14</b></span><span class="tok" style="--k:#5E6B2A">OB</span><span class="tn">Orc berserker</span>
+        <span class="vs"><b>26</b> vs AC <span class="gm">20</span></span><span class="bd hit">HIT</span></div>
+    </div>
+    <div class="acts"><span class="btn">Roll damage</span></div>
+  </article>
+
+  <!-- the same message after a click on its text: every field whole. A second click closes it. (Open/closed is per viewer, not stored.) -->
+  <p class="cap">Text clicked: opened</p>
+  <article class="m u-battle">
+    <header class="mh"><svg class="pt" style="background:#6B3A22"><use href="#av-helm"/></svg>
+      <div class="who"><span>Harg</span><time>2m</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Thump &amp; Bash</span><span class="us">1/battle</span><span class="ed" title="Escalation die">2</span></div></header>
+    <dl class="pl" data-pl="thump" data-lit="hitEven" data-open></dl>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>14</b></span><span class="tok" style="--k:#5E6B2A">OB</span><span class="tn">Orc berserker</span>
+        <span class="vs"><b>26</b> vs AC <span class="gm">20</span></span><span class="bd hit">HIT</span></div>
+    </div>
+    <div class="acts"><span class="btn">Roll damage</span></div>
+  </article>
+
+  <article class="m u-arc">
+    <header class="mh"><svg class="pt" style="background:#7A2E4A"><use href="#av"/></svg>
+      <div class="who"><span>Vessa</span><time>now</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Breath of Black Acid</span><span class="us">1/arc</span><span class="ed">2</span></div></header>
+    <!-- "Odd miss" is lit by the system for the card; we add who met it (the shaman's natural 5). "Odd hit" stays unlit: the hit was a 16. -->
+    <dl class="pl" data-pl="acid" data-lit="missOdd=Orc shaman"></dl>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>16</b></span><span class="tok" style="--k:#7A2E1E">HW</span><span class="tn">Hobgoblin warrior</span>
+        <span class="vs"><b>28</b> vs PD <span class="gm">17</span></span><span class="bd hit">HIT</span></div>
+    </div>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>5</b></span><span class="tok" style="--k:#5E6B2A">OS</span><span class="tn">Orc shaman</span>
+        <span class="vs"><b>17</b> vs PD <span class="gm">18</span></span><span class="bd miss">MISS</span></div>
+    </div>
+    <div class="acts"><span class="btn">Roll damage</span></div>
+  </article>
+</template>
+
+<section class="sec">
+  <h2>1 · Attack rolled · text closed and opened</h2>
+  <div class="cols" data-cols="t-s1|light|Light, t-s1|dark|Dark"></div>
+  <p class="mock-note">The chat message is the card. Under the header are the power's own fields, each one whole: nothing is reworded or left out per power. A field longer than two lines fades; a click anywhere on the text opens all of it, and a second click closes it. Only the d20s are rolled so far. A trigger line is lit when a target met it; with several targets it names them. <b>Roll damage</b> rolls for hits and misses alike.</p>
+</section>
+
+<!-- =====================================================================================
+     2 · DAMAGE ROLLED, THEN APPLIED
+     ===================================================================================== -->
+<template id="t-s2">
+  <p class="cap">After Roll damage</p>
+  <article class="m u-battle">
+    <header class="mh"><svg class="pt" style="background:#6B3A22"><use href="#av-helm"/></svg>
+      <div class="who"><span>Harg</span><time>2m</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Thump &amp; Bash</span><span class="us">1/battle</span><span class="ed">2</span></div></header>
+    <!-- same message, updated: the held-back formula is rolled with the roll data saved at attack time (flags.lucd20.damage).
+         Only the formula changes, into its total (dice beside it); every other word of the field stays where it was. -->
+    <dl class="pl" data-pl="thump" data-lit="hitEven" data-roll="hit:32:5d8 + 9"></dl>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>14</b></span><span class="tok" style="--k:#5E6B2A">OB</span><span class="tn">Orc berserker</span>
+        <span class="vs"><b>26</b> vs AC <span class="gm">20</span></span><span class="bd hit">HIT</span></div>
+      <!-- tick boxes: one per a.effect-link in the rows that fired for this target (Hit or Miss, Crit, and the even/odd row it met).
+           Label = the link's condition (data-type="condition", data-id → CONFIG.ARCHMAGE.statusEffects name; for
+           data-type="ongoing-damage": data-value + data-damage-type) · its duration (data-ends → ARCHMAGE.DURATION.<value>Full,
+           here EndOfNextSourceTurn = "until the end of your next turn"). No sentence is rewritten.
+           Links in rows that did not fire (Special, feats) get no tick box; they can still be dragged from the opened text. -->
+      <div class="fx sub"><span class="ck on"></span><span>Dazed <span class="du">· until the end of your next turn</span></span></div>
+      <!-- apply.js resolveAttack(); writes through executeAsGM("archmageApply"). ½ / ×2 / Heal apply at once, like the system's buttons. -->
+      <div class="ap sub"><span class="seg"><b>Apply 32</b><i title="Apply 16">½</i><i title="Apply 64">×2</i><i class="h" title="Heal 32">Heal</i></span>
+        <span class="hp gm" title="HP now → after">60 → 28</span></div>
+    </div>
+  </article>
+
+  <p class="cap">After Apply</p>
+  <article class="m u-battle">
+    <header class="mh"><svg class="pt" style="background:#6B3A22"><use href="#av-helm"/></svg>
+      <div class="who"><span>Harg</span><time>2m</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Thump &amp; Bash</span><span class="us">1/battle</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="thump" data-lit="hitEven" data-roll="hit:32:5d8 + 9"></dl>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>14</b></span><span class="tok" style="--k:#5E6B2A">OB</span><span class="tn">Orc berserker</span>
+        <span class="vs"><b>26</b> vs AC <span class="gm">20</span></span><span class="bd hit">HIT</span></div>
+      <!-- flags.lucd20.archmageApplied + the undo record (HP, temp HP, created effects) -->
+      <div class="rs sub"><svg class="ic"><use href="#g-check"/></svg><span class="neg">−32</span><span class="grow"><span class="gm">28 left</span> · <span class="stg">staggered</span> · dazed</span>
+        <span class="undo" title="Undo"><svg class="ic"><use href="#g-undo"/></svg></span></div>
+    </div>
+  </article>
+</template>
+
+<section class="sec">
+  <h2>2 · Damage rolled, then applied</h2>
+  <div class="cols" data-cols="t-s2|light|Light, t-s2|dark|Dark"></div>
+  <p class="mock-note">The same message grows. In the Hit line only the formula turns into the roll; the rest of the line stays. The target gets one control: <b>Apply 32</b>, with ½, ×2 and Heal joined to it. A condition in a line that fired becomes a tick box under the target, named by the system's own link: the condition and how long it lasts. Ticked effects go on with Apply. Once applied, the control becomes one line with Undo for the GM.</p>
+</section>
+
+<!-- =====================================================================================
+     3 · THREE TARGETS: CRIT, MOOK MOB, MISS · FUMBLE
+     ===================================================================================== -->
+<template id="t-s3">
+  <article class="m u-arc">
+    <header class="mh"><svg class="pt" style="background:#7A2E4A"><use href="#av"/></svg>
+      <div class="who"><span>Vessa</span><time>now</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Breath of Green Poison</span><span class="us">1/arc</span><span class="ed">2</span></div></header>
+    <!-- one Hit roll shared by every target hit (as the system rolls it); breath weapon: crit range widened by the ED (18+ here).
+         The Hit field is long, so after the roll it reads "35 poison damage, and 10 ongoing…" and fades. -->
+    <dl class="pl" data-pl="poison" data-roll="hit:35:9d6"></dl>
+    <!-- multiTargetAttackRolls: one d20 per target; crit = a.inline-result.dc-crit -->
+    <div class="t">
+      <div class="tr"><span class="d20 crit"><b>18</b></span><span class="tok" style="--k:#7A2E1E">HW</span><span class="tn">Hobgoblin warrior</span>
+        <span class="vs"><b>30</b> vs PD <span class="gm">17</span></span><span class="bd crit">CRIT</span></div>
+      <!-- from the Hit row's a.effect-link[data-type=ongoing-damage][data-value=10][data-damage-type=poison][data-ends=HardSaveEnds] -->
+      <div class="fx sub"><span class="ck on"></span><span>10 ongoing poison <span class="du">· hard save ends, 16+</span></span></div>
+      <div class="ap sub"><span class="seg q"><b>Apply 70</b><i>½</i><i>×2</i><i class="h">Heal</i></span><span class="hp gm">72 → 2</span></div>
+    </div>
+    <!-- mook mob: one damage pool, the rest carries over; mooks take no ongoing damage -->
+    <div class="t">
+      <div class="tr"><span class="d20"><b>13</b></span><span class="tok" style="--k:#6E5A2E">KW</span><span class="tn">Kobold warriors (5)</span>
+        <span class="vs"><b>25</b> vs PD <span class="gm">15</span></span><span class="bd hit">HIT</span></div>
+      <div class="ap sub"><span class="seg q"><b>Apply 35</b><i>½</i><i>×2</i><i class="h">Heal</i></span><span class="hp gm">kills 3</span></div>
+    </div>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>5</b></span><span class="tok" style="--k:#5E6B2A">OS</span><span class="tn">Orc shaman</span>
+        <span class="vs"><b>17</b> vs PD <span class="gm">18</span></span><span class="bd miss">MISS</span></div>
+      <div class="ap sub"><span class="seg q"><b>Apply 10</b><i>½</i><i>×2</i><i class="h">Heal</i></span><span class="hp gm">54 → 44</span></div>
+    </div>
+    <div class="acts" style="padding-top:4px"><span class="btn">Apply all</span></div>
+  </article>
+
+  <!-- fumble: a.inline-result.dc-fail (natural 1). 2e: no miss damage, no effects; nothing to roll, so no button.
+       The power's fields are still there, as on every card. -->
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#2F5A3A"><use href="#av-hood"/></svg>
+      <div class="who"><span>Tamsin</span><time>now</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Longbow</span><span class="us">At-will</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="longbow"></dl>
+    <div class="t">
+      <div class="tr"><span class="d20 fumble"><b>1</b></span><span class="tok" style="--k:#3E5A6E">GA</span><span class="tn">Goblin archer</span>
+        <span class="vs"><b>13</b> vs AC <span class="gm">19</span></span><span class="bd fumble">FUMBLE</span></div>
+    </div>
+  </article>
+</template>
+
+<section class="sec">
+  <h2>3 · Three targets: crit, mook mob, miss · a fumble</h2>
+  <div class="cols" data-cols="t-s3|light|Light, t-s3|dark|Dark"></div>
+  <p class="mock-note">With several targets <b>Apply all</b> is the filled button and the per-target controls go quiet. Each Apply already carries its own amount (crit doubled, miss damage). An active feat is the last line of the text, in its tier's tint. A natural 1 has nothing to roll, so the card stops at the row.</p>
+</section>
+
+<!-- =====================================================================================
+     4 · GM VIEW vs PLAYER VIEW
+     ===================================================================================== -->
+<template id="t-s4gm">
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#4C3A6E"><use href="#av-hood"/></svg>
+      <div class="who"><span>Orlin</span><time>now</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Ray of Frost</span><span class="us">At-will</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="frost" data-roll="hit:22:4d10"></dl>
+    <!-- GM: token.name even when hidden from players (eye-slash). Resistance is shown only when it changes the amount:
+         natural 10 is under "resist cold 12+", so the damage is halved (apply.js) -->
+    <div class="t">
+      <div class="tr"><span class="d20"><b>10</b></span><span class="tok" style="--k:#5A7A8C">WD</span><span class="tn">White dragon <svg class="ic"><use href="#g-eye"/></svg></span>
+        <span class="vs"><b>22</b> vs PD <span class="gm">17</span></span><span class="bd hit">HIT</span></div>
+      <div class="ap sub"><span class="seg"><b>Apply 11</b><i>½</i><i>×2</i><i class="h">Heal</i></span><span class="hp gm">38 → 27</span></div>
+      <div class="hp sub"><span class="gm">resists cold 12+: half</span></div>
+    </div>
+  </article>
+  <p class="cap">After Apply</p>
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#4C3A6E"><use href="#av-hood"/></svg>
+      <div class="who"><span>Orlin</span><time>now</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Ray of Frost</span><span class="us">At-will</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="frost" data-roll="hit:22:4d10"></dl>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>10</b></span><span class="tok" style="--k:#5A7A8C">WD</span><span class="tn">White dragon <svg class="ic"><use href="#g-eye"/></svg></span>
+        <span class="vs"><b>22</b> vs PD <span class="gm">17</span></span><span class="bd hit">HIT</span></div>
+      <div class="rs sub"><svg class="ic"><use href="#g-check"/></svg><span class="neg">−11</span><span class="grow"><span class="gm">27 left</span> · <span class="stg">staggered</span></span>
+        <span class="undo" title="Undo"><svg class="ic"><use href="#g-undo"/></svg></span></div>
+    </div>
+  </article>
+</template>
+<template id="t-s4pl">
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#4C3A6E"><use href="#av-hood"/></svg>
+      <div class="who"><span>Orlin</span><time>now</time></div>
+      <div class="pw"><span class="nm">Ray of Frost</span><span class="us">At-will</span><span class="ed">2</span></div></header>
+    <!-- the power text is the attacker's own item: the same for the GM and for players -->
+    <dl class="pl" data-pl="frost" data-roll="hit:22:4d10"></dl>
+    <!-- player: hidden name replaced, neutral token, no defence, no HP, no resistance. The author may press Apply; the GM client works out the amount. -->
+    <div class="t">
+      <div class="tr"><span class="d20"><b>10</b></span><span class="tok" style="--k:#6A6470">?</span><span class="tn">Unknown creature</span>
+        <span class="vs"><b>22</b> vs PD</span><span class="bd hit">HIT</span></div>
+      <div class="ap sub"><span class="seg"><b>Apply</b><i>½</i><i>×2</i><i class="h">Heal</i></span></div>
+    </div>
+  </article>
+  <p class="cap">After Apply</p>
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#4C3A6E"><use href="#av-hood"/></svg>
+      <div class="who"><span>Orlin</span><time>now</time></div>
+      <div class="pw"><span class="nm">Ray of Frost</span><span class="us">At-will</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="frost" data-roll="hit:22:4d10"></dl>
+    <!-- the state word only where the NPC Health Bars rules let this player see it -->
+    <div class="t">
+      <div class="tr"><span class="d20"><b>10</b></span><span class="tok" style="--k:#6A6470">?</span><span class="tn">Unknown creature</span>
+        <span class="vs"><b>22</b> vs PD</span><span class="bd hit">HIT</span></div>
+      <div class="rs sub"><svg class="ic"><use href="#g-check"/></svg><span class="grow">applied · <span class="stg">staggered</span></span></div>
+    </div>
+  </article>
+</template>
+
+<section class="sec">
+  <h2>4 · Same message, GM and player</h2>
+  <div class="cols" data-cols="t-s4gm|light|Light · GM, t-s4pl|light|Light · player (the attacker), t-s4gm|dark|Dark · GM|gap, t-s4pl|dark|Dark · player (the attacker)"></div>
+  <p class="mock-note">The power text is the same for everyone. Players never get a hidden name, a defence, HP numbers, resistances or Undo. A resistance appears for the GM only when it changes the damage. A target on a hidden token is left out of the players' card.</p>
+</section>
+
+<!-- =====================================================================================
+     5 · REROLL · OPPORTUNITY ATTACK
+     ===================================================================================== -->
+<template id="t-s5">
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#6B3A22"><use href="#av-helm"/></svg>
+      <div class="who"><span>Harg</span><time>1m</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Carve an Opening</span><span class="us">At-will</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="carve"></dl>
+    <!-- reroll link: archmage setting allowRerolls + a source with uses left (troll-kin Lethal: 1/battle, ED 1+, not on a natural 1);
+         runs the system's Reroll on that inline roll. Flat miss damage needs no roll, so the apply control is already there. -->
+    <div class="t">
+      <div class="tr"><span class="d20"><b>7</b></span><span class="tok" style="--k:#7A2E1E">HW</span><span class="tn">Hobgoblin warrior</span>
+        <span class="vs"><b>19</b> vs AC <span class="gm">21</span></span><span class="bd miss">MISS</span></div>
+      <div class="ap sub"><span class="seg"><b>Apply 5</b><i>½</i><i>×2</i><i class="h">Heal</i></span><span class="lk">Reroll: Lethal</span></div>
+    </div>
+  </article>
+
+  <p class="cap">After the reroll · text opened</p>
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#6B3A22"><use href="#av-helm"/></svg>
+      <div class="who"><span>Harg</span><time>1m</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Carve an Opening</span><span class="us">At-will</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="carve" data-open></dl>
+    <div class="t">
+      <div class="tr rr"><span class="d20"><b>16</b></span><span class="d20 old" title="Rerolled with Lethal"><b>7</b></span><span class="tok" style="--k:#7A2E1E">HW</span><span class="tn">Hobgoblin warrior</span>
+        <span class="vs"><b>28</b> vs AC <span class="gm">21</span></span><span class="bd hit">HIT</span></div>
+    </div>
+    <div class="acts"><span class="btn">Roll damage</span></div>
+  </article>
+
+  <!-- opportunity attack: a 2e no-trigger attack (the basic melee attack's fields; no powers, talents or natural-roll triggers) -->
+  <article class="m u-atwill">
+    <header class="mh"><svg class="pt" style="background:#6B3A22"><use href="#av-helm"/></svg>
+      <div class="who"><span>Harg</span><time>now</time><svg class="ic"><use href="#g-x"/></svg></div>
+      <div class="pw"><span class="nm">Opportunity Attack</span><span class="us">No-trigger</span><span class="ed">2</span></div></header>
+    <dl class="pl" data-pl="opp"></dl>
+    <div class="t">
+      <div class="tr"><span class="d20"><b>12</b></span><span class="tok" style="--k:#5E6B2A">OS</span><span class="tn">Orc shaman</span>
+        <span class="vs"><b>24</b> vs AC <span class="gm">19</span></span><span class="bd hit">HIT</span></div>
+    </div>
+    <div class="acts"><span class="btn">Roll damage</span></div>
+  </article>
+</template>
+
+<section class="sec">
+  <h2>5 · Reroll on a miss · opportunity attack</h2>
+  <div class="cols" data-cols="t-s5|light|Light, t-s5|dark|Dark"></div>
+  <p class="mock-note">A reroll the attacker still has (here the troll-kin's Lethal) is a link beside the miss; afterwards the old die stays, struck through. The second card has its text opened: the long Hit line and the feat in full. An opportunity attack says <b>No-trigger</b> where the usage goes and has the basic attack's fields only.</p>
+</section>
+
+<script>
+  // Place each template in a V14 chat column, light or dark (data-cols: "template|theme|label[|gap], …").
+  for (const host of document.querySelectorAll(".cols[data-cols]")) {
+    for (const spec of host.dataset.cols.split(",").map(s => s.trim())) {
+      const [id, theme, label, gap] = spec.split("|");
+      const col = document.createElement("div");
+      col.className = "col" + (gap ? " gap" : "");
+      col.innerHTML = `<p class="mock-label">${label}</p>`;
+      const log = document.createElement("div");
+      log.className = `chatlog l13a themed theme-${theme}`;   // .l13a on the log so the dark Foundry frame can use the tokens
+      log.append(document.getElementById(id).content.cloneNode(true));
+      col.append(log);
+      host.append(col);
+    }
+  }
+  // Fill each power-text block from its power's template.
+  //   data-roll="field:total:dice"  the formula span of that field becomes its total, the dice go beside it
+  //   data-lit="field[=who]"        the trigger row a target met (who = names, when there are several targets)
+  //   data-open                     shown opened
+  for (const dl of document.querySelectorAll("dl.pl[data-pl]")) {
+    dl.append(document.getElementById("pl-" + dl.dataset.pl).content.cloneNode(true));
+    for (const dd of dl.querySelectorAll("dd")) {                       // text wrapper: the part that is cut and faded
+      const tx = document.createElement("div");
+      tx.className = "tx";
+      tx.append(...dd.childNodes);
+      dd.append(tx);
+    }
+    if (dl.dataset.roll) {
+      const [k, total, dice] = dl.dataset.roll.split(":");
+      const fm = dl.querySelector(`.fm[data-k="${k}"]`);
+      fm.closest(".tx").insertAdjacentHTML("afterbegin", `<span class="dice">${dice}</span>`);
+      fm.outerHTML = `<span class="n">${total}</span>`;
+    }
+    if (dl.dataset.lit) {
+      const [k, who] = dl.dataset.lit.split("=");
+      dl.querySelectorAll(`[data-f="${k}"]`).forEach(el => el.classList.add("lit"));
+      if (who) dl.querySelector(`dd[data-f="${k}"] .tx`).insertAdjacentHTML("afterbegin", `<b class="who">${who}</b>`);
+    }
+    if ("open" in dl.dataset) dl.classList.add("open");
+    dl.addEventListener("click", () => { dl.classList.toggle("open"); });   // click opens, click again closes
+  }
+  // The fade goes only on text that is really cut (measured once the fonts are in).
+  document.fonts.ready.then(() => {
+    for (const tx of document.querySelectorAll(".pl .tx")) {
+      const dl = tx.closest(".pl"), open = dl.classList.contains("open");
+      dl.classList.remove("open");
+      tx.classList.toggle("clip", tx.scrollHeight > tx.clientHeight + 1);
+      dl.classList.toggle("open", open);
+    }
+    document.documentElement.dataset.ready = "1";
+  });
+</script>
+</body>
+</html>

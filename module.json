@@ -36,6 +36,9 @@
   "styles": [
     "styles/lucd20.css",
     "styles/dnd4e.css",
-    "styles/chronicle.css"
+    "styles/chronicle.css",
+    "styles/archmage.css",
+    "styles/archmage-cards.css",
+    "styles/archmage-sheet.css"
   ]
 }

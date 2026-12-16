@@ -5067,3 +5067,107 @@ started from 0.95.2, so 1.0.0–1.4.0 (built from this branch) left that 4e work
 - All 102 harness tests pass on the merge.
 Before starting work in a new chat, branch from the latest release's commit, not from `main`, until
 the branches are merged into `main`.
+
+
+### 33.16 Sheets, chat cards and the attack flow (owner 2026-12-16; research done, mockups next)
+
+The system's sheets waste space, its chat cards are unstyled and light-only, and attacks roll the
+attack and the damage together. Research for the mockups is in `docs/design/13th-age/` (README =
+the brief; style guide; the system's data paths and chat pipeline). Proposed:
+- our own AppV2 sheets for `character` and `npc`, picked per actor, calling the system's roll methods;
+- a two-step attack card: wrap `ItemArchmage#_rollRender` so only the attack rolls, then a "Roll damage" button;
+- light "book page" and dark "plum damask" styles that follow Foundry's theme (owner 2026-12-16: plum damask, not the first "gilded night", which looked like 2d12).
+Nothing is built until the owner picks from the mockups.
+
+**Mockups** (`docs/mockups/13a-*.html` / `.png`, light and dark side by side; real 2e powers, spells, icons and numbers, effects worded short in our own words; hero names invented):
+`13a-sheet-rail` (recommended), `13a-sheet-dashboard` (the official sheet's grid, for comparison),
+`13a-power-cards`, `13a-chat-attack` (the message is the card; attack first, then "Roll damage" fills one
+`Apply | ½ | ×2 | Heal` control per target, ticked conditions go on with Apply; GM vs player view),
+`13a-npc` (paused until the owner sends the GMG PDF), `13a-chat-other` (saves,
+recovery, death save, recharge, icons, rests, end of turn). Shared tokens: `13a-base.css`.
+
+Questions for the owner:
+1. Sheet layout: power rail or dashboard?
+2. Damage: one roll shared by every target hit (the system today, drawn) or one per target?
+3. The attack card grows in place (drawn) or posts a separate damage message?
+4. Can the attacking player press Apply, or only the GM? (Today: the attacker can.)
+5. When a GM shows an NPC sheet to players, hide its defenses too?
+6. Mob of mooks: our own flag, or count the tokens sharing the actor?
+
+Owner feedback on the mockups (2026-12-16):
+- **NPC sheets wait** until the owner sends the Gamemaster's Guide PDF (monster block format).
+- Cut what isn't needed: "From natural even hit", "(not lightning)" and the like. Look for repeated
+  information (the owner pointed at Wikipedia's "Signs of AI writing" as the kind of padding to avoid).
+- No round pills for damage types or conditions ("dazed · save ends"); they don't fit.
+- The power name showed twice (message header and card band): the card *is* the chat message,
+  merged with its header, not a template inside a chat box.
+- The Apply button and the damage buttons need a better, tidier section.
+- Examples use real 2e content (class powers, spells, monsters from the books), not invented names.
+- Power text is shown **as the system stores it**, field by field (`target, attack, hit, hitEven,
+  hitOdd, crit, miss, missEven, missOdd, always`, feats; order from the system's `power-fields.mjs`),
+  never rewritten per power. Only field labels are ours ("Even hit" for `hitEven`, for every power).
+  Condition tick boxes come from the system's `effect-link`s (condition + duration). Collapsed sheet
+  rows show a generated summary (action, attack line, dice, damage type), no effect text.
+  Long text fades after one or two lines; a click opens it and closes it again (as PF2e and 2d12 do).
+  To check in Foundry with the 2e module (the mockups assume the 1e compendium's shape): which field
+  holds "Special" and breath text; whether spells keep base dice in `hit` with `spellLevelN` rows
+  (the sheet mockups show the row for the caster's level; Roll damage must roll that row); and
+  whether flexible attacks are `trigger` + `effect`.
+
+### 33.17 Built: 13th Age Chat Cards (`archmageCards`, v0.97.0; owner 2026-12-16: build the approved mockups)
+
+`scripts/systems/archmage/cards.js`, `styles/archmage-cards.css`, test 87. On by default, "Look" page.
+- **The message is the card.** At render time only (`renderChatMessageHTML`): our header (speaker portrait,
+  name, Foundry's own time and delete moved in; then the title, usage and the escalation die at roll time) on
+  a band in the usage colour; Foundry's message header, the system's card title and its tag footer hidden.
+  Switched off, a re-render gives the system's card back (stored content is never restyled).
+- **Power text as stored**, the system's own rows with one label per field (`LUCD20.Archmage.Cards.Field.*`);
+  two lines then a fade (measured), a click on the text opens / closes every field. The target names the system
+  appends to the Target / Hit / Miss rows are removed (they are in the target rows, and named hidden tokens).
+- **Attack first, damage second** (option `damageStep`): `ItemArchmage#_rollRender` is wrapped; dice formulas in
+  always / hit / hitEven / hitOdd / crit / miss / missEven / missOdd / hit1–5 / spellLevelN become
+  `span.lucd20-dmg[data-formula]`, resolved with the roll-time roll data (so `@ed` is fixed then); flat values
+  and "N ongoing X damage" stay for the system. Flag `archmageCard: { ed, held, rolled }`. "Roll damage" (GM and
+  the author) rolls each formula once and writes the inline rolls into the same message.
+- **Per target**, inside the Attack row (so the system's context menu on the attack rolls, Reroll included,
+  still works): d20, token, total vs defense (GM-only number), HIT / MISS / CRIT / FUMBLE; after the damage,
+  tick boxes from the effect links that fire for that roll and `Apply N | ½ | ×2 | Heal` (½ rounds up), the GM's
+  HP preview, notes (crit, vulnerable, resisted) GM-only; applied, one line with Undo for the GM; "Apply all" with
+  several targets. Players: hidden tokens left out, names by the token's name display ("Unknown creature"), no
+  HP, defense or resistance, Apply without the number on creatures they don't own.
+- **apply.js refactored**: `applyEntry` / `undoRecords` are the only writes; `applyMessage` (button and summary,
+  used while the cards are off) and `applyTargets` / `undoTarget` (per target, `archmageTargets.<roll index>` on
+  the message, GM request `archmageApplyTargets`) share them. With pending damage nothing applies; automatic
+  mode waits for Roll damage. Test 93 switches the cards off to test the button.
+- **Other cards** restyled from the system's markup: saves (Save N+, Saved / Failed), death save (dark red band,
+  skulls from the actor), recharge (power name, Recharge N+), icon dice (5s / 6s gold in 2e), recovery
+  (recoveries left), rests, skill checks, end of turn (name · duration per effect, the system's buttons), and our
+  Turn Automation / summary cards. The skull row and the recoveries are the actor's now, not at roll time.
+- Not done: mook mob ("kills 3"), reroll link on a miss (mockup §5), the opportunity-attack card, the
+  escalation line between rounds.
+
+### 33.18 Built: 13th Age Character Sheet (`archmageSheet`, v0.97.0)
+
+`scripts/systems/archmage/sheet.js`, `templates/archmage/sheet.hbs`, `styles/archmage-sheet.css`, test 88.
+The "power rail" layout (owner confirmed 2026-12-16; the dashboard stays a mockup). An AppV2 sheet for
+`character`, not the default: picked per actor ("LucD20 13th Age"); switched off it is unregistered and open
+copies close. Reads the system's data paths, writes stored fields only, rolls through the system's methods
+(item roll, recharge, saves, recovery, rests, disengage, icons). Power rows are generated from the fields and
+expand to the full stored text (two lines, fade, click). Our flags: `turn` (turn strip), `rallied`, `pinned`.
+Unsure: coins shape (`system.coins.<k>.value` written), 2e incremental keys `classFeature`/`md`/`pd`.
+NPC sheet: waits for the Gamemaster's Guide PDF.
+
+### 33.19 Merged with the 13th Age look branch (owner 2026-12-16: "pull claude/stoic-allen-0vtzht as well")
+
+`claude/stoic-allen-0vtzht` (the sheet and chat card chat: research, mockups, `archmageCards`,
+`archmageSheet`, fonts, styles) started from 0.96.0. Merged here, both sides kept:
+- `apply.js`: their shared writes (`applyEntry` / `undoRecords`, the per-target control's
+  `applyTargets`, `pending` damage before Chat Cards' damage step) with this branch's no-trigger
+  attacks, invisible targets, HP thresholds and shooting into melee (into melee: still only on the
+  "Apply to targets" path, not on Chat Cards' per-target control).
+- Their PLAN §31.7–31.9 are §33.16–33.18; their tests 87–88 are 102–103 (test86's change went into
+  test93); catalog phases 102–103; the "Look" settings page kept.
+- Their branch's version 0.97.0 was never released (the 4e branch had the tag). Not released yet.
+- All harness tests pass on the merge.
+- To look at together: the sheet's own rally mark (`rallied` flag) and Rally, Combat Assist, Fight in
+  Spirit (§33.10, combatant flag `amRally`) both track rallies.

@@ -128,6 +128,8 @@ sets `game.system.id`.
 | `test99.js` | 13th Age: Usage rules (monster N/battle, 2 per arc once a battle, per-battle resources at round 1) (99) |
 | `test100.js` | 13th Age: Monster triggers (staggered, escalation N+, death, start of turn; GM whispers) (100) |
 | `test101.js` | 13th Age: HP-threshold targeting (valid / not valid per target, no HP shown; Apply skips invalid targets) (101) |
+| `test102.js` | 13th Age Chat Cards: the restyled power card (one title, stored fields with our labels, fade and open), attack first and Roll damage in the same message (the `_rollRender` wrap, ongoing and flat values left to the system), the per-target control (Apply / ½ / ×2 / Heal, ticked effects, Undo, Apply all, author-only), the player's view (hidden tokens left out, hidden names, no HP or defenses), saves / death save / recharge / icons / recovery / rest / end of turn, switched off gives the system's card back; screenshots `test102-attack.png`, `test102-targets.png`, `test102-other.png` (102) |
+| `test103.js` | 13th Age: Character Sheet (power rail): registration with the feature, wizard and fighter in light and dark, rows generated from power fields, cards, long text, use pips, system rolls, edit mode, tabs, 0 HP, limited/observer, switching off (103) |
 
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.

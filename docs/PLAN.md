@@ -4597,3 +4597,13 @@ Questions for the owner:
 4. Can the attacking player press Apply, or only the GM? (Today: the attacker can.)
 5. When a GM shows an NPC sheet to players, hide its defenses too?
 6. Mob of mooks: our own flag, or count the tokens sharing the actor?
+
+Owner feedback on the mockups (2026-12-16):
+- **NPC sheets wait** until the owner sends the Gamemaster's Guide PDF (monster block format).
+- Cut what isn't needed: "From natural even hit", "(not lightning)" and the like. Look for repeated
+  information (the owner pointed at Wikipedia's "Signs of AI writing" as the kind of padding to avoid).
+- No round pills for damage types or conditions ("dazed · save ends"); they don't fit.
+- The power name showed twice (message header and card band): the card *is* the chat message,
+  merged with its header, not a template inside a chat box.
+- The Apply button and the damage buttons need a better, tidier section.
+- Examples use real 2e content (class powers, spells, monsters from the books), not invented names.

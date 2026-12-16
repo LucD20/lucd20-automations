@@ -116,3 +116,4 @@ sets `game.system.id`.
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.
 | `test86.js` | 13th Age: Apply Attack Results (hit, crit, miss, natural 1, vulnerable, resistance, per-roll triggers, undo), Turn Automation (ongoing, saves, death saves, death) (86) |
+| `test88.js` | 13th Age: Character Sheet (power rail): registration with the feature, wizard and fighter in light and dark, rows generated from power fields, cards, long text, use pips, system rolls, edit mode, tabs, 0 HP, limited/observer, switching off (88) |

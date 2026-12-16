@@ -1,0 +1,274 @@
+<div class="l13a l13a-sheet{{#if edit}} editing{{/if}}{{#if limited}} limited{{/if}}">
+  <div class="l13a-band"></div>
+  <header class="l13a-hdr">
+    <div class="l13a-portrait"><img src="{{header.img}}" alt="" {{#if edit}}data-action="editPortrait" class="editable"{{/if}}></div>
+    <div class="l13a-who">
+      {{#if edit}}
+        <input class="l13a-nm-in" type="text" name="name" value="{{header.name}}" placeholder="{{L.Name}}">
+        <div class="l13a-sub-in">
+          <input type="text" name="system.details.race.value" value="{{header.kin}}" placeholder="{{L.Kin}}">
+          <input type="text" name="system.details.class.value" value="{{header.cls}}" placeholder="{{L.Class}}">
+        </div>
+      {{else}}
+        <div class="l13a-nm">{{header.name}}</div>
+        {{#if header.sub}}<div class="l13a-sub">{{header.sub}}</div>{{/if}}
+      {{/if}}
+      {{#if header.out}}<div class="l13a-out"><span class="l13a-lbl">{{L.OneUniqueThing}}</span>{{{header.out}}}</div>{{/if}}
+    </div>
+    <div class="l13a-hright">
+      {{#unless limited}}
+      <div class="l13a-adv"><span class="l13a-lab">{{L.Advances}}</span><span class="l13a-tri">{{header.advances}}</span></div>
+      {{/unless}}
+      <div class="l13a-lvl">{{{header.star}}}{{#if edit}}<input type="number" name="system.attributes.level.value" value="{{header.level}}" min="0" step="1">{{else}}<b>{{header.level}}</b>{{/if}}<small>{{L.Level}}</small></div>
+      {{#if editable}}<button type="button" class="l13a-editbtn{{#if edit}} on{{/if}}" data-action="toggleEdit" data-tooltip="{{L.Edit}}">{{{header.pencil}}}</button>{{/if}}
+    </div>
+  </header>
+
+  {{#if limited}}
+  <div class="l13a-limited l13a-scroll"><div class="l13a-prose">{{{bio}}}</div></div>
+  {{else}}
+  <div class="l13a-body">
+    {{!-- ================= RAIL ================= --}}
+    <aside class="l13a-rail">
+      <div class="l13a-hpblock">
+        <div class="l13a-hp-top"><span class="l13a-lab">{{L.HitPoints}}</span>{{#if rail.hp.temp}}<span class="l13a-tmp">+{{rail.hp.temp}} {{L.Temp}}</span>{{/if}}</div>
+        <div class="l13a-hp-top l13a-big">
+          {{#if canAct}}<input class="l13a-plain l13a-hpv" type="number" name="system.attributes.hp.value" value="{{rail.hp.srcValue}}" step="1" style="{{rail.hp.w}}">{{else}}<span class="l13a-hpv">{{rail.hp.value}}</span>{{/if}}
+          <small>/ {{#if edit}}{{#if rail.hp.maxEditable}}<input class="l13a-plain l13a-hpm" type="number" name="system.attributes.hp.max" value="{{rail.hp.srcMax}}">{{else}}{{rail.hp.max}}{{/if}}{{else}}{{rail.hp.max}}{{/if}}</small>
+          {{#if canAct}}<label class="l13a-tmpin{{#unless rail.hp.temp}} zero{{/unless}}" data-tooltip="{{L.TempHint}}"><span>{{L.Temp}}</span><input class="l13a-plain" type="number" name="system.attributes.hp.temp" value="{{rail.hp.srcTemp}}" step="1"></label>{{/if}}
+        </div>
+        <div class="l13a-bar"><i class="l13a-fill {{rail.hp.fillCls}}" style="{{rail.hp.fill}}"></i>{{#if rail.hp.tempW}}<i class="l13a-temp" style="{{rail.hp.tempW}}"></i>{{/if}}<i class="l13a-tick" style="left:50%"></i></div>
+        <div class="l13a-hp-sub"><span>{{#if rail.hp.stateLabel}}<b class="{{#if rail.hp.dying}}l13a-dying{{/if}}">{{rail.hp.stateLabel}}</b>{{else}}{{rail.hp.staggeredAt}}{{/if}}</span><span>{{rail.hp.deadAt}}</span></div>
+      </div>
+      {{#if rail.skulls}}
+      <div class="l13a-skulls">
+        {{#each rail.skulls.list}}<button type="button" class="l13a-skullb" data-action="skull" data-n="{{n}}" {{#unless @root.canAct}}disabled{{/unless}}>{{{svg}}}</button>{{/each}}
+        {{#if rail.skulls.dying}}{{#if canAct}}<button type="button" class="l13a-dsave" data-action="deathSave">{{L.DeathSave}}</button>{{/if}}{{/if}}
+      </div>
+      {{/if}}
+      <div class="l13a-rec">
+        <div><div class="l13a-lab">{{L.Recoveries}}</div>
+          {{#if rail.rec.pips}}<span class="l13a-pips">{{#each rail.rec.pips}}<button type="button" class="l13a-sq{{#if on}} on{{/if}}" data-action="recPip" data-i="{{@index}}" {{#unless @root.canAct}}disabled{{/unless}}></button>{{/each}}</span>{{/if}}
+          {{#if edit}}<span class="l13a-recnum"><input class="l13a-plain" type="number" name="system.attributes.recoveries.value" value="{{rail.rec.srcValue}}" step="1"> / {{rail.rec.max}}</span>
+          {{else}}{{#unless rail.rec.pips}}<span class="l13a-recnum">{{rail.rec.value}} / {{rail.rec.max}}</span>{{/unless}}{{/if}}
+        </div>
+        <button type="button" class="l13a-rdie" data-action="recovery" {{#unless canAct}}disabled{{/unless}}><span class="l13a-c"><span><small>avg</small><b>{{rail.rec.avg}}</b></span></span><span class="l13a-f">{{rail.rec.formula}}</span></button>
+      </div>
+
+      <div class="l13a-st">{{L.Defenses}}</div>
+      <div class="l13a-defs">
+        {{#each rail.defs}}
+        <div class="l13a-shield{{#if big}} ac{{/if}}" data-def="{{key}}"><span class="l13a-v">{{value}}</span>{{#if mk}}<span class="l13a-mk {{mk.cls}}" data-tooltip="{{mk.tip}}">{{mk.text}}</span>{{/if}}{{{svg}}}<span class="l13a-lab">{{label}}</span></div>
+        {{/each}}
+        <button type="button" class="l13a-init" data-action="initiative" {{#unless canAct}}disabled{{/unless}}><span class="l13a-c">{{rail.init}}</span><span class="l13a-lab">{{L.Init}}</span></button>
+      </div>
+      <div class="l13a-edrow"><div class="l13a-ed{{#if rail.ed.zero}} zero{{/if}}">{{rail.ed.value}}</div>
+        <div class="l13a-edtx"><span class="l13a-lab">{{L.Escalation}}</span><span class="l13a-par">{{rail.ed.parity}}</span></div></div>
+
+      <div class="l13a-st">{{L.Conditions}}</div>
+      <div class="l13a-conds">
+        {{#each rail.conds}}
+        <div class="l13a-cnd"><span>{{name}}</span><i class="l13a-ld"></i>{{#if save}}{{#if save.canAct}}<button type="button" class="l13a-roll" data-action="save" data-kind="{{save.kind}}">{{save.label}}</button>{{else}}<span class="l13a-till">{{save.label}}</span>{{/if}}{{else}}<span class="l13a-till">{{till}}</span>{{/if}}</div>
+        {{else}}<div class="l13a-none">{{@root.L.NoConditions}}</div>
+        {{/each}}
+      </div>
+
+      <div class="l13a-st">{{L.Abilities}}</div>
+      <div class="l13a-abil">
+        {{#each rail.abil.top}}<button type="button" class="l13a-ab" data-action="ability" data-ability="{{key}}" {{#unless @root.canAct}}disabled{{/unless}}><span class="l13a-md">{{{svg}}}<b>{{mod}}</b>{{#if @root.edit}}<input class="l13a-sc" type="number" name="system.abilities.{{key}}.value" value="{{srcScore}}">{{else}}<span class="l13a-sc">{{score}}</span>{{/if}}</span><span class="l13a-k">{{label}}</span></button>{{/each}}
+        <div class="l13a-brk"><span>PD</span><i style="{{rail.abil.pdDot}}"></i></div>
+        {{#each rail.abil.bottom}}<button type="button" class="l13a-ab" data-action="ability" data-ability="{{key}}" {{#unless @root.canAct}}disabled{{/unless}}><span class="l13a-md">{{{svg}}}<b>{{mod}}</b>{{#if @root.edit}}<input class="l13a-sc" type="number" name="system.abilities.{{key}}.value" value="{{srcScore}}">{{else}}<span class="l13a-sc">{{score}}</span>{{/if}}</span><span class="l13a-k">{{label}}</span></button>{{/each}}
+        <div class="l13a-brk"><span>MD</span><i style="{{rail.abil.mdDot}}"></i></div>
+      </div>
+
+      {{#if rail.icons.length}}
+      <div class="l13a-st">{{L.Icons}}</div>
+      <div class="l13a-icons">
+        {{#each rail.icons}}
+        <div class="l13a-ic"><span class="l13a-med">◆</span><span class="l13a-rel {{rel}}">{{relSign}}</span><button type="button" class="l13a-icn" data-action="iconRoll" data-key="{{key}}" {{#unless @root.canAct}}disabled{{/unless}}>{{name}}</button>
+          <span class="l13a-dd">{{#each dice}}<button type="button" class="l13a-d6 {{cls}}" data-action="iconDie" data-key="{{../key}}" data-i="{{i}}" data-v="{{v}}" {{#unless @root.canAct}}disabled{{/unless}}></button>{{/each}}</span></div>
+        {{/each}}
+      </div>
+      {{/if}}
+    </aside>
+
+    {{!-- ================= PANE ================= --}}
+    <section class="l13a-pane">
+      <nav class="l13a-tabs">{{#each tabs}}<button type="button" class="{{#if active}}on{{/if}}" data-action="tab" data-tab="{{id}}">{{label}}</button>{{/each}}</nav>
+      <div class="l13a-scroll">
+
+      {{#if tab.combat}}
+        <div class="l13a-strip">
+          {{#each combat.strip.acts}}<button type="button" class="l13a-act{{#if used}} used{{/if}}" data-action="turnAction" data-key="{{key}}" data-tooltip="{{tip}}" {{#unless @root.combat.strip.canAct}}disabled{{/unless}}>{{label}}</button>{{/each}}
+          {{#if combat.strip.res.length}}<span class="l13a-vsep"></span>{{/if}}
+          {{#each combat.strip.res}}
+            {{#if toggle}}<button type="button" class="l13a-tgl{{#if on}} on{{/if}}" data-action="resToggle" data-path="{{path}}" {{#unless canAct}}disabled{{/unless}}><i>{{#if on}}✓{{/if}}</i>{{label}}</button>{{/if}}
+            {{#if counter}}<span class="l13a-res"><span class="l13a-lab">{{label}}</span>{{#if canAct}}<button type="button" class="l13a-stp" data-action="resStep" data-path="{{path}}" data-step="-1">−</button>{{/if}}<b class="l13a-resv">{{value}}{{#if max}}<small>/{{max}}</small>{{/if}}</b>{{#if canAct}}<button type="button" class="l13a-stp" data-action="resStep" data-path="{{path}}" data-step="1" {{#if max}}data-max="{{max}}"{{/if}}>+</button>{{/if}}
+              {{#if command}}{{#if canAct}}<button type="button" class="l13a-roll" data-action="command" data-dice="d4">d4</button><button type="button" class="l13a-roll" data-action="command" data-dice="d3">d3</button>{{/if}}{{/if}}</span>{{/if}}
+            {{#if pool}}<span class="l13a-res"><span class="l13a-lab">{{label}}</span><span class="l13a-pips">{{#each dots}}<button type="button" class="l13a-dot{{#if on}} on{{/if}}" data-action="resStep" data-path="{{../path}}" data-max="{{../max}}" data-step="{{#if on}}-1{{else}}1{{/if}}" {{#unless @root.canAct}}disabled{{/unless}}></button>{{/each}}</span></span>{{/if}}
+            {{#if reroll}}<span class="l13a-res"><button type="button" class="l13a-roll" data-action="reroll" data-kind="{{kind}}" {{#unless canAct}}disabled{{/unless}}>{{label}}</button><b class="l13a-resv">{{value}}<small>/{{max}}</small></b></span>{{/if}}
+          {{/each}}
+          {{#if combat.strip.crit}}<span class="l13a-push l13a-sm">crit <b>{{combat.strip.crit}}</b></span>{{/if}}
+        </div>
+
+        {{#if combat.basics.length}}
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-pin">{{{header.pin}}}</span><span class="l13a-gn">{{L.BasicAttacks}}</span></div>
+          <div class="l13a-list">{{#each combat.basics}}{{{this}}}{{/each}}</div>
+        </div>
+        {{/if}}
+
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.CombatActions}}</span>
+            {{#if canAct}}<span class="l13a-r"><button type="button" class="l13a-pill" data-action="rest" data-rest="quick">{{L.QuickRest}}</button><button type="button" class="l13a-pill" data-action="rest" data-rest="full">{{L.FullHeal}}</button></span>{{/if}}</div>
+          <div class="l13a-acts">
+            <div class="l13a-pr u-action"><i class="l13a-ub"></i><span class="l13a-at">{{combat.actions.rally.act}}</span><span class="l13a-mid">{{#if canAct}}<button type="button" class="l13a-n" data-action="rally">{{combat.actions.rally.label}}</button>{{else}}<span class="l13a-n">{{combat.actions.rally.label}}</span>{{/if}}</span>{{#if combat.actions.rally.free}}<span class="l13a-sm"><b>{{combat.actions.rally.freeLabel}}</b></span>{{else}}<button type="button" class="l13a-roll" data-action="save" data-kind="normal" {{#unless canAct}}disabled{{/unless}}>{{combat.actions.rally.save}}</button>{{/if}}</div>
+            <div class="l13a-pr u-action"><i class="l13a-ub"></i><span class="l13a-at">{{combat.actions.disengage.act}}</span><span class="l13a-mid"><span class="l13a-n">{{combat.actions.disengage.label}}</span></span><button type="button" class="l13a-roll" data-action="disengage" {{#unless canAct}}disabled{{/unless}}>{{combat.actions.disengage.target}}</button></div>
+            <div class="l13a-pr u-action"><i class="l13a-ub"></i><span class="l13a-at">{{combat.actions.intercept.act}}</span><span class="l13a-mid"><span class="l13a-n">{{combat.actions.intercept.label}}</span></span><span></span></div>
+            <div class="l13a-pr u-action"><i class="l13a-ub"></i><span class="l13a-at">{{combat.actions.assist.act}}</span><span class="l13a-mid"><span class="l13a-n">{{combat.actions.assist.label}}</span></span><span class="l13a-sm"><b>{{combat.actions.assist.bonus}}</b></span></div>
+          </div>
+        </div>
+
+        {{#each combat.groups}}
+        <div class="l13a-grp" data-group="{{key}}">
+          <div class="l13a-gh{{#unless open}} closed{{/unless}}"><button type="button" class="l13a-ghb" data-action="toggleGroup" data-group="{{key}}"><span class="l13a-car">{{#if open}}▼{{else}}▶{{/if}}</span><span class="l13a-gn">{{label}}</span>{{#unless open}}<span class="l13a-sm">{{count}}</span>{{/unless}}</button>
+            <span class="l13a-r">{{#if filters}}{{#each filters}}<button type="button" class="l13a-pill{{#if on}} on{{/if}}" data-action="filter" data-filter="{{id}}">{{label}}</button>{{/each}}{{/if}}
+              {{#if @root.edit}}<button type="button" class="l13a-ibtn" data-action="itemCreate" data-item-type="power" data-group-type="{{create.groupType}}" data-power-type="{{create.powerType}}" data-tooltip="{{@root.L.Create}}"><i class="fa-solid fa-plus"></i></button>{{/if}}</span></div>
+          {{#if open}}<div class="l13a-list">{{#each rows}}{{{this}}}{{/each}}</div>{{/if}}
+        </div>
+        {{/each}}
+        {{#unless combat.hasPowers}}<p class="l13a-none">{{L.NoPowers}}</p>{{/unless}}
+        {{#if edit}}<div class="l13a-foot">
+          <button type="button" class="l13a-btn" data-action="itemCreate" data-item-type="power"><i class="fa-solid fa-plus"></i> {{L.Create}}</button>
+          {{#if combat.showImport}}<button type="button" class="l13a-btn" data-action="importPowers"><i class="fa-solid fa-file-import"></i> {{L.ImportPowers}}</button>{{/if}}
+        </div>{{/if}}
+      {{/if}}
+
+      {{#if tab.features}}
+        {{#each features.groups}}
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{label}}</span>
+            <span class="l13a-r">{{#if @root.edit}}<button type="button" class="l13a-ibtn" data-action="itemCreate" data-item-type="power" data-group-type="{{create.groupType}}" data-power-type="{{create.powerType}}" data-tooltip="{{@root.L.Create}}"><i class="fa-solid fa-plus"></i></button>{{/if}}</span></div>
+          <div class="l13a-list">{{#each rows}}{{{this}}}{{else}}<p class="l13a-none">{{@root.L.None}}</p>{{/each}}</div>
+        </div>
+        {{/each}}
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.IncrementalAdvances}}</span></div>
+          <div class="l13a-advs">
+            {{#each features.advances}}
+              {{#if @root.edit}}<label class="l13a-chk" data-tooltip="{{hint}}"><input type="checkbox" name="{{path}}" {{#if on}}checked{{/if}}> {{label}}</label>
+              {{else}}{{#if on}}<span class="l13a-advon" data-tooltip="{{hint}}">▲ {{label}}</span>{{/if}}{{/if}}
+            {{/each}}
+          </div>
+        </div>
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.Effects}}</span>
+            <span class="l13a-r">{{#if editable}}<button type="button" class="l13a-ibtn" data-action="effect" data-op="create" data-tooltip="{{L.Create}}"><i class="fa-solid fa-plus"></i></button>{{/if}}</span></div>
+          <div class="l13a-list">
+            {{#each features.effects}}
+            <div class="l13a-eff{{#if disabled}} off{{/if}}" data-effect-id="{{id}}" {{#if @root.canAct}}draggable="true"{{/if}}><img src="{{img}}" alt=""><span class="l13a-en">{{name}}</span><span class="l13a-sm">{{till}}{{#if source}} · {{source}}{{/if}}</span>
+              {{#if @root.editable}}<span class="l13a-tools"><button type="button" class="l13a-ibtn" data-action="effect" data-op="toggle" data-tooltip="{{@root.L.Disabled}}"><i class="fa-solid {{#if disabled}}fa-toggle-off{{else}}fa-toggle-on{{/if}}"></i></button><button type="button" class="l13a-ibtn" data-action="effect" data-op="edit"><i class="fa-solid fa-pen"></i></button><button type="button" class="l13a-ibtn" data-action="effect" data-op="delete"><i class="fa-solid fa-trash"></i></button></span>{{/if}}</div>
+            {{else}}<p class="l13a-none">{{@root.L.None}}</p>
+            {{/each}}
+          </div>
+        </div>
+        {{#if features.build}}
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.Build}}</span></div>
+          <div class="l13a-build">
+            {{#each features.build.fields}}<label><span>{{label}}</span>{{#if number}}<input type="number" name="{{path}}" value="{{value}}">{{/if}}{{#if text}}<input type="text" name="{{path}}" value="{{value}}">{{/if}}{{#if bool}}<input type="checkbox" name="{{path}}" {{#if value}}checked{{/if}}>{{/if}}</label>{{/each}}
+          </div>
+          <div class="l13a-custom">
+            {{#each features.build.custom}}<label class="l13a-chk"><input type="checkbox" name="{{pEnabled}}" {{#if enabled}}checked{{/if}}></label><input type="text" name="{{pLabel}}" value="{{label}}" placeholder="{{key}}"><input type="number" name="{{pMax}}" value="{{max}}">{{/each}}
+          </div>
+        </div>
+        {{/if}}
+      {{/if}}
+
+      {{#if tab.iconsBackgrounds}}
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.Backgrounds}}</span></div>
+          <div class="l13a-list">
+            {{#each ib.bgs}}
+            <div class="l13a-bg">
+              {{#if @root.ib.edit}}<input type="checkbox" name="{{pActive}}" {{#if active}}checked{{/if}} data-tooltip="{{@root.L.Active}}"><input type="text" class="l13a-grow" name="{{pName}}" value="{{name}}" placeholder="{{@root.L.Name}}"><input type="number" class="l13a-w4" name="{{pBonus}}" value="{{bonus}}">
+              {{else}}<span class="l13a-bgn">{{name}}</span><span class="l13a-cr">{{bonusLabel}}</span>{{#if @root.ib.canAct}}<button type="button" class="l13a-rbtn" data-action="background" data-name="{{name}}" data-tooltip="{{@root.L.Roll}}"><i class="fa-solid fa-dice-d20"></i></button>{{/if}}{{/if}}
+            </div>
+            {{else}}<p class="l13a-none">{{@root.L.None}}</p>
+            {{/each}}
+          </div>
+        </div>
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.Icons}}</span></div>
+          <div class="l13a-list">
+            {{#each ib.icons}}
+            <div class="l13a-icrow">
+              {{#if @root.ib.edit}}<input type="checkbox" name="{{pActive}}" {{#if active}}checked{{/if}}><input type="text" class="l13a-grow" name="{{pName}}" value="{{name}}" placeholder="{{@root.L.Name}}">
+                <select name="{{pRel}}">{{#each rels}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select><input type="number" class="l13a-w4" name="{{pBonus}}" value="{{srcBonus}}">
+              {{else}}<span class="l13a-rel {{rel}}">{{relSign}}</span><span class="l13a-bgn">{{name}}</span><span class="l13a-sm">{{relLabel}} · {{bonus}}</span>
+                <span class="l13a-dd">{{#each dice}}<button type="button" class="l13a-d6 {{cls}}" data-action="iconDie" data-key="{{../key}}" data-i="{{i}}" data-v="{{v}}" {{#unless @root.ib.canAct}}disabled{{/unless}}></button>{{/each}}</span>
+                {{#if @root.ib.canAct}}<button type="button" class="l13a-rbtn" data-action="iconRoll" data-key="{{key}}" data-tooltip="{{@root.L.Roll}}"><i class="fa-solid fa-dice-d6"></i></button>{{/if}}{{/if}}
+            </div>
+            {{else}}<p class="l13a-none">{{@root.L.None}}</p>
+            {{/each}}
+          </div>
+        </div>
+      {{/if}}
+
+      {{#if tab.gear}}
+        {{#unless gear.hideCoins}}
+        <div class="l13a-coins">
+          {{#each gear.coins}}<label class="l13a-coin c-{{key}}"><span class="l13a-lab">{{label}}</span>{{#if @root.gear.canAct}}<input class="l13a-plain" type="number" name="{{path}}" value="{{value}}" min="0">{{else}}<b>{{value}}</b>{{/if}}</label>{{/each}}
+        </div>
+        {{/unless}}
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.Equipment}}</span>
+            <span class="l13a-r">{{#if gear.edit}}<button type="button" class="l13a-ibtn" data-action="itemCreate" data-item-type="equipment" data-tooltip="{{L.Create}}"><i class="fa-solid fa-plus"></i></button>{{/if}}</span></div>
+          <div class="l13a-list">
+            {{#each gear.equipment}}
+            <div class="l13a-item" data-item-id="{{id}}" {{#if canAct}}draggable="true"{{/if}}>
+              <div class="l13a-pr l13a-gear u-{{ucls}}{{#unless active}} inactive{{/unless}}"><i class="l13a-ub"></i>
+                <button type="button" class="l13a-act-pip{{#if active}} on{{/if}}" data-action="toggleActive" data-tooltip="{{@root.L.Active}}" {{#unless canAct}}disabled{{/unless}}></button>
+                <span class="l13a-mid"><span class="l13a-n">{{name}}</span><span class="l13a-s">{{bonuses}}{{#if chakra}} · {{chakra}}{{/if}}</span></span>
+                {{{marks}}}
+                <span class="l13a-tools">{{#if edit}}<button type="button" class="l13a-ibtn" data-action="itemEdit"><i class="fa-solid fa-pen"></i></button><button type="button" class="l13a-ibtn" data-action="itemDelete"><i class="fa-solid fa-trash"></i></button>{{/if}}{{#if canAct}}<button type="button" class="l13a-rbtn" data-action="rollItem" data-tooltip="{{@root.L.Roll}}"><i class="fa-solid fa-comment"></i></button>{{/if}}</span>
+              </div>
+            </div>
+            {{else}}<p class="l13a-none">{{@root.L.None}}</p>
+            {{/each}}
+          </div>
+        </div>
+        <div class="l13a-grp">
+          <div class="l13a-gh"><span class="l13a-car">▼</span><span class="l13a-gn">{{L.Loot}}</span>
+            <span class="l13a-r">{{#if gear.edit}}<button type="button" class="l13a-ibtn" data-action="itemCreate" data-item-type="loot" data-tooltip="{{L.Create}}"><i class="fa-solid fa-plus"></i></button><button type="button" class="l13a-ibtn" data-action="itemCreate" data-item-type="tool" data-tooltip="{{L.Create}}"><i class="fa-solid fa-screwdriver-wrench"></i></button>{{/if}}</span></div>
+          <div class="l13a-list">
+            {{#each gear.loot}}
+            <div class="l13a-item" data-item-id="{{id}}" {{#if canAct}}draggable="true"{{/if}}>
+              <div class="l13a-pr l13a-gear u-other"><i class="l13a-ub"></i><img class="l13a-img" src="{{img}}" alt="">
+                <span class="l13a-mid"><span class="l13a-n">{{name}}</span>{{#if price}}<span class="l13a-s">{{price}}</span>{{/if}}</span>
+                <span class="l13a-sm">{{#if qty}}×{{qty}}{{/if}}</span>
+                <span class="l13a-tools">{{#if edit}}<button type="button" class="l13a-ibtn" data-action="itemEdit"><i class="fa-solid fa-pen"></i></button><button type="button" class="l13a-ibtn" data-action="itemDelete"><i class="fa-solid fa-trash"></i></button>{{/if}}{{#if canAct}}<button type="button" class="l13a-rbtn" data-action="rollItem" data-tooltip="{{@root.L.Roll}}"><i class="fa-solid fa-comment"></i></button>{{/if}}</span>
+              </div>
+            </div>
+            {{else}}<p class="l13a-none">{{@root.L.None}}</p>
+            {{/each}}
+          </div>
+        </div>
+      {{/if}}
+
+      {{#if tab.notes}}
+        {{#if edit}}
+          <div class="l13a-grp"><div class="l13a-gh"><span class="l13a-gn">{{L.OneUniqueThing}}</span></div>
+            <prose-mirror name="system.details.out.value" value="{{header.outSrc}}" toggled>{{{header.out}}}</prose-mirror></div>
+          <div class="l13a-grp"><div class="l13a-gh"><span class="l13a-gn">{{L.Biography}}</span></div>
+            <prose-mirror name="system.details.biography.value" value="{{bioSrc}}" toggled>{{{bio}}}</prose-mirror></div>
+        {{else}}
+          <div class="l13a-grp"><div class="l13a-gh"><span class="l13a-gn">{{L.Biography}}</span></div>
+            <div class="l13a-prose">{{{bio}}}</div></div>
+        {{/if}}
+      {{/if}}
+      </div>
+    </section>
+  </div>
+  {{/if}}
+</div>

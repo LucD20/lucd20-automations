@@ -4584,10 +4584,11 @@ the brief; style guide; the system's data paths and chat pipeline). Proposed:
 - light "book page" and dark "plum damask" styles that follow Foundry's theme (owner 2026-12-16: plum damask, not the first "gilded night", which looked like 2d12).
 Nothing is built until the owner picks from the mockups.
 
-**Mockups** (`docs/mockups/13a-*.html` / `.png`, light and dark side by side, made-up content):
+**Mockups** (`docs/mockups/13a-*.html` / `.png`, light and dark side by side; real 2e powers, spells, icons and numbers, effects worded short in our own words; hero names invented):
 `13a-sheet-rail` (recommended), `13a-sheet-dashboard` (the official sheet's grid, for comparison),
-`13a-power-cards`, `13a-chat-attack` (attack first, damage in the same card after "Roll damage";
-GM vs player view), `13a-npc` (stat block: GM, player, mooks, boss, edit), `13a-chat-other` (saves,
+`13a-power-cards`, `13a-chat-attack` (the message is the card; attack first, then "Roll damage" fills one
+`Apply | ½ | ×2 | Heal` control per target, ticked conditions go on with Apply; GM vs player view),
+`13a-npc` (paused until the owner sends the GMG PDF), `13a-chat-other` (saves,
 recovery, death save, recharge, icons, rests, end of turn). Shared tokens: `13a-base.css`.
 
 Questions for the owner:

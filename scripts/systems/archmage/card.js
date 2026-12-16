@@ -231,3 +231,18 @@ export function isMookOrWeakling(actor) {
 export function levelOf(actor) {
   return Number(actor?.system?.attributes?.level?.value) || 0;
 }
+
+/*
+ * No-trigger attacks (2e): an opportunity attack rolled from our card ignores natural-roll riders and
+ * talents. The roller's client marks the actor just before rolling; its next attack card takes the mark
+ * (flag `noTrigger`), which Apply Attack Results reads.
+ */
+const noTrigger = new Map(); // actor uuid → time
+export function markNoTrigger(actor) {
+  if (actor?.uuid) noTrigger.set(actor.uuid, Date.now());
+}
+export function takeNoTrigger(actorUuid) {
+  const t = noTrigger.get(actorUuid);
+  noTrigger.delete(actorUuid);
+  return !!t && Date.now() - t < 60000;
+}

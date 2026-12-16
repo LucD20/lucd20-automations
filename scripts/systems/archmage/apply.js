@@ -54,7 +54,9 @@ export function resolveAttack(message, options = {}) {
     if (outcome === "fumble" || outcome === "unknown") continue;
 
     const side = outcome === "miss" ? card.miss : card.hit;
-    entry.effects = [...side.effects, ...card.triggers.filter(t => triggerFires(t, roll.natural, outcome)).flatMap(t => t.effects)];
+    const noTrigger = !!message.getFlag?.(MODULE_ID, "noTrigger");
+    entry.effects = [...side.effects, ...(noTrigger ? [] : card.triggers.filter(t => triggerFires(t, roll.natural, outcome)).flatMap(t => t.effects))];
+    if (noTrigger) entry.notes.push(L("NoteNoTrigger"));
     if (side.damage === null || side.damage === undefined) continue;
     let damage = side.damage * (outcome === "crit" ? 2 : 1);
     if (outcome === "crit") entry.notes.push(L("NoteCrit"));

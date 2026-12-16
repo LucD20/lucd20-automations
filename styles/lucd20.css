@@ -3248,3 +3248,5 @@ blockquote.lucd20-chron-table { margin: 0.4rem 0; padding: 0.2rem 0.75rem; borde
 .lucd20-am-summary.lucd20-am-undone { opacity: 0.5; text-decoration: line-through; }
 .lucd20-am-undo { margin-top: 4px; }
 .lucd20-am-mob { margin-left: 6px; padding: 0 4px; border-radius: 3px; font-size: 0.8em; background: rgba(120, 120, 120, 0.35); }
+.lucd20-am-oa-buttons { display: flex; gap: 4px; }
+.lucd20-am-oa-passed, .lucd20-am-oa-used { opacity: 0.6; }

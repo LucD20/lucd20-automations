@@ -152,6 +152,24 @@
           }
         }
       },
+      "archmageEngagement": {
+        "Name": "Engagement and Opportunity Attacks",
+        "Hint": "On a square grid, hostile tokens next to each other are engaged. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
+        "Setting": {
+          "ranged": {
+            "Name": "Ranged attacks provoke",
+            "Hint": "A ranged attack or spell (not close-quarters) made while engaged provokes from every engaged enemy (2e)."
+          },
+          "disengageHint": {
+            "Name": "Disengage reminder",
+            "Hint": "When the disengage check opens, a note says how many enemies are engaged and the penalty (−1 for each beyond the first)."
+          },
+          "sound": {
+            "Name": "Sound",
+            "Hint": "A short \"shing\" when a planned move would provoke another enemy."
+          }
+        }
+      },
       "archmageMooks": {
         "Name": "Mooks",
         "Hint": "Tokens of the same mook actor (role Mook) on a scene form a mob that shares its damage: damage beyond what drops one mook carries on to the next (the most hurt first, then the nearest), so one hit can fell several, even out of reach. The mob is staggered when half its mooks are down, not before. Hidden and linked tokens are left out. Runs on the GM's client.",
@@ -2115,6 +2133,7 @@
         "NoteTwoWeapon": "natural 2 with two weapons: a hit",
         "NoteVulnerable": "vulnerable +{bonus}",
         "NoteResisted": "resists {type} {min}+: halved",
+        "NoteNoTrigger": "no-trigger attack: riders ignored",
         "Outcome": {
           "hit": "hit",
           "crit": "crit",
@@ -2150,6 +2169,15 @@
         "Fell": "The damage carries over: {names} fall.",
         "Left": "{alive} of {total} still standing.",
         "Tracker": "Mooks of this mob still standing / all of them"
+      },
+      "Engagement": {
+        "Title": "Opportunity attack",
+        "Moved": "{threat} may make an opportunity attack against {mover}, who moved away.",
+        "Ranged": "{threat} may make an opportunity attack against {mover}, who attacked at range while engaged.",
+        "Attack": "Attack",
+        "Pass": "Pass",
+        "NoAttack": "{name} has no melee attack to use.",
+        "DisengageHint": "Engaged with {count}: take −{penalty} on the disengage check."
       }
     },
     "PF2eRules": {

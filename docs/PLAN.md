@@ -4593,3 +4593,32 @@ great"); the automation here does not touch sheets.
   combat tracker shows "living / all" next to each mook of a mob of two or more.
 - Ongoing damage on mooks: already skipped by Turn Automation.
 - Test 87.
+
+### 31.8 Engagement and opportunity attacks (v0.98.0, owner 2026-12-16: "continue with engagement")
+
+`archmageEngagement` (`scripts/systems/archmage/engagement.js`), item 6 of 31.3. On by default, for
+everyone (the marks show on each client).
+
+- **Engaged** = hostile tokens next to each other on a square grid (the tables use a grid; 13th Age
+  itself has none). Friendly (1) against hostile (−1) dispositions; neutral tokens never engage.
+- **Moving away provokes:** a step that takes the mover out of the squares next to an engaged enemy.
+  Sliding around an enemy while staying next to it does not. Teleport-type moves (blink, displace)
+  never do. A successful disengage check frees the mover from every enemy engaged at that moment, for
+  the rest of its turn (combatant flag `amDisengaged`, keyed by round and turn).
+- **Ranged attacks provoke (2e):** a power whose Range says "ranged" (not close-quarters), or a monster
+  action named "R: …", made while engaged: every engaged enemy may attack. Option.
+- **Who can't:** stunned, helpless, unconscious, grabbed or dead enemies, an enemy on its own turn, or
+  one that already had a card against that creature this turn (combat flag `amOA`).
+- **Marks while dragging:** the D&D 4e warning's look (a "!" on the enemy, an arrow to the square left),
+  with the "shing". Players only get marks for enemies they can see.
+- **Cards:** posted by the GM's client to the enemy's controllers (GM only when the mover is a hidden
+  token). **Attack** targets the mover and rolls the enemy's melee attack (a monster's first action
+  that is not "R:"/"C:"; a PC's basic melee attack), marked as a **no-trigger attack**: the card gets
+  `flags.lucd20-automations.noTrigger` and Apply Attack Results skips its trigger rows. **Pass** closes
+  the card. Not done: a monster's no-trigger attack rolling several d20s and keeping the best (it rolls
+  its normal attack; the GM ignores the riders, which Apply already does).
+- **Disengage:** when the system's check opens, a notice says how many enemies are engaged and the
+  penalty (−1 for each beyond the first); the system's own dialog has the penalty buttons.
+- **Not yet:** intercepting (an unengaged creature stopping a mover with its interrupt action), and
+  "moving past" an enemy without ever being next to it. Both wait for the action tracker (item 7).
+- Test 88.

@@ -4573,3 +4573,23 @@ great"); the automation here does not touch sheets.
   and start run in order (a queue), so the cards come out in turn order. Not yet: grab damage, rage,
   bard songs, confused (they need the class / condition work).
 - Test 86.
+
+### 31.7 Mooks (v0.97.0, owner 2026-12-16: "continue with mooks")
+
+`archmageMooks` (`scripts/systems/archmage/mooks.js`), item 4 of 31.3. GM-only, on by default.
+
+- **The mob:** every visible, unlinked token of the same actor on a scene whose role (or second role)
+  is Mook. Hidden tokens are left out (they are not in the fight yet, and overflow onto them would give
+  them away); linked tokens share one HP and cannot form a mob. Two separate mobs of the same mook
+  actor on one scene count as one (not handled; rare).
+- **Overflow:** on the active GM's client, whatever applied the damage (our Apply Attack Results, the
+  system's damage menu, the token HUD). When a mook goes below 0 HP, it is set to 0 and the rest
+  carries on to the next living mook, the most hurt first, then the nearest. Several can fall to one
+  hit, even out of reach. Damage is read from `updateActor` and `updateToken` (delta) against the last
+  known HP; our own writes are not counted as damage.
+- **Mob staggered:** once half the mob is down, every living mook gets Staggered, and none before. The
+  system marks a single mook staggered by its own HP; that is undone after each change.
+- **Card and tracker:** a card names the mooks that fell to the overflow, with how many are left. The
+  combat tracker shows "living / all" next to each mook of a mob of two or more.
+- Ongoing damage on mooks: already skipped by Turn Automation.
+- Test 87.

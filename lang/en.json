@@ -152,6 +152,24 @@
           }
         }
       },
+      "archmageMooks": {
+        "Name": "Mooks",
+        "Hint": "Tokens of the same mook actor (role Mook) on a scene form a mob that shares its damage: damage beyond what drops one mook carries on to the next (the most hurt first, then the nearest), so one hit can fell several, even out of reach. The mob is staggered when half its mooks are down, not before. Hidden and linked tokens are left out. Runs on the GM's client.",
+        "Setting": {
+          "staggered": {
+            "Name": "Mob staggered",
+            "Hint": "Every living mook is Staggered once half the mob is down, and none before."
+          },
+          "card": {
+            "Name": "Card",
+            "Hint": "A chat card names the mooks the overflow damage dropped."
+          },
+          "tracker": {
+            "Name": "Count in the combat tracker",
+            "Hint": "Living / all next to each mook of a mob."
+          }
+        }
+      },
       "archmageTurns": {
         "Name": "Turn Automation",
         "Hint": "At the end of a creature's turn its ongoing damage is dealt and a save is rolled for each save-ends effect, which is removed on a success. At the start of a PC's turn at 0 HP or below, the 2e death save (15 or less: a skull; 16–19: a recovery and up; 20+: up and acts). Stunned creatures roll their 2e hard save. A PC at negative half its HP, or at its last skull, dies. Runs on the GM's client; the card is GM-only for hidden tokens. The system's own end-of-turn card stays; you no longer need its save buttons.",
@@ -2126,6 +2144,12 @@
         "Dead": "Dead.",
         "StunnedOk": "Stunned: hard save {total}, may take one action this turn (still stunned)",
         "StunnedFail": "Stunned: hard save {total}, no actions this turn"
+      },
+      "Mooks": {
+        "Title": "Mook overflow",
+        "Fell": "The damage carries over: {names} fall.",
+        "Left": "{alive} of {total} still standing.",
+        "Tracker": "Mooks of this mob still standing / all of them"
       }
     },
     "PF2eRules": {

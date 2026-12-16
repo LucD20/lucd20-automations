@@ -4654,7 +4654,7 @@ Owner feedback on the mockups (2026-12-16):
 ### 31.9 Built: 13th Age Character Sheet (`archmageSheet`, v0.97.0)
 
 `scripts/systems/archmage/sheet.js`, `templates/archmage/sheet.hbs`, `styles/archmage-sheet.css`, test 88.
-The "power rail" layout (owner's recommended pick; the dashboard stays a mockup). An AppV2 sheet for
+The "power rail" layout (owner confirmed 2026-12-16; the dashboard stays a mockup). An AppV2 sheet for
 `character`, not the default: picked per actor ("LucD20 13th Age"); switched off it is unregistered and open
 copies close. Reads the system's data paths, writes stored fields only, rolls through the system's methods
 (item roll, recharge, saves, recovery, rests, disengage, icons). Power rows are generated from the fields and

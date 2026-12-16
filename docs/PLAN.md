@@ -4676,3 +4676,35 @@ does the bookkeeping (GM request `archmageRally`).
   (a dialog asks which) until the round ends; the first use in a battle, by anyone, is +2 (combat
   flag `amSpirit`). A dying character (death saves) can't: it still has rolls to make.
 - Test 90.
+
+### 31.11 End of Battle and the Arc (v1.1.0, owner 2026-12-16: "continue with end of battle and the arc")
+
+`archmageBattle` (`scripts/systems/archmage/battle.js`), items 4–5 of 31.3. GM only, on by default.
+
+What the system already does (1.42.1), so we don't: on encounter deletion it clears PCs' temp HP,
+deletes effects timed to the battle, and posts its end-of-battle effects card; `ActorArchmage#restQuick`
+(recoveries until unstaggered, recharge rolls, per-battle powers back, 2e skulls down to one) and
+`#restFull` (HP, recoveries, all powers, skulls, desperate flag, EndOfArc effects; the out-of-recoveries
+penalty is redone by the system whenever recoveries change).
+
+Added, on the active GM's client when an encounter that had started is deleted:
+- **Harmful effects end** (2e): on each PC (not dead), the effects still there that carry a harmful
+  condition (not dead / staggered / invisible), ongoing damage, a save-ends duration, or a negative
+  change, unless Infinite / EndOfArc (the negative-recoveries penalty stays) or our assist / spirit
+  bonus. Run 300 ms after the system's own step, deleting only what is still there.
+- **Dying PCs** (0 HP or below, not dead) spend a recovery as if a death save succeeded.
+- **Battle count** toward the arc: world setting `archmageArc` {arc, battles}; "battles per arc"
+  option (4; 3 for hard ones). A GM-whispered card lists what ended, "battle N of 4 in arc A", and
+  "the party has earned a full heal-up" once reached; buttons: don't count / count once / count twice
+  (brutal), and Quick Rest for the party (the system's `restQuick` for each living PC of that battle).
+- **Retreat** (chat menu, GM, during an encounter): confirm, flag the encounter, delete it; the card
+  says it was a retreat (a narrative loss) and counts it.
+- **Full Heal-Up** (chat menu, GM, outside an encounter): confirm (shows the count), the system's
+  `restFull` for every living player-owned character, icon dice for the new arc through the system's
+  own roller (`sheet.rollAndDisplayIconDice`, active icons; option), the arc number +1 and the count to
+  0; a GM card names dead PCs (not healed) and heroes with no 5 or 6 (a consolation connection with a
+  twist, GM's pick).
+- Not done: potions restocked, casters re-choosing spells, connections lost reminders, honorable
+  combat, the "staggered PC must use a recovery" choice (the system's quick rest spends until
+  unstaggered).
+- Test 91.

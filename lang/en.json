@@ -208,6 +208,32 @@
           }
         }
       },
+      "archmageBattle": {
+        "Name": "End of Battle and the Arc",
+        "Hint": "When an encounter ends: the conditions, ongoing damage and save-ends effects still on a PC end, and a dying PC spends a recovery as if a death save succeeded. A GM card counts the battle toward the arc (once, twice for a brutal one, or not at all) and has Quick Rest for the party (the system's routine). Chat menu: Retreat during an encounter (it still counts), and Full Heal-Up outside one (the system's routine for every player character, a new arc, the icon dice rolled).",
+        "Setting": {
+          "effects": {
+            "Name": "End harmful effects",
+            "Hint": "Remove conditions, ongoing damage and save-ends effects from PCs when the encounter ends (the system already ends effects timed to the battle)."
+          },
+          "dying": {
+            "Name": "Dying PCs get up",
+            "Hint": "A PC at 0 HP or below (not dead) spends a recovery when the encounter ends."
+          },
+          "counter": {
+            "Name": "Battle count",
+            "Hint": "Count battles toward the arc's full heal-up, with buttons on the end-of-battle card."
+          },
+          "battlesPerArc": {
+            "Name": "Battles per arc",
+            "Hint": "Four, or three if they were hard ones. The card says when the arc is earned; the GM decides."
+          },
+          "iconDice": {
+            "Name": "Icon dice at heal-up",
+            "Hint": "Roll every player character's icon dice for the new arc, with the system's roller."
+          }
+        }
+      },
       "archmageEngagement": {
         "Name": "Engagement and Opportunity Attacks",
         "Hint": "On a square grid, hostile tokens next to each other are engaged. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
@@ -2280,6 +2306,31 @@
           "pd": "PD",
           "md": "MD"
         }
+      },
+      "Battle": {
+        "Speaker": "End of battle",
+        "Title": "End of battle",
+        "RetreatTitle": "Retreat",
+        "RetreatLine": "The party retreats with its fallen: a narrative loss. The battle still counts.",
+        "RetreatAsk": "End this encounter as a retreat? The party escapes, carrying the fallen, and suffers a narrative loss.",
+        "RetreatControl": "Retreat",
+        "HealUpControl": "Full Heal-Up",
+        "Dying": "{name} was dying: spends a recovery and gets up.",
+        "Ended": "{name}: {effects} ended.",
+        "Counted": "Battle {n} of {of} in arc {arc}.",
+        "CountedTwice": "Counted twice (brutal): {n} of {of} in arc {arc}.",
+        "NotCounted": "Not counted: {n} of {of}.",
+        "ArcEarned": "The party has earned a full heal-up (Automations menu, outside an encounter).",
+        "CountNone": "Don't count",
+        "CountOnce": "Count once",
+        "CountTwice": "Count twice",
+        "QuickRest": "Quick rest for the party",
+        "Rested": "Quick rest done",
+        "HealUpTitle": "Full heal-up",
+        "HealUpAsk": "Full heal-up for every player character and start a new arc? Battles this arc: {n} of {of} (arc {arc}).",
+        "HealUpLine": "Everyone is back to full. Arc {arc} begins.",
+        "HealUpDead": "{name} is dead: not healed.",
+        "Consolation": "No 5 or 6 on the icon dice: {names}. Each gets one connection with an icon the GM picks, with a twist."
       }
     },
     "PF2eRules": {

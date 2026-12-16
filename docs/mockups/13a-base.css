@@ -1,4 +1,4 @@
-/* 13th Age 2e mockups: shared tokens (docs/design/13th-age/style-guide.md §3). Light = "book page", dark = "gilded night". */
+/* 13th Age 2e mockups: shared tokens (docs/design/13th-age/style-guide.md §3). Light = "book page", dark = "plum damask". */
 @import url("https://fonts.googleapis.com/css2?family=Almendra+SC&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Sofia+Sans+Condensed:wght@400;500;600;700&display=swap");
 .l13a {                                  /* LIGHT: book page */
   --l13a-paper:      #FBF3E4;  /* window/body background (book cream) */

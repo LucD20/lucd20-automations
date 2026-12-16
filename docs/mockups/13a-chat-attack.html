@@ -27,14 +27,15 @@
   /* ---------- V14 chat log (sidebar) ---------- */
   .chatlog { padding: 6px 5px; border-radius: 4px; display: flex; flex-direction: column; gap: 6px; }
   .chatlog.theme-light { background: #cfc7b6; }
-  .chatlog.theme-dark  { background: #121016; }
+  .chatlog.theme-dark  { background: var(--l13a-paper); box-shadow: inset 0 0 0 1px var(--l13a-line); }   /* dark = plum damask: tokens only (the log carries .l13a) */
   .msg { border-radius: 5px; padding: 5px 5px 6px; }
   .theme-light .msg { background: #EDE7DA; border: 1px solid #b3a78f; color: #1e1a15; }
-  .theme-dark .msg  { background: #24212A; border: 1px solid #3d3843; color: #e6e0d4; }
+  .theme-dark .msg  { background: var(--l13a-paper-2); border: 1px solid var(--l13a-line); color: var(--l13a-ink); }
   .msg-h { display: flex; align-items: center; gap: 6px; margin: 0 1px 5px; font-family: "Sofia Sans Condensed", Signika, sans-serif; }
   .msg-h .av { width: 28px; height: 28px; border-radius: 4px; flex: none; color: #F4E9D2; }
   .theme-light .msg-h .av { box-shadow: 0 0 0 1px #8c7f68; }
-  .theme-dark .msg-h .av { box-shadow: 0 0 0 1px #5a5262; }
+  .theme-dark .msg-h .av { box-shadow: 0 0 0 1px var(--l13a-line); }
+  .theme-dark .msg-h .who span, .theme-dark .msg-h time { color: var(--l13a-muted); opacity: 1; }
   .msg-h .who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   .msg-h .who b { font-size: 14px; line-height: 1.1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .msg-h .who span { font-size: 11px; line-height: 1.2; opacity: .78; }
@@ -43,7 +44,7 @@
 
   /* ---------- page-level extra tokens ---------- */
   .l13a { --lit-ink: #2B221A; --b-hit: #2E6B2E; --b-miss: #9A2A2A; --chip-ink: var(--l13a-ink); }
-  .theme-dark .l13a { --lit-ink: #17130F; }
+  .theme-dark .l13a { --lit-ink: var(--l13a-on-crit); }
   .u-battle   { --u: var(--l13a-battle); }
   .u-recharge { --u: var(--l13a-recharge); }
   .u-atwill   { --u: var(--l13a-atwill); }
@@ -71,6 +72,7 @@
          clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%); }
   .d20::before { content: ""; position: absolute; inset: 1.5px; background: var(--fill); clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%); }
   .d20 b { position: relative; font: 700 14px/1 var(--l13a-f-ui); color: var(--num); font-variant-numeric: tabular-nums; }
+  .theme-dark .d20 { --edge: var(--l13a-navy); }   /* d20 face outline: mauve in dark */
   .d20.crit { --edge: #8C6E2E; --fill: #E3B341; --num: #2B1A00; }
   .d20.fumble { --edge: var(--l13a-miss); --fill: var(--l13a-card); --num: var(--l13a-miss); }
   .d20.old { opacity: .55; }
@@ -105,6 +107,7 @@
   .tri i { font-style: italic; font-weight: 600; }
   .tri.lit { background: var(--l13a-trigger-lit); border-left-color: var(--l13a-gold-rule); color: var(--lit-ink); }
   .tri.dim { opacity: .45; }
+  .theme-dark .tri.dim { opacity: .6; }   /* cream on plum card: .6 keeps the dim text at 5.9:1 */
   .tri .ncs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
   .nc { display: inline-flex; align-items: center; gap: 3px; font: 600 11px/16px var(--l13a-f-ui); padding: 0 6px 0 2px; border-radius: 8px;
         border: 1px solid #2B221A88; background: #FFF8EC99; color: var(--lit-ink); white-space: nowrap; }
@@ -583,7 +586,7 @@
 <section class="sec">
   <h2>5 · Reroll chip on a miss · "no-trigger attack" on an opportunity attack</h2>
   <div class="cols" data-cols="t-s5|light|Light, t-s5|dark|Dark"></div>
-  <p class="mock-note"><b>Reroll.</b> When the attacker has a reroll available (system setting <code>allowRerolls</code>, source on a talent or feat), a navy chip sits under the target row that missed: <i>Reroll (talent)</i> plus where it comes from and how many are left. It runs the system's own reroll on that inline roll; the card updates in place, the old d20 is struck through, and the chip becomes "reroll used". Because damage isn't rolled yet, there is nothing to throw away. With every target missed, <i>Roll damage</i> is hidden and <i>Miss damage</i> becomes the filled button. <b>No-trigger attack</b> (2e): opportunity attacks and similar (flag on the roll, or the alt-click dialog) get the label in the sub-line; every natural-roll trigger row is shown dim with one line saying why, so players don't hunt for a lit row. Crit range and hit / miss still work as normal.</p>
+  <p class="mock-note"><b>Reroll.</b> When the attacker has a reroll available (system setting <code>allowRerolls</code>, source on a talent or feat), a navy (mauve in dark) chip sits under the target row that missed: <i>Reroll (talent)</i> plus where it comes from and how many are left. It runs the system's own reroll on that inline roll; the card updates in place, the old d20 is struck through, and the chip becomes "reroll used". Because damage isn't rolled yet, there is nothing to throw away. With every target missed, <i>Roll damage</i> is hidden and <i>Miss damage</i> becomes the filled button. <b>No-trigger attack</b> (2e): opportunity attacks and similar (flag on the roll, or the alt-click dialog) get the label in the sub-line; every natural-roll trigger row is shown dim with one line saying why, so players don't hunt for a lit row. Crit range and hit / miss still work as normal.</p>
 </section>
 
 <script>
@@ -595,7 +598,7 @@
       col.className = "col" + (gap ? " gap" : "");
       col.innerHTML = `<p class="mock-label">${label}</p>`;
       const log = document.createElement("div");
-      log.className = `chatlog themed theme-${theme}`;
+      log.className = `chatlog l13a themed theme-${theme}`;   // .l13a here so the dark Foundry frame can use the tokens
       log.append(document.getElementById(id).content.cloneNode(true));
       col.append(log);
       host.append(col);

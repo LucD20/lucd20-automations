@@ -13,19 +13,18 @@ section.sect .mock-note { max-width: 632px; }
 /* ---------- Foundry V14 chat column (approximation) ---------- */
 .chat { width: 300px; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column; gap: 6px; border-radius: 4px;
   background: #D9D2C4; }
-.chat.theme-dark { background: #16151B; }
+.chat.theme-dark { background: var(--l13a-paper); box-shadow: inset 0 0 0 1px var(--l13a-line); }  /* dark = plum damask: tokens only (the column carries .l13a) */
 .msg { border-radius: 4px; padding: 4px 5px 5px; background: #EFE9DD; border: 1px solid #B5A992; }
-.chat.theme-dark .msg { background: #201F27; border-color: #3A3844; }
+.chat.theme-dark .msg { background: var(--l13a-paper-2); border-color: var(--l13a-line); }
 .mh { display: flex; align-items: baseline; gap: 6px; padding: 0 2px 4px; font: 600 12.5px "Signika", "Sofia Sans Condensed", sans-serif; color: #231C14; }
-.chat.theme-dark .mh { color: #E8E1D2; }
+.chat.theme-dark .mh { color: var(--l13a-ink); }
 .mh time { margin-left: auto; font-weight: 400; font-size: 11px; color: #5E5446; }
-.chat.theme-dark .mh time { color: #A39C8C; }
+.chat.theme-dark .mh time { color: var(--l13a-muted); }
 .mh .wh { font: 600 10px/14px "Sofia Sans Condensed", sans-serif; letter-spacing: .05em; text-transform: uppercase; padding: 0 5px; border-radius: 7px;
   background: #5B2D51; color: #FFF8EC; }
 
 /* ---------- 13A card skeleton (shared by every card here) ---------- */
 .l13a { --b-ok: #2E6B2E; --b-no: #9A2A2A; --shape: var(--l13a-navy); }
-.theme-dark .l13a { --shape: var(--l13a-gold); }
 .c13 { background: var(--l13a-card); border: 1px solid var(--l13a-line); border-radius: 3px; overflow: hidden; box-shadow: 0 1px 3px #0004;
   font: 13px/1.35 var(--l13a-f-ui); color: var(--l13a-ink); }
 .c13 > header { display: flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 8px; background: var(--band, var(--l13a-plum));
@@ -93,6 +92,7 @@ section.sect .mock-note { max-width: 632px; }
 .icr { display: grid; grid-template-columns: 18px 1fr 14px auto; gap: 6px; align-items: center; padding: 3px 0; }
 .icr + .icr { border-top: 1px dotted var(--l13a-line); }
 .med { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--l13a-gold); display: grid; place-items: center; color: var(--l13a-gold); }
+.theme-dark .med { border-color: var(--shape); }  /* medallion outline mauve in dark; the symbol stays gold */
 .med svg { width: 10px; height: 10px; }
 .icr .nm { font: 600 12.5px var(--l13a-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rel { font: 700 14px/1 var(--l13a-f-ui); text-align: center; }
@@ -132,9 +132,9 @@ section.sect .mock-note { max-width: 632px; }
 
 /* escalation system line */
 .sys { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 3px 0; font: 600 12.5px "Sofia Sans Condensed", sans-serif; letter-spacing: .03em; color: #3B3227; }
-.chat.theme-dark .sys { color: #D9CFBC; }
+.chat.theme-dark .sys { color: var(--l13a-ink); }
 .sys::before, .sys::after { content: ""; flex: 1; height: 1px; background: #9C8D72; }
-.chat.theme-dark .sys::before, .chat.theme-dark .sys::after { background: #4A3F30; }
+.chat.theme-dark .sys::before, .chat.theme-dark .sys::after { background: var(--l13a-line); }
 .ed { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: #A3202F; color: #fff; font: 700 12px "Sofia Sans Condensed", sans-serif;
   box-shadow: inset 0 0 0 1px #E3B341; }
 .ed.mini { width: 16px; height: 16px; font-size: 10px; border-radius: 3px; }
@@ -165,7 +165,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= SAVES ======================= -->
 <section class="sect"><h2>Save: easy / normal / hard, success and failure; ending an effect</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- actor.rollSave("easy"): message.rolls[0]; target 6 (easy) / 11 (normal) / 16 (hard); + system.attributes.saves.bonus -->
  <div class="msg"><div class="mh">Tamsin Reed<time>2m</time></div>
   <div class="c13 l13a"><header><svg class="hi"><use href="#shield"/></svg><h4>Save</h4><span class="meta">Easy 6+</span></header>
@@ -189,7 +189,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= RECOVERY ======================= -->
 <section class="sect"><h2>Recovery: dice and average, HP before → after, recoveries left; out-of-recoveries variant</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- actor.rollRecovery({createMessage:true}); formula system.attributes.recoveries.formula, avg .avg;
       HP system.attributes.hp.value/max (before = value before the update); recoveries.value/.max -->
  <div class="msg"><div class="mh">Tamsin Reed<time>5m</time></div>
@@ -214,7 +214,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= DEATH SAVE ======================= -->
 <section class="sect"><h2>Death save with 2e skulls (0–5)</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- actor.rollSave("death"); skulls system.attributes.saves.deathFails.value / .max (5 in 2e) -->
  <div class="msg"><div class="mh">Bram Holloway<time>3m</time></div>
   <div class="c13 l13a band-dead"><header><svg class="hi"><use href="#skull"/></svg><h4>Death save</h4><span class="meta">at −6 HP</span></header>
@@ -236,7 +236,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= RECHARGE ======================= -->
 <section class="sect"><h2>Recharge roll: success and failure</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- item.recharge({createMessage:true}) → {roll,total,target,success}; target system.recharge.value; uses quantity.value/maxQuantity -->
  <div class="msg"><div class="mh">Tamsin Reed<time>1m</time></div>
   <div class="c13 l13a band-recharge"><header><svg class="hi"><use href="#cycle"/></svg><h4>Recharge · Lantern Lance</h4><span class="meta">16+</span></header>
@@ -254,7 +254,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= ICON ROLL ======================= -->
 <section class="sect"><h2>Icon roll: dice per relationship; 5s and 6s are connections; none rolled</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- rollAndDisplayIconDice(iconKeys): message.rolls; per icon system.icons.iN.{name.value, relationship.value, bonus.value}; results written to .results[] -->
  <div class="msg"><div class="mh">Tamsin Reed<time>start of session</time></div>
   <div class="c13 l13a"><header><svg class="hi"><use href="#star"/></svg><h4>Icon relationships</h4><span class="meta">2 connections</span></header>
@@ -270,12 +270,12 @@ section.sect .mock-note { max-width: 632px; }
     <div class="icr"><span class="med"><svg><use href="#scroll"/></svg></span><span class="nm">The Grey Archivist</span><span class="rel neg">−</span><span class="d6s"><i class="d6">3</i></span></div>
     <div class="twist"><b>No 5 or 6:</b> 2e auto-twist. The GM brings one of these icons in with a twist.</div></div></div></div>
 </div></div>
-<p class="mock-note">One row per relationship: a gold medallion with a made-up symbol, the icon's name, the relation mark (+ green, ± gold, − red, never colour alone) and one d6 square per point. In 2e, 5 and 6 count the same, so both are filled gold with dark ink; 1–4 stay hollow. The band says how many connections came up, and the footer line names them. When no 5 or 6 comes up, a gold-edged note states the 2e auto-twist (wording to check against the book).</p>
+<p class="mock-note">One row per relationship: a medallion (gold in light; mauve ring with a gold symbol in dark) with a made-up symbol, the icon's name, the relation mark (+ green, ± gold, − red, never colour alone) and one d6 square per point. In 2e, 5 and 6 count the same, so both are filled gold with dark ink; 1–4 stay hollow. The band says how many connections came up, and the footer line names them. When no 5 or 6 comes up, a gold-edged note states the 2e auto-twist (wording to check against the book).</p>
 </section>
 
 <!-- ======================= RESTS ======================= -->
 <section class="sect"><h2>Quick rest and full heal-up summaries</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- actor.restQuick(): recoveries rolled, HP, per-battle + recharge powers refreshed (item quantity → maxQuantity), resources with rest:"quick" -->
  <div class="msg"><div class="mh">Tamsin Reed<time>10m</time></div>
   <div class="c13 l13a"><header><svg class="hi"><use href="#hourglass"/></svg><h4>Quick rest</h4><span class="meta">after battle</span></header>
@@ -301,7 +301,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= BACKGROUND ======================= -->
 <section class="sect"><h2>Background check (no DC, total only)</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- actor.rollAbility("dex", "bg2") → DiceArchmage.BackgroundRoll; message.rolls[0];
       parts: abilities.dex.nonKey.mod, level, backgrounds.bg2.{name.value,bonus.value}, abilities.dex.bonus (items) -->
  <div class="msg"><div class="mh">Bram Holloway<time>now</time></div>
@@ -316,7 +316,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= ESCALATION ======================= -->
 <section class="sect"><h2>Escalation die change line</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- no system card today. New: on combat round change, ArchmageUtility.getEscalation(game.combat) (system.attributes.escalation.value) -->
  <div class="sys"><span class="ed">2</span>Round 3 · escalation 2</div>
  <div class="sys"><span class="ed">3</span>Round 4 · escalation 3</div>
@@ -326,7 +326,7 @@ section.sect .mock-note { max-width: 632px; }
 
 <!-- ======================= END OF TURN ======================= -->
 <section class="sect"><h2>End-of-turn card: ongoing damage, saves, expired effects; GM vs. player for an NPC</h2>
-<div class="mock-pair" data-dup><div class="chat theme-light">
+<div class="mock-pair" data-dup><div class="chat l13a theme-light">
  <!-- hooks/combat.mjs:319-354 ongoing-effects-card: rows .effect[data-effect-id][data-save];
       actions apply|save|d20|remove; state flags effectApplied/Saved/Rolled/Removed.<id>; ongoing flags.archmage.{ongoingDamage,ongoingDamageType} -->
  <div class="msg"><div class="mh">Tamsin Reed<time>now</time></div>

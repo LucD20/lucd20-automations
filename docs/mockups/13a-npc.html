@@ -14,22 +14,25 @@ section.sect > h2 { margin: 0 0 8px; font: 600 15px "Sofia Sans Condensed", sans
 .win { width: 520px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #000c, 0 8px 24px #0009; }
 .win-h { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px 0 10px;
   font: 600 13px "Signika", "Sofia Sans Condensed", sans-serif; background: #E6DECF; color: #231C14; border-bottom: 1px solid #B9AB90; }
-.win.theme-dark .win-h { background: #0E0D12; color: #E8E1D2; border-bottom-color: #2A2620; }
+.win.theme-dark .win-h { background: var(--l13a-paper-2); color: var(--l13a-ink); border-bottom-color: var(--l13a-line); }  /* dark = plum damask: tokens only (the window carries .l13a) */
 .win-h .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb { width: 24px; height: 22px; display: grid; place-items: center; border-radius: 3px; color: inherit; }
 .hb svg { width: 14px; height: 14px; }
 /* GM play/edit switch in the header (GM only) */
 .mode { display: inline-flex; border: 1px solid #8A7D66; border-radius: 3px; overflow: hidden; margin-right: 4px; font: 600 11px "Sofia Sans Condensed", sans-serif; }
-.win.theme-dark .mode { border-color: #6E6452; }
+.win.theme-dark .mode { border-color: var(--l13a-muted); }
 .mode span { padding: 1px 7px; line-height: 18px; }
 .mode span.on { background: #5B2D51; color: #FFF8EC; }
 
 /* ---------- ornament ---------- */
 .band { height: 6px; background-color: var(--l13a-plum);
   background-image: radial-gradient(circle at 3px 3px, #ffffff14 1.4px, transparent 1.9px); background-size: 6px 6px; }
-.theme-dark .band { background: #070504; border-bottom: 1px solid var(--l13a-gold-rule); height: 5px; }
+/* dark: plum damask band (diamond lattice + dots, CSS only) with a 1px gold edge */
+.theme-dark .band { height: 8px; border-bottom: 1px solid var(--l13a-gold); background-size: 8px 8px;
+  background-image: radial-gradient(circle at 4px 4px, color-mix(in srgb, var(--l13a-on-band) 22%, transparent) 1.1px, transparent 1.6px),
+    linear-gradient(45deg, transparent 44%, color-mix(in srgb, var(--l13a-on-band) 10%, transparent) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, color-mix(in srgb, var(--l13a-on-band) 10%, transparent) 44% 56%, transparent 56%); }
 .l13a { --shape: var(--l13a-navy); --b-ok: #2E6B2E; --b-no: #9A2A2A; }
-.theme-dark .l13a { --shape: var(--l13a-gold); }
 .sec { display: flex; align-items: center; gap: 5px; margin: 12px 0 5px; color: var(--l13a-gold);
   font: 400 13.5px/1 var(--l13a-f-head); letter-spacing: .06em; -webkit-text-stroke: .02em currentColor; }
 .sec i { flex: 1; height: 1px; background: var(--l13a-gold-rule); }
@@ -103,7 +106,7 @@ section.sect > h2 { margin: 0 0 8px; font: 600 15px "Sofia Sans Condensed", sans
 .st.done { border: 1px solid var(--l13a-muted); color: var(--l13a-muted); }
 .hover-tip { display: inline-block; margin-left: 6px; font: 600 10px/14px var(--l13a-f-ui); color: var(--l13a-on-band); background: #2B221A;
   padding: 0 5px; border-radius: 2px; vertical-align: 1px; }
-.theme-dark .hover-tip { background: #EDE3CF; color: #17130F; }
+.theme-dark .hover-tip { background: var(--l13a-ink); color: var(--l13a-paper); }
 .nasty { border-left: 2px dashed var(--l13a-muted); padding-left: 8px; }
 
 /* mob strip (mooks) */
@@ -168,14 +171,14 @@ select.in { padding: 0 2px; }
 </svg>
 
 <h1 class="page">13th Age 2e: NPC / monster sheet as a book stat block (mockup)</h1>
-<p class="lead">Our AppV2 NPC sheet in a Foundry V14 window (~520px), light ("book page") and dark ("gilded night") side by side. Book order: name, flavour, level/role/type, initiative, attacks with trigger rows, traits, nastier specials (GM only); the defence box floats right so HP is visible without scrolling. Monsters and all text are made up. Roll affordances: click an attack name (d20 glyph) to roll it with <code>item.roll()</code>; click the initiative circle to roll initiative; defences and HP are plain values (no click).</p>
+<p class="lead">Our AppV2 NPC sheet in a Foundry V14 window (~520px), light ("book page") and dark ("plum damask") side by side. Book order: name, flavour, level/role/type, initiative, attacks with trigger rows, traits, nastier specials (GM only); the defence box floats right so HP is visible without scrolling. Monsters and all text are made up. Roll affordances: click an attack name (d20 glyph) to roll it with <code>item.roll()</code>; click the initiative circle to roll initiative; defences and HP are plain values (no click).</p>
 
 <!-- ===================================================================== (a) GM -->
 <section class="sect">
 <h2>(a) Normal monster, GM view: two attacks, a trait, resist fire 16+, one nastier special</h2>
 <div class="mock-pair" data-dup="a-gm">
  <div class="col"><p class="mock-label">Light · GM</p>
- <div class="win theme-light" id="a-gm">
+ <div class="win l13a theme-light" id="a-gm">
   <div class="win-h"><span class="t">Cinder-Spine Strider</span>
     <span class="mode"><span class="on">View</span><span>Edit</span></span>
     <span class="hb" title="Show to players"><svg><use href="#eye"/></svg></span>
@@ -239,7 +242,7 @@ select.in { padding: 0 2px; }
 <h2>(a) The same monster, player-facing view (GM pressed "Show players")</h2>
 <div class="mock-pair" data-dup="a-pl">
  <div class="col"><p class="mock-label">Light · player</p>
- <div class="win theme-light" id="a-pl">
+ <div class="win l13a theme-light" id="a-pl">
   <div class="win-h"><span class="t">Cinder-Spine Strider</span><span class="hb"><svg><use href="#x"/></svg></span></div>
   <div class="l13a"><div class="band"></div>
   <div class="shown"><svg><use href="#eye"/></svg>Shown by the GM. Hit points and nastier specials stay hidden.</div>
@@ -282,7 +285,7 @@ select.in { padding: 0 2px; }
 <h2>(b) Mook group: HP per mook, mob pool, "kills N mooks" hint</h2>
 <div class="mock-pair" data-dup="b">
  <div class="col"><p class="mock-label">Light · GM</p>
- <div class="win theme-light" id="b">
+ <div class="win l13a theme-light" id="b">
   <div class="win-h"><span class="t">Ashgutter Imp (mob of 5)</span>
     <span class="mode"><span class="on">View</span><span>Edit</span></span>
     <span class="hb"><svg><use href="#eye"/></svg></span><span class="hb"><svg><use href="#gear"/></svg></span><span class="hb"><svg><use href="#x"/></svg></span></div>
@@ -332,7 +335,7 @@ select.in { padding: 0 2px; }
 <h2>(c) Large, double-strength boss: "escalation 3+" and "when first staggered" triggers</h2>
 <div class="mock-pair" data-dup="c">
  <div class="col"><p class="mock-label">Light · GM (in combat, round 4, escalation 3)</p>
- <div class="win theme-light" id="c">
+ <div class="win l13a theme-light" id="c">
   <div class="win-h"><span class="t">The Kiln Warden</span>
     <span class="mode"><span class="on">View</span><span>Edit</span></span>
     <span class="hb"><svg><use href="#eye"/></svg></span><span class="hb"><svg><use href="#gear"/></svg></span><span class="hb"><svg><use href="#x"/></svg></span></div>
@@ -382,7 +385,7 @@ select.in { padding: 0 2px; }
 <h2>Edit mode (GM): the same block with inputs</h2>
 <div class="mock-pair" data-dup="e">
  <div class="col"><p class="mock-label">Light · GM · edit</p>
- <div class="win theme-light" id="e">
+ <div class="win l13a theme-light" id="e">
   <div class="win-h"><span class="t">Cinder-Spine Strider</span>
     <span class="mode"><span>View</span><span class="on">Edit</span></span>
     <span class="hb"><svg><use href="#eye"/></svg></span><span class="hb"><svg><use href="#gear"/></svg></span><span class="hb"><svg><use href="#x"/></svg></span></div>

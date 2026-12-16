@@ -12,7 +12,7 @@ button { font: inherit; cursor: pointer; }
 /* ---------- Foundry V14 window stand-in ---------- */
 .win { width: 820px; height: 760px; display: flex; flex-direction: column; border: 1px solid #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 14px #000b; }
 .win-h { flex: none; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 600 13.5px/1 var(--l13a-f-ui); background: #DCD6CA; color: #1d1a16; border-bottom: 1px solid #A89F8C; }
-.theme-dark .win-h, .win.theme-dark .win-h { background: #0B0A09; color: #EDE3CF; border-bottom-color: #3A3226; }
+.theme-dark .win-h, .win.theme-dark .win-h { background: color-mix(in srgb, var(--l13a-paper) 55%, #000); color: var(--l13a-ink); border-bottom-color: var(--l13a-line); }
 .win-h .ttl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .win-h .ctl { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; border: 0; background: transparent; color: inherit; font: 700 16px/1 sans-serif; }
 .win-h .ctl:hover { background: #0002; }
@@ -21,7 +21,13 @@ button { font: inherit; cursor: pointer; }
 /* ---------- sheet frame ---------- */
 .sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .band { flex: none; height: 6px; background-color: var(--l13a-plum); background-image: radial-gradient(circle at 3px 3px, #ffffff14 0 2px, transparent 2.5px), radial-gradient(circle at 9px 3px, #0000001a 0 1.5px, transparent 2px); background-size: 12px 6px; }
-.theme-dark .band, .theme-dark.band { height: 5px; background: #000; border-bottom: 1px solid var(--l13a-gold-rule); }
+/* dark = plum damask: a row of diamonds with a centre dot on the plum band, edged with a 1px gold line */
+.theme-dark .band, .theme-dark.band { height: 8px; border-bottom: 1px solid var(--l13a-gold);
+  background-image: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--l13a-navy) 55%, transparent) 0 .9px, transparent 1.4px),
+    linear-gradient(45deg, transparent 44%, color-mix(in srgb, var(--l13a-navy) 34%, transparent) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, color-mix(in srgb, var(--l13a-navy) 34%, transparent) 44% 56%, transparent 56%),
+    linear-gradient(#0000 0 50%, #00000026 50% 100%);
+  background-size: 8px 8px, 8px 8px, 8px 8px, 100% 100%; background-position: 4px 0, 0 0, 0 0, 0 0; }
 .hdr { flex: none; height: 96px; box-sizing: border-box; display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: center; padding: 6px 12px 6px 10px; border-bottom: 1px solid var(--l13a-line); }
 .portrait { width: 84px; height: 84px; padding: 2px; border: 1px solid var(--l13a-gold); background: var(--l13a-paper); box-sizing: content-box; }
 .portrait svg { display: block; }
@@ -39,9 +45,9 @@ button { font: inherit; cursor: pointer; }
 .tri { display: inline-flex; gap: 1px; color: var(--shape); font-size: 9px; letter-spacing: -1px; }
 .editbtn { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-muted); }
 
-/* shape colour: navy outlines on light, gold on dark (guide §4.3) */
+/* shape colour: --l13a-navy = navy outlines on light, mauve on dark (plum damask); gold is for titles and small ornaments only */
 .l13a { --shape: var(--l13a-navy); --temp: #2A8FA0; }
-.l13a.theme-dark, .theme-dark .l13a { --shape: var(--l13a-gold); --temp: #5CC6D6; }
+.l13a.theme-dark, .theme-dark .l13a { --temp: #5CC6D6; }
 
 /* ---------- body: rail + pane ---------- */
 .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px 1fr; }
@@ -50,13 +56,12 @@ button { font: inherit; cursor: pointer; }
 
 /* section title with curled ends (guide §4.1) */
 .st { display: flex; align-items: center; gap: 6px; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); letter-spacing: .06em; margin: 1px 0 2px; white-space: nowrap; }
-.st::before, .st::after { content: ""; flex: 1; height: 8px; min-width: 14px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23977219' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
-              linear-gradient(var(--l13a-gold-rule), var(--l13a-gold-rule)) 7px 4.5px / calc(100% - 7px) 1px no-repeat; }
+.st::before, .st::after { content: ""; flex: 1; height: 8px; min-width: 14px; background: var(--l13a-gold-rule);   /* curl + rule drawn as a mask, so the colour is the token in both modes */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
+                linear-gradient(#000, #000) 7px 4px / calc(100% - 7px) 1px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
+        linear-gradient(#000, #000) 7px 4px / calc(100% - 7px) 1px no-repeat; }
 .st::after { transform: scaleX(-1); }
-.theme-dark .st::before, .theme-dark .st::after { background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23B08A3A' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat,
-  linear-gradient(var(--l13a-gold-rule), var(--l13a-gold-rule)) 7px 4.5px / calc(100% - 7px) 1px no-repeat; }
 .st .gl { color: var(--l13a-gold); display: inline-flex; }
 
 /* labels */
@@ -98,7 +103,7 @@ button { font: inherit; cursor: pointer; }
 .init { display: grid; justify-items: center; gap: 2px; border: 0; background: transparent; padding: 0; color: var(--l13a-ink); }
 .init .c { width: 34px; height: 34px; border: 1.5px solid var(--shape); border-radius: 50%; display: grid; place-items: center; font: 500 16px/1 var(--l13a-f-ui); margin-bottom: 7px; }
 .edrow { display: flex; align-items: center; gap: 9px; }
-.ed { width: 40px; height: 40px; border-radius: 6px; background: var(--l13a-esc); box-shadow: inset 0 0 0 2px var(--l13a-esc), inset 0 0 0 3px #E3B341; display: grid; place-items: center; font: 700 24px/1 var(--l13a-f-ui); color: #fff; flex: none; }
+.ed { width: 40px; height: 40px; border-radius: 6px; background: var(--l13a-esc); box-shadow: inset 0 0 0 2px var(--l13a-esc), inset 0 0 0 3px var(--l13a-crit); display: grid; place-items: center; font: 700 24px/1 var(--l13a-f-ui); color: #fff; flex: none; }
 .ed.zero { background: transparent; box-shadow: none; border: 1.5px solid var(--l13a-muted); color: var(--l13a-muted); }
 .edtx { display: grid; gap: 3px; }
 .edtx .t { font: 600 12.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
@@ -254,9 +259,9 @@ button { font: inherit; cursor: pointer; }
 .pcw.spent .ub { background: var(--l13a-muted); }
 .pcw.spent .pc-h .t { text-decoration: line-through; }
 .pcw.spent .pc-b, .pcw.spent .feat, .pcw.spent .pc-f { opacity: .55; }
-.theme-dark .pcw.spent .pc-h { background: #5E5446; }
+.theme-dark .pcw.spent .pc-h { background: color-mix(in srgb, var(--l13a-muted) 42%, var(--l13a-paper)); }
 .trg.lit { background: var(--l13a-trigger-lit); border-left-color: var(--l13a-gold-rule); color: var(--l13a-on-crit); }
-.theme-dark .trg.lit { border-left-color: #FFF1C4; }
+.theme-dark .trg.lit { border-left-color: var(--l13a-on-band); }
 .trg.lit .who { font: 600 10.5px/1 var(--l13a-f-ui); margin-left: 6px; padding: 1px 5px; border-radius: 8px; background: #2B1A0018; }
 .trg.no { opacity: .45; }
 .trg.unk i { text-decoration: underline dashed; text-underline-offset: 3px; }
@@ -344,7 +349,6 @@ function card(p) {
 }
 const grp = (name, cnt, right = "", open = true, pin = false) => `<div class="gh${open ? "" : " closed"}"><span class="car">${open ? "▼" : "▶"}</span>${pin ? `<span class="pin">${G.pin}</span>` : ""}<span class="gn">${name}</span><span class="cnt">${cnt}</span><span class="r">${right}</span></div>`;
 const filters = on => `<!-- filter state: flags.archmage.sheetDisplay.powers (user flag) -->` + ["All", "At-will", "Battle", "Arc", "Recharge"].map(f => `<button class="pill${f === on ? " on" : ""}">${f}</button>`).join("");
-
 /* catalogue card: like card() in the rail page, plus usage pips in the header and states */
 function card2(p) {
   const UT = { atwill: ["At-will", G.atwill], battle: ["Per battle", G.battle], arc: ["Per arc", G.arc], recharge: ["Recharge " + (p.rch || 16) + "+", ""], cyclic: ["Cyclic", G.cyc], desperate: ["Arc", G.arc] };

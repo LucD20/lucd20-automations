@@ -56,6 +56,7 @@
       "dnd4eTools": { "Label": "Tools", "Hint": "Skill challenges, the party stash and the coin log." },
       "dnd4eChat": { "Label": "Chat helpers", "Hint": "Chances, the modifiers that mattered, damage estimates." },
       "archmageCore": { "Label": "Core Rules", "Hint": "Attack results, ongoing damage, saves and death saves." },
+      "archmageLook": { "Label": "Look", "Hint": "Chat cards and character sheets in the style of the 2e books, light and dark." },
       "players": { "Label": "Players & Presets", "Hint": "Defaults and locks for players' own settings; saved presets." }
     },
     "Section": {

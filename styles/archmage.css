@@ -1,0 +1,88 @@
+/* 13th Age 2e (archmage) look: shared fonts and tokens (PLAN §31.7, docs/design/13th-age/).
+   Light = "book page", dark = "plum damask". Components put `.l13a` on their root; the theme comes from
+   the nearest Foundry theme: body/#interface (`.theme-dark`), then a themed window (`.themed.theme-*`). */
+
+@font-face { font-family: "L13A Almendra SC"; src: url("../assets/fonts/13a/almendra-sc.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "L13A Crimson Pro"; src: url("../assets/fonts/13a/crimson-pro.woff2") format("woff2"); font-weight: 200 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "L13A Crimson Pro"; src: url("../assets/fonts/13a/crimson-pro-italic.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "L13A Sofia Sans Condensed"; src: url("../assets/fonts/13a/sofia-sans-condensed.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+.l13a {                                  /* LIGHT: book page */
+  --l13a-paper:      #FBF3E4;  /* window/body background (book cream) */
+  --l13a-paper-2:    #F1E4CB;  /* alt rows, inset panels */
+  --l13a-card:       #FFFDF8;  /* power card body (premium-module white) */
+  --l13a-ink:        #2B221A;  /* body text, warm near-black */
+  --l13a-muted:      #6A5A48;  /* labels, secondary text */
+  --l13a-line:       #C9B38A;  /* hairlines (decorative, not text) */
+  --l13a-gold:       #8A6714;  /* section heads, ornaments (text-safe gold) */
+  --l13a-gold-rule:  #977219;  /* thick head rules (book value) */
+  --l13a-crimson:    #9E1F2C;  /* H1, attack bonus/damage numbers, run-in heads */
+  --l13a-navy:       #1F3A7F;  /* sheet-ink labels, shields, stars (official sheet ink) */
+  --l13a-plum:       #5B2D51;  /* damask band / title bar */
+  --l13a-on-band:    #FFF8EC;  /* text on any filled band */
+  --l13a-link:       #1F4F99;
+  /* usage (band fills, white text) */
+  --l13a-atwill:     #2F6B3A;  --l13a-battle: #8A1C1C;  --l13a-arc: #3E4466;
+  --l13a-recharge:   #2E5E8C;  --l13a-other:  #5B2D51;  --l13a-item: #7A3418;
+  /* tiers (feat rows) */
+  --l13a-adv:        #DCEBF4;  --l13a-champ: #EADCEA;  --l13a-epic: #F3E3BE;
+  /* results */
+  --l13a-hit:        #2E6B2E;  --l13a-miss: #9A2A2A;  --l13a-crit: #E3B341; --l13a-on-crit: #2B1A00;
+  --l13a-trigger-lit:#F6D98A;  /* lit trigger row fill */
+  --l13a-esc:        #A3202F;  /* escalation die face */
+  --l13a-staggered:  #F2C46B;  --l13a-dead: #5A1414;
+
+  --l13a-f-head: "L13A Almendra SC", "mason-serif", serif;
+  --l13a-f-body: "warnock-pro", "L13A Crimson Pro", Georgia, serif;
+  --l13a-f-ui: "L13A Sofia Sans Condensed", "Signika", "Arial Narrow", sans-serif;
+}
+.theme-dark .l13a, .l13a.theme-dark {   /* DARK: plum damask (owner's pick, 2026-12-16; from the book preview's and Pelgrane's module's plum band) */
+  --l13a-paper:      #1C1219;  --l13a-paper-2: #2C1D29;  --l13a-card: #241821;
+  --l13a-ink:        #F4EADB;  --l13a-muted:   #C3AEB9;  --l13a-line: #4A3044;
+  --l13a-gold:       #D4B062;  --l13a-gold-rule: #8C6E2E;
+  --l13a-crimson:    #F2909A;  --l13a-navy:    #DDB8D2;  --l13a-plum: #5B2D51;   /* --navy = shape outlines: mauve in dark */
+  --l13a-on-band:    #FFF8EC;  --l13a-link:    #C9B6F0;
+  /* usage fills unchanged (same hex in both modes = recognisable) */
+  --l13a-adv:        #22283A;  --l13a-champ: #3A2340;  --l13a-epic: #3A2E18;
+  --l13a-hit:        #7FD08A;  --l13a-miss: #F08C84;  --l13a-crit: #E3B341; --l13a-on-crit: #1C1219;
+  --l13a-trigger-lit:#E3B341;  /* lit row turns gold with dark ink */
+  --l13a-esc:        #A3202F;
+}
+/* A window with its own theme wins over the page's. */
+.themed.theme-light .l13a, .l13a.themed.theme-light {                                  /* LIGHT: book page */
+  --l13a-paper:      #FBF3E4;  /* window/body background (book cream) */
+  --l13a-paper-2:    #F1E4CB;  /* alt rows, inset panels */
+  --l13a-card:       #FFFDF8;  /* power card body (premium-module white) */
+  --l13a-ink:        #2B221A;  /* body text, warm near-black */
+  --l13a-muted:      #6A5A48;  /* labels, secondary text */
+  --l13a-line:       #C9B38A;  /* hairlines (decorative, not text) */
+  --l13a-gold:       #8A6714;  /* section heads, ornaments (text-safe gold) */
+  --l13a-gold-rule:  #977219;  /* thick head rules (book value) */
+  --l13a-crimson:    #9E1F2C;  /* H1, attack bonus/damage numbers, run-in heads */
+  --l13a-navy:       #1F3A7F;  /* sheet-ink labels, shields, stars (official sheet ink) */
+  --l13a-plum:       #5B2D51;  /* damask band / title bar */
+  --l13a-on-band:    #FFF8EC;  /* text on any filled band */
+  --l13a-link:       #1F4F99;
+  /* usage (band fills, white text) */
+  --l13a-atwill:     #2F6B3A;  --l13a-battle: #8A1C1C;  --l13a-arc: #3E4466;
+  --l13a-recharge:   #2E5E8C;  --l13a-other:  #5B2D51;  --l13a-item: #7A3418;
+  /* tiers (feat rows) */
+  --l13a-adv:        #DCEBF4;  --l13a-champ: #EADCEA;  --l13a-epic: #F3E3BE;
+  /* results */
+  --l13a-hit:        #2E6B2E;  --l13a-miss: #9A2A2A;  --l13a-crit: #E3B341; --l13a-on-crit: #2B1A00;
+  --l13a-trigger-lit:#F6D98A;  /* lit trigger row fill */
+  --l13a-esc:        #A3202F;  /* escalation die face */
+  --l13a-staggered:  #F2C46B;  --l13a-dead: #5A1414;
+}
+.themed.theme-dark .l13a, .l13a.themed.theme-dark {   /* DARK: plum damask (owner's pick, 2026-12-16; from the book preview's and Pelgrane's module's plum band) */
+  --l13a-paper:      #1C1219;  --l13a-paper-2: #2C1D29;  --l13a-card: #241821;
+  --l13a-ink:        #F4EADB;  --l13a-muted:   #C3AEB9;  --l13a-line: #4A3044;
+  --l13a-gold:       #D4B062;  --l13a-gold-rule: #8C6E2E;
+  --l13a-crimson:    #F2909A;  --l13a-navy:    #DDB8D2;  --l13a-plum: #5B2D51;   /* --navy = shape outlines: mauve in dark */
+  --l13a-on-band:    #FFF8EC;  --l13a-link:    #C9B6F0;
+  /* usage fills unchanged (same hex in both modes = recognisable) */
+  --l13a-adv:        #22283A;  --l13a-champ: #3A2340;  --l13a-epic: #3A2E18;
+  --l13a-hit:        #7FD08A;  --l13a-miss: #F08C84;  --l13a-crit: #E3B341; --l13a-on-crit: #1C1219;
+  --l13a-trigger-lit:#E3B341;  /* lit row turns gold with dark ink */
+  --l13a-esc:        #A3202F;
+}

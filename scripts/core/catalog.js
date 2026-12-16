@@ -136,7 +136,9 @@ export const FEATURE_ORDER = [
   { id: "dnd4eHud", category: "dnd4e", phase: 39, systems: ["dnd4e"] },
   { id: "dnd4eTips", category: "dnd4e", phase: 58, systems: ["dnd4e"] },
   { id: "archmageApply", category: "archmage", phase: 86, systems: ["archmage"] },
-  { id: "archmageTurns", category: "archmage", phase: 86, systems: ["archmage"] }
+  { id: "archmageTurns", category: "archmage", phase: 86, systems: ["archmage"] },
+  { id: "archmageCards", category: "archmage", phase: 87, systems: ["archmage"] },
+  { id: "archmageSheet", category: "archmage", phase: 87, systems: ["archmage"] }
 ];
 
 /** Whether a category / feature entry applies to the active game system. */
@@ -176,7 +178,8 @@ export const NAV = [
     { id: "dnd4eChat", icon: "fa-solid fa-dice", features: ["rollChances", "modifiersMatter", "damageEstimate"] }
   ] },
   { id: "archmage", systems: ["archmage"], pages: [
-    { id: "archmageCore", icon: "fa-solid fa-book", from: ["archmage"] }
+    { id: "archmageCore", icon: "fa-solid fa-book", from: ["archmage"] },
+    { id: "archmageLook", icon: "fa-solid fa-palette", features: ["archmageCards", "archmageSheet"] }
   ] },
   { id: "setup", pages: [
     { id: "players", icon: "fa-solid fa-user-lock", from: ["playerSettings", "setup"] }

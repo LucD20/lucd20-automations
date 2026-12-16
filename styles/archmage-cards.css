@@ -1,0 +1,307 @@
+/* 13th Age Chat Cards (feature archmageCards, scripts/systems/archmage/cards.js; PLAN §31.7).
+   Mockups: docs/mockups/13a-chat-attack.html, 13a-chat-other.html. Tokens and fonts: styles/archmage.css (.l13a).
+   The chat message (li.chat-message.lucd20-13a.l13a) is the card; everything is scoped to it, so a message drawn
+   while the feature is off keeps the system's look. Light and dark follow Foundry's interface theme. */
+
+/* ---------- the message = the card ---------- */
+.chat-message.lucd20-13a {
+  --u: var(--l13a-other);
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--l13a-line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--l13a-card);
+  color: var(--l13a-ink);
+  font: 13px/1.35 var(--l13a-f-ui);
+  box-shadow: 0 1px 2px #0003;
+}
+.theme-light .chat-message.lucd20-13a, .chat-message.lucd20-13a.theme-light { border-color: #a89a7c; }
+.chat-message.lucd20-13a.l13a-u-atwill   { --u: var(--l13a-atwill); }
+.chat-message.lucd20-13a.l13a-u-battle   { --u: var(--l13a-battle); }
+.chat-message.lucd20-13a.l13a-u-arc      { --u: var(--l13a-arc); }
+.chat-message.lucd20-13a.l13a-u-recharge { --u: var(--l13a-recharge); }
+.chat-message.lucd20-13a.l13a-u-other    { --u: var(--l13a-plum); }
+.chat-message.lucd20-13a.l13a-u-dead     { --u: var(--l13a-dead); }
+
+.chat-message.lucd20-13a > .message-header { display: none; }
+.chat-message.lucd20-13a > .message-content { margin: 0; padding: 0; color: inherit; font: inherit; }
+.chat-message.lucd20-13a .l13a-card {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: var(--l13a-ink); font: 13px/1.35 var(--l13a-f-ui);
+}
+.chat-message.lucd20-13a .l13a-card > .card-header,
+.chat-message.lucd20-13a .l13a-card > header,
+.chat-message.lucd20-13a .l13a-card .card-footer { display: none; }
+.chat-message.lucd20-13a .l13a-card .item-summary,
+.chat-message.lucd20-13a .l13a-card .card-content { margin: 0; padding: 0; border: 0; background: none; }
+.chat-message.lucd20-13a .l13a-gm { border-bottom: 1px dotted currentColor; }
+
+/* ---------- one header: portrait · speaker and time · title, usage, escalation die ---------- */
+.lucd20-13a .l13a-mh {
+  display: grid; grid-template-columns: 36px 1fr; gap: 0 8px; align-items: center;
+  padding: 5px 7px 5px 6px; background: var(--u); color: var(--l13a-on-band);
+  border-bottom: 2px solid var(--l13a-gold-rule);
+}
+.lucd20-13a .l13a-mh .l13a-pt {
+  grid-row: span 2; width: 36px; height: 36px; border: 0; border-radius: 3px; object-fit: cover; object-position: top;
+  box-shadow: 0 0 0 1px #E3B341, 0 0 0 2px #0005; background: #0003;
+}
+.lucd20-13a .l13a-who { display: flex; align-items: baseline; gap: 6px; min-width: 0; font: 600 12px/1.15 var(--l13a-f-ui); opacity: .92; }
+.lucd20-13a .l13a-who .l13a-sp { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lucd20-13a .l13a-who em { font: 600 10.5px/1 var(--l13a-f-ui); font-style: normal; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.lucd20-13a .l13a-who .message-metadata {
+  display: flex; flex: none; align-items: center; gap: 6px; margin: 0; font: 400 11px/1 var(--l13a-f-ui); color: inherit;
+}
+.lucd20-13a .l13a-who .message-metadata * { color: inherit; font-size: inherit; }
+.lucd20-13a .l13a-who .message-metadata a { opacity: .8; }
+.lucd20-13a .l13a-who .message-metadata a:hover { opacity: 1; text-shadow: none; }
+.lucd20-13a .l13a-pw { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lucd20-13a .l13a-nm {
+  flex: 1; min-width: 0; font: 17px/1.15 var(--l13a-f-head); -webkit-text-stroke: .02em currentColor;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lucd20-13a .l13a-nm .power-modified { font: 600 10.5px/1 var(--l13a-f-ui); -webkit-text-stroke: 0; opacity: .85; }
+.lucd20-13a .l13a-us { font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.lucd20-13a .l13a-ed {
+  display: inline-grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 3px;
+  background: var(--l13a-esc); color: #fff; font: 700 12px/1 var(--l13a-f-ui); box-shadow: inset 0 0 0 1px #E3B341, 0 0 0 1px #FFF8EC;
+}
+
+/* ---------- the power's text: one row per stored field (label | text); click opens / closes ---------- */
+.lucd20-13a .l13a-pl {
+  display: grid; grid-template-columns: auto 1fr; margin: 0; padding: 4px 0 0;
+  background: var(--l13a-paper); cursor: pointer;
+}
+.lucd20-13a .l13a-pl > :not(.l13a-f):not(.l13a-grp) { grid-column: 1 / -1; }
+.lucd20-13a .l13a-pl .l13a-grp { display: contents; }
+.lucd20-13a .l13a-pl .card-prop.l13a-f { margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.lucd20-13a .l13a-pl .card-prop.l13a-f:not(.l13a-blk) { display: contents; }
+.lucd20-13a .l13a-pl .l13a-dt {
+  padding: 1px 2px 1px 8px; font: 600 13px/18px var(--l13a-f-body); white-space: nowrap; color: var(--l13a-ink);
+}
+.lucd20-13a .l13a-pl .l13a-dd { min-width: 0; padding: 1px 8px; font: 13px/18px var(--l13a-f-body); max-height: 36px; overflow: hidden; }
+.lucd20-13a .l13a-pl .l13a-blk, .lucd20-13a .l13a-pl .l13a-ft { grid-column: 1 / -1; }
+.lucd20-13a .l13a-pl .l13a-blk .l13a-dd strong { font-weight: 600; margin-right: 3px; }
+/* closed: two lines, the end of the second line fades (only on text that is really cut: .l13a-clip is measured) */
+.lucd20-13a .l13a-pl .l13a-dd.l13a-clip {
+  -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 19px no-repeat, linear-gradient(90deg, #000 20%, transparent 96%) 0 19px / 100% 18px no-repeat;
+  mask: linear-gradient(#000, #000) 0 0 / 100% 19px no-repeat, linear-gradient(90deg, #000 20%, transparent 96%) 0 19px / 100% 18px no-repeat;
+}
+.lucd20-13a .l13a-pl.l13a-open .l13a-dd { max-height: none; -webkit-mask: none; mask: none; }
+.lucd20-13a .l13a-pl .l13a-range { padding: 0 8px 2px; font: italic 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-muted); }
+.lucd20-13a .l13a-pl > .card-row:not(.l13a-grp) { margin: 0; padding: 0 8px; font-size: 12px; color: var(--l13a-muted); }
+/* the system's lit trigger row, checked again per roll */
+.lucd20-13a .l13a-pl .l13a-lit > .l13a-dt, .lucd20-13a .l13a-pl .l13a-lit > .l13a-dd, .lucd20-13a .l13a-pl .l13a-blk.l13a-lit {
+  background: var(--l13a-trigger-lit); color: #2B221A;
+}
+.theme-dark .lucd20-13a .l13a-pl .l13a-lit > .l13a-dt, .theme-dark .lucd20-13a .l13a-pl .l13a-lit > .l13a-dd { color: var(--l13a-on-crit); }
+.lucd20-13a .l13a-pl .l13a-lit .effect-link { border-color: #0005; }
+.lucd20-13a .l13a-pl .l13a-whom { float: right; margin-left: 8px; font: 700 12px/18px var(--l13a-f-ui); }
+/* the system's own row colours are not used here */
+.lucd20-13a .l13a-pl .card-prop.trigger-inactive, .lucd20-13a .l13a-pl .card-prop.trigger-unknown { opacity: 1; border: 0; }
+/* feats: full-width rows with a run-in label, tinted by tier */
+.lucd20-13a .l13a-pl .tag--feat.l13a-ft {
+  display: block; margin: 2px 0 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit;
+}
+.lucd20-13a .l13a-pl .tag--feat.l13a-ft.hide { display: none; }
+.lucd20-13a .l13a-pl .l13a-ft .l13a-dd { padding: 2px 8px; }
+.lucd20-13a .l13a-pl .l13a-ft-adventurer { background: var(--l13a-adv); }
+.lucd20-13a .l13a-pl .l13a-ft-champion { background: var(--l13a-champ); }
+.lucd20-13a .l13a-pl .l13a-ft-epic, .lucd20-13a .l13a-pl .l13a-ft-iconic { background: var(--l13a-epic); }
+.lucd20-13a .l13a-pl .l13a-ft strong { font-weight: 600; margin-right: 3px; }
+.lucd20-13a .l13a-pl .l13a-ft .description, .lucd20-13a .l13a-pl .l13a-ft .description p { display: inline; margin: 0; }
+.lucd20-13a .l13a-pl .l13a-dd p { margin: 0; }
+/* rolls in the text: damage totals large, the formula beside it; flat values as plain text */
+.lucd20-13a .l13a-pl a.inline-result.l13a-n, .lucd20-13a .l13a-pl a.inline-result.l13a-flat {
+  display: inline; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; white-space: nowrap;
+}
+.lucd20-13a .l13a-pl a.inline-result.l13a-n { font: 600 17px/18px var(--l13a-f-ui); color: var(--l13a-crimson); font-variant-numeric: tabular-nums; }
+.lucd20-13a .l13a-pl a.inline-result.l13a-flat { font: inherit; color: inherit; }
+.lucd20-13a .l13a-pl a.inline-result.l13a-n > i, .lucd20-13a .l13a-pl a.inline-result.l13a-flat > i { display: none; }
+.lucd20-13a .l13a-pl a.inline-result.expanded { font-size: 13px; }
+.lucd20-13a .l13a-pl .l13a-dice { float: right; margin-left: 8px; font: 12px/18px var(--l13a-f-ui); color: var(--l13a-muted); white-space: nowrap; }
+/* the system's effect links, drawn as plain text (still draggable) */
+.lucd20-13a .l13a-pl .l13a-dd a.effect-link {
+  display: inline; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--l13a-line); border-radius: 0;
+  background: none; box-shadow: none; color: inherit; font: inherit;
+}
+.lucd20-13a .l13a-pl .l13a-dd a.effect-link img.effects-icon { display: none; }
+.lucd20-13a .l13a-card .card-effects { padding: 2px 8px 4px; font-size: 12px; }
+.lucd20-13a .l13a-card .card-effects a.effect-link img.effects-icon { width: 14px; height: 14px; border: 0; vertical-align: -2px; }
+
+/* ---------- one block per target ---------- */
+.lucd20-13a .l13a-pl .l13a-t {
+  grid-column: 1 / -1; order: 50; padding: 5px 8px 6px 7px; background: var(--l13a-card); cursor: default;
+  font: 13px/1.35 var(--l13a-f-ui);
+}
+.lucd20-13a .l13a-pl .l13a-atk > .l13a-dd + .l13a-t { margin-top: 3px; border-top: 1px solid var(--l13a-line); }
+.lucd20-13a .l13a-pl .l13a-t + .l13a-t { border-top: 1px solid var(--l13a-line); }
+.lucd20-13a .l13a-tr { display: grid; grid-template-columns: 26px 16px 1fr auto auto; gap: 6px; align-items: center; }
+.lucd20-13a .l13a-d20 {
+  --edge: var(--l13a-muted); --fill: var(--l13a-paper-2); --num: var(--l13a-ink);
+  position: relative; width: 26px; height: 28px; display: grid; place-items: center; background: var(--edge);
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+}
+.lucd20-13a .l13a-d20::before {
+  content: ""; position: absolute; inset: 1.5px; background: var(--fill); clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+}
+.lucd20-13a .l13a-d20 b { position: relative; font: 700 13px/1 var(--l13a-f-ui); color: var(--num); font-variant-numeric: tabular-nums; }
+.theme-dark .lucd20-13a .l13a-d20 { --edge: var(--l13a-navy); }
+.lucd20-13a .l13a-d20.crit { --edge: #8C6E2E; --fill: #E3B341; --num: #2B1A00; }
+.lucd20-13a .l13a-d20.fumble { --edge: var(--l13a-miss); --fill: var(--l13a-card); --num: var(--l13a-miss); }
+.lucd20-13a .l13a-tok {
+  width: 16px; height: 16px; border: 0; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--l13a-muted); background: #0002;
+}
+.lucd20-13a .l13a-tok-q { display: grid; place-items: center; background: #6A6470; color: #fff; font: 700 9px/1 var(--l13a-f-ui); }
+.lucd20-13a .l13a-tn { min-width: 0; font: 600 14px/1.2 var(--l13a-f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lucd20-13a .l13a-tn i { font-size: 10px; opacity: .8; }
+.lucd20-13a .l13a-vs { font: 12px/1 var(--l13a-f-ui); color: var(--l13a-muted); white-space: nowrap; }
+.lucd20-13a .l13a-vs .l13a-tot, .lucd20-13a .l13a-vs .l13a-tot a.inline-result {
+  display: inline; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  font: 700 14px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums;
+}
+.lucd20-13a .l13a-vs .l13a-tot a.inline-result > i { display: none; }
+.lucd20-13a .l13a-vs .l13a-tot a.inline-result.expanded { font-size: 11px; font-weight: 400; }
+.lucd20-13a .l13a-vs .l13a-gm { color: var(--l13a-ink); }
+.lucd20-13a .l13a-bd {
+  min-width: 28px; padding: 4px 6px 3px; border-radius: 2px; color: #fff; text-align: center; text-transform: uppercase;
+  font: 700 11px/1 var(--l13a-f-ui); letter-spacing: .07em;
+}
+.lucd20-13a .l13a-bd.hit { background: #2E6B2E; }
+.lucd20-13a .l13a-bd.miss { background: #9A2A2A; }
+.lucd20-13a .l13a-bd.crit { background: linear-gradient(180deg, #F2D27E, #E3B341 45%, #D4A232); color: #2B1A00; box-shadow: inset 0 0 0 1px #FFF0BF, 0 0 0 1px #8C6E2E; }
+.lucd20-13a .l13a-bd.fumble { background: transparent; color: var(--l13a-miss); box-shadow: inset 0 0 0 1.5px var(--l13a-miss); }
+
+.lucd20-13a .l13a-sub { margin: 4px 0 0 32px; }
+/* an effect Apply will add: a tick box and plain text */
+.lucd20-13a label.l13a-fx { display: flex; align-items: baseline; gap: 6px; font: 13px/1.3 var(--l13a-f-body); color: var(--l13a-ink); cursor: pointer; }
+.lucd20-13a .l13a-fx input {
+  flex: none; width: 11px; height: 11px; margin: 0; position: relative; top: 1px; accent-color: var(--l13a-navy);
+}
+.lucd20-13a .l13a-du { font: 12.5px/1.3 var(--l13a-f-ui); color: var(--l13a-muted); }
+/* apply: one control. Apply N | ½ | ×2 | Heal, then the GM's HP preview */
+.lucd20-13a .l13a-ap { display: flex; align-items: center; gap: 8px; }
+.lucd20-13a .l13a-seg {
+  flex: 1; display: flex; height: 24px; border: 1px solid var(--u); border-radius: 3px; overflow: hidden; background: var(--l13a-card);
+}
+.lucd20-13a .l13a-seg > button {
+  flex: none; display: grid; place-items: center; width: 30px; height: 100%; min-height: 0; margin: 0; padding: 0;
+  border: 0; border-left: 1px solid var(--l13a-line); border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--l13a-ink); font: 600 12.5px/1 var(--l13a-f-ui); white-space: nowrap; cursor: pointer;
+}
+.lucd20-13a .l13a-seg > button:hover { background: color-mix(in srgb, var(--l13a-ink) 10%, transparent); }
+.lucd20-13a .l13a-seg > button.l13a-b {
+  flex: 1; width: auto; border-left: 0; background: var(--u); color: var(--l13a-on-band); font-weight: 700; letter-spacing: .02em;
+}
+.lucd20-13a .l13a-seg > button.l13a-b:hover { filter: brightness(1.12); background: var(--u); }
+.lucd20-13a .l13a-seg > button.l13a-h { width: 38px; color: var(--l13a-hit); }
+.lucd20-13a .l13a-seg > button:disabled { opacity: .55; cursor: default; }
+.theme-dark .lucd20-13a .l13a-seg { border-color: var(--l13a-muted); }
+.lucd20-13a .l13a-seg.l13a-q { border-color: var(--l13a-muted); }
+.lucd20-13a .l13a-seg.l13a-q > button.l13a-b { background: transparent; color: var(--l13a-ink); }
+.lucd20-13a .l13a-hp { font: 12px/1 var(--l13a-f-ui); color: var(--l13a-muted); white-space: nowrap; }
+.lucd20-13a .l13a-hp b { color: var(--l13a-ink); font-weight: 700; }
+.lucd20-13a .l13a-note { font: 12px/1.25 var(--l13a-f-ui); color: var(--l13a-muted); }
+/* applied: the control becomes one line */
+.lucd20-13a .l13a-rs { display: flex; align-items: center; gap: 6px; font: 12.5px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+.lucd20-13a .l13a-rs > i { color: var(--l13a-hit); font-size: 12px; }
+.lucd20-13a .l13a-rs .l13a-neg { font: 700 14px/1 var(--l13a-f-ui); color: var(--l13a-crimson); }
+.lucd20-13a .l13a-rs .l13a-neg.heal { color: var(--l13a-hit); }
+.lucd20-13a .l13a-rs .l13a-grow { flex: 1; min-width: 0; }
+.lucd20-13a .l13a-stg { font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-ink); }
+.lucd20-13a .l13a-undo {
+  display: grid; place-items: center; flex: none; width: 22px; height: 20px; min-height: 0; margin: 0; padding: 0;
+  border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; box-shadow: none; color: var(--l13a-ink); font-size: 11px; cursor: pointer;
+}
+
+/* card buttons: Roll damage, Apply all */
+.lucd20-13a .l13a-pl .l13a-acts {
+  order: 60; display: flex; flex-direction: column; gap: 4px; padding: 2px 8px 8px; background: var(--l13a-card); cursor: default;
+}
+.lucd20-13a .l13a-pl .l13a-atk ~ .l13a-acts, .lucd20-13a .l13a-pl .l13a-acts:first-child { padding-top: 4px; }
+.lucd20-13a .l13a-btn {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 28px; min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: 3px; background: var(--u); color: var(--l13a-on-band); box-shadow: inset 0 -2px 0 #0003;
+  font: 700 13.5px/1 var(--l13a-f-ui); letter-spacing: .03em; cursor: pointer;
+}
+.lucd20-13a .l13a-btn:hover { filter: brightness(1.12); }
+.lucd20-13a .l13a-btn:disabled { opacity: .6; cursor: default; filter: none; }
+
+/* ---------- the other cards ---------- */
+.lucd20-13a .l13a-card.l13a-replaced > .card-content > :not(.l13a-body) { display: none; }
+.lucd20-13a .l13a-body { padding: 6px 8px 7px 7px; }
+.lucd20-13a .l13a-body + * { border-top: 1px solid var(--l13a-line); }
+.lucd20-13a .l13a-roll { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; }
+.lucd20-13a .l13a-calc { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.lucd20-13a .l13a-calc .l13a-tot { font: 500 21px/1 var(--l13a-f-ui); font-variant-numeric: tabular-nums; }
+.lucd20-13a .l13a-calc .l13a-f { font: 12px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lucd20-13a .l13a-badge {
+  padding: 4px 6px 3px; border-radius: 2px; color: #fff; white-space: nowrap; text-transform: uppercase;
+  font: 700 11px/1 var(--l13a-f-ui); letter-spacing: .07em;
+}
+.lucd20-13a .l13a-badge.ok { background: #2E6B2E; }
+.lucd20-13a .l13a-badge.no { background: #9A2A2A; }
+.lucd20-13a .l13a-body .l13a-note { margin-top: 5px; font: 13px/1.3 var(--l13a-f-body); color: var(--l13a-ink); }
+.lucd20-13a .l13a-skulls { display: flex; gap: 4px; margin: 6px 0 0 34px; }
+.lucd20-13a .l13a-skulls i { font-size: 15px; color: var(--l13a-muted); opacity: .35; }
+.lucd20-13a .l13a-skulls i.f { color: var(--l13a-ink); opacity: 1; }
+.lucd20-13a .l13a-skulls i.new { color: var(--l13a-crimson); opacity: 1; }
+/* icon dice */
+.lucd20-13a .l13a-icr { display: grid; grid-template-columns: 1fr 14px auto; gap: 6px; align-items: center; padding: 3px 0; }
+.lucd20-13a .l13a-icr + .l13a-icr { border-top: 1px dotted var(--l13a-line); }
+.lucd20-13a .l13a-icn { font: 600 13.5px var(--l13a-f-ui); }
+.lucd20-13a .l13a-rel { font: 700 14px/1 var(--l13a-f-ui); text-align: center; }
+.lucd20-13a .l13a-rel.pos { color: var(--l13a-hit); }
+.lucd20-13a .l13a-rel.con { color: var(--l13a-gold); }
+.lucd20-13a .l13a-rel.neg { color: var(--l13a-miss); }
+.lucd20-13a .l13a-d6s { display: inline-flex; gap: 3px; min-width: 39px; }
+.lucd20-13a .l13a-d6 {
+  display: grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid var(--l13a-muted); border-radius: 3px;
+  font: 700 11px/1 var(--l13a-f-ui); font-style: normal; color: var(--l13a-muted);
+}
+.lucd20-13a .l13a-d6.c { background: var(--l13a-crit); border-color: var(--l13a-crit); color: var(--l13a-on-crit); }
+/* label / value rows: recovery, rests, desperate recharge, reroll */
+.chat-message.lucd20-13a .l13a-kvcard .card-content { padding: 6px 8px 7px; }
+.lucd20-13a .l13a-kvcard .card-row { margin: 0; padding: 0; border: 0; background: none; }
+.lucd20-13a .l13a-kvcard .card-row + .card-row { margin-top: 4px; }
+.lucd20-13a .l13a-kvcard .card-prop { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 13px/1.3 var(--l13a-f-ui); }
+.lucd20-13a .l13a-kvcard .card-prop strong { font: 600 13px/1.3 var(--l13a-f-body); margin-right: 6px; }
+.lucd20-13a .l13a-kvcard a.inline-result {
+  margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--l13a-hit); font: 500 21px/1 var(--l13a-f-ui);
+}
+.lucd20-13a .l13a-kvcard a.inline-result > i { display: none; }
+/* end of turn: one effect per row, name · duration | buttons */
+.chat-message.lucd20-13a .l13a-card.ongoing-effects .card-content { padding: 4px 8px 6px; }
+.lucd20-13a .l13a-card.ongoing-effects .card-row { margin: 0; padding: 0; border: 0; background: none; }
+.lucd20-13a .l13a-card.ongoing-effects .card-row + .card-row { margin-top: 4px; }
+.lucd20-13a .l13a-card.ongoing-effects h4 {
+  margin: 2px 0; padding: 0; border: 0; font: 600 10.5px/1.2 var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-muted);
+}
+.lucd20-13a .l13a-card.ongoing-effects h4 strong { font-weight: 700; }
+.lucd20-13a .l13a-fxr { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; padding: 3px 0; }
+.lucd20-13a .l13a-fxr + .l13a-fxr { border-top: 1px dotted var(--l13a-line); }
+.lucd20-13a .l13a-fxr > a.effect-link {
+  grid-column: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  color: var(--l13a-ink); font: 600 13px/1.25 var(--l13a-f-body);
+}
+.lucd20-13a .l13a-fxr > a.effect-link img.effects-icon { width: 14px; height: 14px; border: 0; vertical-align: -2px; margin-right: 2px; }
+.lucd20-13a .l13a-fxr .effect-on-other { grid-column: 1 / -1; font-size: 12px; color: var(--l13a-muted); }
+.lucd20-13a .l13a-fxr .effect-actions { grid-column: 2; display: flex; gap: 3px; }
+.lucd20-13a .l13a-fxr .effect-actions button {
+  display: grid; place-items: center; width: 22px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--l13a-muted);
+  border-radius: 3px; background: transparent; box-shadow: none; color: var(--l13a-ink); font-size: 10.5px;
+}
+.lucd20-13a .l13a-fxr .effect-actions button.grayed-out { opacity: .4; }
+/* our own cards (Turn Automation, Apply Attack Results' summary) */
+.lucd20-13a .lucd20-am-turn, .lucd20-13a .lucd20-am-summary { padding: 6px 8px 7px; border: 0; background: none; }
+.lucd20-13a .lucd20-am-turn > header, .lucd20-13a .lucd20-am-summary > header { display: none; }
+.lucd20-13a .lucd20-am-turn ul, .lucd20-13a .lucd20-am-summary ul { margin: 0; padding: 0; list-style: none; }
+.lucd20-13a .lucd20-am-turn li, .lucd20-13a .lucd20-am-summary li { padding: 3px 0; font: 13px/1.3 var(--l13a-f-ui); }
+.lucd20-13a .lucd20-am-turn li + li, .lucd20-13a .lucd20-am-summary li + li { border-top: 1px dotted var(--l13a-line); }
+.lucd20-13a .l13a-pl .l13a-blk .l13a-dd .l13a-dt { display: inline; padding: 0; white-space: normal; font-weight: 600; margin-right: 3px; }
+/* the system's flexible-attack list (fighters), under the text */
+.lucd20-13a .l13a-pl .flexible-attacks { padding: 2px 8px 4px; font: 12.5px/1.35 var(--l13a-f-ui); cursor: default; }
+.lucd20-13a .l13a-pl .flexible-attacks .card-prop { margin: 0; padding: 1px 0; border: 0; background: none; }
+.lucd20-13a .l13a-pl .flexible-attacks .card-prop.trigger-active { background: var(--l13a-trigger-lit); color: #2B221A; }
+.lucd20-13a .l13a-pl .flexible-attacks img { border: 0; vertical-align: -4px; }

@@ -4618,3 +4618,35 @@ Owner feedback on the mockups (2026-12-16):
   holds "Special" and breath text; whether spells keep base dice in `hit` with `spellLevelN` rows
   (the sheet mockups show the row for the caster's level; Roll damage must roll that row); and
   whether flexible attacks are `trigger` + `effect`.
+
+### 31.8 Built: 13th Age Chat Cards (`archmageCards`, owner 2026-12-16: build the approved chat mockups)
+
+`scripts/systems/archmage/cards.js`, `styles/archmage-cards.css`, test 87. On by default, "Look" page.
+- **The message is the card.** At render time only (`renderChatMessageHTML`): our header (speaker portrait,
+  name, Foundry's own time and delete moved in; then the title, usage and the escalation die at roll time) on
+  a band in the usage colour; Foundry's message header, the system's card title and its tag footer hidden.
+  Switched off, a re-render gives the system's card back (stored content is never restyled).
+- **Power text as stored**, the system's own rows with one label per field (`LUCD20.Archmage.Cards.Field.*`);
+  two lines then a fade (measured), a click on the text opens / closes every field. The target names the system
+  appends to the Target / Hit / Miss rows are removed (they are in the target rows, and named hidden tokens).
+- **Attack first, damage second** (option `damageStep`): `ItemArchmage#_rollRender` is wrapped; dice formulas in
+  always / hit / hitEven / hitOdd / crit / miss / missEven / missOdd / hit1–5 / spellLevelN become
+  `span.lucd20-dmg[data-formula]`, resolved with the roll-time roll data (so `@ed` is fixed then); flat values
+  and "N ongoing X damage" stay for the system. Flag `archmageCard: { ed, held, rolled }`. "Roll damage" (GM and
+  the author) rolls each formula once and writes the inline rolls into the same message.
+- **Per target**, inside the Attack row (so the system's context menu on the attack rolls, Reroll included,
+  still works): d20, token, total vs defense (GM-only number), HIT / MISS / CRIT / FUMBLE; after the damage,
+  tick boxes from the effect links that fire for that roll and `Apply N | ½ | ×2 | Heal` (½ rounds up), the GM's
+  HP preview, notes (crit, vulnerable, resisted) GM-only; applied, one line with Undo for the GM; "Apply all" with
+  several targets. Players: hidden tokens left out, names by the token's name display ("Unknown creature"), no
+  HP, defense or resistance, Apply without the number on creatures they don't own.
+- **apply.js refactored**: `applyEntry` / `undoRecords` are the only writes; `applyMessage` (button and summary,
+  used while the cards are off) and `applyTargets` / `undoTarget` (per target, `archmageTargets.<roll index>` on
+  the message, GM request `archmageApplyTargets`) share them. With pending damage nothing applies; automatic
+  mode waits for Roll damage. Test 86 switches the cards off to test the button.
+- **Other cards** restyled from the system's markup: saves (Save N+, Saved / Failed), death save (dark red band,
+  skulls from the actor), recharge (power name, Recharge N+), icon dice (5s / 6s gold in 2e), recovery
+  (recoveries left), rests, skill checks, end of turn (name · duration per effect, the system's buttons), and our
+  Turn Automation / summary cards. The skull row and the recoveries are the actor's now, not at roll time.
+- Not done: mook mob ("kills 3"), reroll link on a miss (mockup §5), the opportunity-attack card, the
+  escalation line between rounds.

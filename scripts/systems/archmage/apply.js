@@ -1,5 +1,5 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
-import { defineFeature } from "../../core/registry.js";
+import { defineFeature, getFeature } from "../../core/registry.js";
 import { executeAsGM, onGMRequest } from "../../core/socket.js";
 import { waitForDice } from "../../core/dice.js";
 import {
@@ -19,12 +19,23 @@ import {
  *   ("Natural even hit:", "Natural 16+:"; escalation rows as the system marks them), go to that target, with the card's duration (a crit doubles the first tick of ongoing damage, 2e);
  * - temp HP, staggered, unconscious and the 2e first skull are the system's own (it handles any HP change).
  * A summary card (GM and the attacker; GM only if a target is a hidden token) has an Undo button for the GM.
+ *
+ * Two ways in, one set of writes (v0.97: shared with 13th Age Chat Cards, cards.js):
+ * - this file's "Apply to targets" button and summary card (`applyMessage`), used while Chat Cards is off;
+ * - Chat Cards' per-target control (`applyTargets` / `undoTarget`): one target at a time, Apply / ½ / ×2 / Heal
+ *   and the ticked effects, its state kept in the attack message's flags (`archmageTargets.<roll index>`).
+ * Both resolve with `resolveAttack` and write with `applyEntry` / `undoRecords`.
+ * With Chat Cards' damage step the card's damage is not rolled yet (`pending`): nothing applies until it is.
  */
 
 const L = (key, data) => localize(`LUCD20.Archmage.Apply.${key}`, data);
 const esc = v => Handlebars.escapeExpression(String(v ?? ""));
 const FLAG_DONE = "archmageApplied";
 const FLAG_UNDO = "archmageApplyUndo";
+/** Per-target results written by Chat Cards' control: { [roll index]: { mode, amount, effects, undo } | null }. */
+export const FLAG_TARGETS = "archmageTargets";
+/** Set by Chat Cards on an attack message: { ed, held, rolled }. */
+export const FLAG_CARD = "archmageCard";
 const handled = new Set();
 
 /** Work out what happens to each target. Pure: reads the card and the actors, changes nothing. */
@@ -35,7 +46,7 @@ export function resolveAttack(message, options = {}) {
   const level = levelOf(attacker);
   const twoE = options.is2e ?? is2e();
   const results = [];
-  for (const roll of card.rolls) {
+  for (const [index, roll] of card.rolls.entries()) {
     const token = fromUuidSync(roll.targetUuid);
     const actor = token?.actor ?? null;
     if (!actor) continue;
@@ -48,13 +59,17 @@ export function resolveAttack(message, options = {}) {
     else if (defense === null) outcome = "unknown";
     else outcome = roll.total >= defense ? "hit" : "miss";
 
-    const entry = { tokenUuid: roll.targetUuid, actorUuid: actor.uuid, name: token.name ?? actor.name, hidden: !!token.hidden,
+    const entry = { index, tokenUuid: roll.targetUuid, actorUuid: actor.uuid, name: token.name ?? actor.name, hidden: !!token.hidden,
       natural: roll.natural, total: roll.total, defense, outcome, damage: 0, notes: [], effects: [], crit: outcome === "crit" };
     results.push(entry);
     if (outcome === "fumble" || outcome === "unknown") continue;
 
     const side = outcome === "miss" ? card.miss : card.hit;
-    entry.effects = [...side.effects, ...card.triggers.filter(t => triggerFires(t, roll.natural, outcome)).flatMap(t => t.effects)];
+    const fired = card.triggers.filter(t => triggerFires(t, roll.natural, outcome));
+    entry.effects = [...side.effects, ...fired.flatMap(t => t.effects)];
+    // Damage held back by Chat Cards' damage step and not rolled yet.
+    entry.pending = !!side.pending || fired.some(t => t.pending);
+    if (side.pending) continue;
     if (side.damage === null || side.damage === undefined) continue;
     let damage = side.damage * (outcome === "crit" ? 2 : 1);
     if (outcome === "crit") entry.notes.push(L("NoteCrit"));
@@ -127,46 +142,89 @@ function effectData(link, { crit, resisted, critOngoing }) {
   return data;
 }
 
+/** The amount for an Apply control's mode: ½ rounds up (2e: the greater absolute value). */
+export function amountFor(damage, mode = "full") {
+  const d = Number(damage) || 0;
+  if (mode === "half") return Math.ceil(d / 2);
+  if (mode === "double") return d * 2;
+  return d;
+}
+
+/**
+ * GM side: write one resolved result (damage or healing, then its effects). Returns the undo record
+ * { actorUuid, hp, temp, effects: [created ids] }; `r.applied` gets the created effects' names.
+ * mode: "full" | "half" | "double" | "heal"; effects: indices into r.effects to apply (null = all).
+ */
+export async function applyEntry(feature, r, { mode = "full", effects = null } = {}) {
+  const actor = fromUuidSync(r.actorUuid);
+  if (!actor) return null;
+  const hp = actor.system.attributes.hp;
+  const record = { actorUuid: actor.uuid, hp: Number(hp.value) || 0, temp: Number(hp.temp) || 0, effects: [] };
+  const amount = amountFor(r.damage, mode);
+  if (mode === "heal") {
+    if (amount > 0) await actor.update({ "system.attributes.hp.value": Math.max(0, Number(hp.value) || 0) + amount });
+    return record;
+  }
+  if (amount > 0) await actor.update({ "system.attributes.hp.value": (Number(actor.system.attributes.hp.value) || 0) - amount });
+  const links = effects ? (r.effects ?? []).filter((_, i) => effects.includes(i)) : (r.effects ?? []);
+  if (feature.get("effects") && links.length) {
+    const datas = links.map(link => effectData(link, { crit: r.crit, resisted: r.resisted, critOngoing: feature.get("critOngoing") && is2e() })).filter(Boolean);
+    if (datas.length) {
+      try {
+        const created = await actor.createEmbeddedDocuments("ActiveEffect", datas);
+        record.effects.push(...created.map(e => e.id));
+        r.applied = created.map(e => e.name);
+      } catch (err) {
+        error("archmageApply: effects failed.", err);
+      }
+    }
+  }
+  return record;
+}
+
+/** GM side: put HP, temp HP and created effects back, newest first. */
+export async function undoRecords(records) {
+  for (const u of [...(records ?? [])].reverse()) {
+    const actor = u ? fromUuidSync(u.actorUuid) : null;
+    if (!actor) continue;
+    const ids = (u.effects ?? []).filter(id => actor.effects.get(id));
+    if (ids.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+    await actor.update({ "system.attributes.hp.value": u.hp, "system.attributes.hp.temp": u.temp });
+  }
+}
+
+/** May this user apply this card? (the GM, or the message's author) */
+function mayApply(message, userId) {
+  if (!userId || userId === game.user.id) return true;
+  const user = game.users.get(userId);
+  return !!user?.isGM || message.author?.id === userId;
+}
+
+/** Target indices already applied through Chat Cards' per-target control. */
+export function appliedTargets(message) {
+  const done = message?.getFlag?.(MODULE_ID, FLAG_TARGETS) ?? {};
+  return Object.fromEntries(Object.entries(done).filter(([, v]) => v));
+}
+
 /** GM side: apply a card. Returns the summary. */
 async function applyMessage(feature, messageId, userId) {
   const message = game.messages.get(messageId);
   if (!message) return { ok: false, reason: "missing" };
-  if (userId && userId !== game.user.id) {
-    const user = game.users.get(userId);
-    if (!user?.isGM && message.author?.id !== userId) return { ok: false, reason: "notAuthor" };
-  }
+  if (!mayApply(message, userId)) return { ok: false, reason: "notAuthor" };
   if (message.getFlag(MODULE_ID, FLAG_DONE)) return { ok: false, reason: "done" };
   const resolved = resolveAttack(message, { vulnerability: feature.get("vulnerability"), resistance: feature.get("resistance") });
   if (!resolved?.results.length) return { ok: false, reason: "nothing" };
+  if (resolved.results.some(r => r.pending)) return { ok: false, reason: "pending" };
+  const already = appliedTargets(message);
+  resolved.results = resolved.results.filter(r => !already[r.index]);
+  if (!resolved.results.length) return { ok: false, reason: "done" };
   await message.setFlag(MODULE_ID, FLAG_DONE, true);
 
   const undo = [];
-  const touched = new Map();
   for (const r of resolved.results) {
-    const actor = fromUuidSync(r.actorUuid);
-    if (!actor) continue;
-    if (!touched.has(actor.uuid)) {
-      const hp = actor.system.attributes.hp;
-      touched.set(actor.uuid, { actorUuid: actor.uuid, hp: Number(hp.value) || 0, temp: Number(hp.temp) || 0, effects: [] });
-    }
-    const record = touched.get(actor.uuid);
-    if (r.damage > 0) {
-      await actor.update({ "system.attributes.hp.value": (Number(actor.system.attributes.hp.value) || 0) - r.damage });
-    }
-    if (feature.get("effects") && r.effects.length) {
-      const datas = r.effects.map(link => effectData(link, { crit: r.crit, resisted: r.resisted, critOngoing: feature.get("critOngoing") && is2e() })).filter(Boolean);
-      if (datas.length) {
-        try {
-          const created = await actor.createEmbeddedDocuments("ActiveEffect", datas);
-          record.effects.push(...created.map(e => e.id));
-          r.applied = created.map(e => e.name);
-        } catch (err) {
-          error("archmageApply: effects failed.", err);
-        }
-      }
-    }
+    const record = await applyEntry(feature, r);
+    if (record) undo.push(record);
   }
-  undo.push(...touched.values());
 
   const anyHidden = resolved.results.some(r => r.hidden);
   const whisper = anyHidden ? game.users.filter(u => u.isGM).map(u => u.id)
@@ -179,6 +237,48 @@ async function applyMessage(feature, messageId, userId) {
     flags: { [MODULE_ID]: { [FLAG_UNDO]: { messageId, undo } } }
   });
   return { ok: true };
+}
+
+/**
+ * GM side, Chat Cards' control: apply some targets of an attack message.
+ * entries: [{ index, mode, effects: [indices] }]. Writes `archmageTargets.<index>` on the message.
+ */
+export async function applyTargets(feature, messageId, userId, entries) {
+  const message = game.messages.get(messageId);
+  if (!message) return { ok: false, reason: "missing" };
+  if (!mayApply(message, userId)) return { ok: false, reason: "notAuthor" };
+  if (message.getFlag(MODULE_ID, FLAG_DONE)) return { ok: false, reason: "done" };
+  const resolved = resolveAttack(message, { vulnerability: feature.get("vulnerability"), resistance: feature.get("resistance") });
+  if (!resolved?.results.length) return { ok: false, reason: "nothing" };
+  const already = appliedTargets(message);
+  const updates = {};
+  for (const { index, mode = "full", effects = null } of entries ?? []) {
+    const r = resolved.results.find(x => x.index === Number(index));
+    if (!r || already[r.index] || updates[`flags.${MODULE_ID}.${FLAG_TARGETS}.${r.index}`]) continue;
+    if (r.pending || r.outcome === "fumble" || r.outcome === "unknown") continue;
+    const safeMode = ["full", "half", "double", "heal"].includes(mode) ? mode : "full";
+    const picked = Array.isArray(effects) ? effects.map(Number) : null;
+    const record = await applyEntry(feature, r, { mode: safeMode, effects: picked });
+    if (!record) continue;
+    updates[`flags.${MODULE_ID}.${FLAG_TARGETS}.${r.index}`] = {
+      mode: safeMode, amount: amountFor(r.damage, safeMode), effects: r.applied ?? [],
+      // Which of the card's effect links went on (for the "✓ −32 · dazed" line).
+      fx: record.effects.length ? (picked ?? r.effects.map((_, i) => i)).filter(i => i < r.effects.length) : [],
+      undo: record
+    };
+  }
+  if (!Object.keys(updates).length) return { ok: false, reason: "done" };
+  await message.update(updates);
+  return { ok: true };
+}
+
+/** GM side: undo one target applied with Chat Cards' control. */
+export async function undoTarget(messageId, index) {
+  const message = game.messages.get(messageId);
+  const entry = appliedTargets(message)[index];
+  if (!entry) return;
+  await undoRecords([entry.undo]);
+  await message.update({ [`flags.${MODULE_ID}.${FLAG_TARGETS}.${index}`]: null });
 }
 
 function summaryHTML(resolved, message) {
@@ -202,13 +302,7 @@ async function undoSummary(summaryId) {
   const summary = game.messages.get(summaryId);
   const data = summary?.getFlag(MODULE_ID, FLAG_UNDO);
   if (!data || data.undone) return;
-  for (const u of data.undo ?? []) {
-    const actor = fromUuidSync(u.actorUuid);
-    if (!actor) continue;
-    const ids = (u.effects ?? []).filter(id => actor.effects.get(id));
-    if (ids.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
-    await actor.update({ "system.attributes.hp.value": u.hp, "system.attributes.hp.temp": u.temp });
-  }
+  await undoRecords(data.undo);
   await summary.setFlag(MODULE_ID, FLAG_UNDO, { ...data, undone: true });
   const original = game.messages.get(data.messageId);
   if (original) await original.unsetFlag(MODULE_ID, FLAG_DONE);
@@ -234,6 +328,8 @@ function decorateCard(feature, message, html) {
     return;
   }
   if (!message.flags?.archmage?.targets?.length) return;
+  // 13th Age Chat Cards puts its own control under each target instead.
+  if (getFeature("archmageCards")?.active) return;
   if (!game.user.isGM && !message.isAuthor) return;
   if (!readAttackCard(message)) return;
   if (root.querySelector(".lucd20-am-apply")) return;
@@ -280,6 +376,10 @@ defineFeature({
       if (!feature.active) return { ok: false, reason: "off" };
       return applyMessage(feature, messageId, senderId);
     });
+    onGMRequest("archmageApplyTargets", ({ messageId, entries }, senderId) => {
+      if (!feature.active) return { ok: false, reason: "off" };
+      return applyTargets(feature, messageId, senderId, entries);
+    });
   },
 
   enable(feature) {
@@ -290,13 +390,22 @@ defineFeature({
         error("archmageApply: card failed.", err);
       }
     });
-    feature.on("createChatMessage", async message => {
+    // Automatic mode: as soon as the card appears, or (Chat Cards' damage step) once its damage is rolled.
+    const auto = async message => {
       if (feature.get("mode") !== "auto" || !game.user.isActiveGM) return;
       if (handled.has(message.id) || !message.flags?.archmage?.targets?.length) return;
+      const resolved = resolveAttack(message, { vulnerability: feature.get("vulnerability"), resistance: feature.get("resistance") });
+      if (!resolved?.results.length || resolved.results.some(r => r.pending)) return;
       handled.add(message.id);
-      if (!readAttackCard(message)) return;
       await waitForDice(message.id);
-      await applyMessage(feature, message.id, null).catch(err => error("archmageApply: auto failed.", err));
+      const run = getFeature("archmageCards")?.active
+        ? applyTargets(feature, message.id, null, resolved.results.map(r => ({ index: r.index })))
+        : applyMessage(feature, message.id, null);
+      await run.catch(err => error("archmageApply: auto failed.", err));
+    };
+    feature.on("createChatMessage", auto);
+    feature.on("updateChatMessage", (message, changes) => {
+      if (foundry.utils.getProperty(changes, `flags.${MODULE_ID}.${FLAG_CARD}.rolled`)) auto(message);
     });
   }
 });

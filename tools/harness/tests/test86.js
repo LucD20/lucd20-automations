@@ -99,7 +99,8 @@ const assert = require("assert");
     const card = mkMsg({ content, flags: { archmage: { actor: "Actor.pc", item: "Item.x", targets: [orc, elemental, ogre, rat, goblin].map(x => x.token.uuid) } } });
     game.messages.push(card);
 
-    // The button on the card.
+    // The button on the card (13th Age Chat Cards, on by default since v0.97, replaces it with its own control: test87).
+    await game.settings.set(M, "archmageCards_enabled", false);
     const el = document.createElement("div");
     el.innerHTML = content;
     document.body.append(el);

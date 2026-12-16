@@ -61,8 +61,16 @@ function damageRolls(row) {
   return [...row.querySelectorAll("a.inline-result")].filter(a => !a.closest("a.effect-link")).map(rollOf).filter(r => r && naturalOf(r) === null);
 }
 
-/** The damage on a row: its first damage roll, or "N damage" written out; null when none. */
+/**
+ * Damage formulas 13th Age Chat Cards held back at attack time (its damage step): `span.lucd20-dmg[data-formula]`
+ * until "Roll damage" turns them into inline rolls.
+ */
+export const HELD_SELECTOR = "span.lucd20-dmg";
+export const rowPending = row => !!row?.querySelector(HELD_SELECTOR);
+
+/** The damage on a row: its first damage roll, or "N damage" written out; null when none (or not rolled yet). */
 export function rowDamage(row) {
+  if (rowPending(row)) return null;
   const rolls = damageRolls(row);
   if (rolls.length) {
     // Rolls that belong to an ongoing-damage clause are links already; the first remaining roll is the damage.
@@ -125,7 +133,8 @@ export function readAttackCard(message) {
 
   const hitRow = rows.find(r => rowLabel(r) === L.hit);
   const missRow = rows.find(r => rowLabel(r) === L.miss);
-  const side = row => row ? { damage: rowDamage(row), type: rowDamageType(row), effects: rowEffects(row) } : { damage: null, type: null, effects: [] };
+  const side = row => row ? { damage: rowDamage(row), type: rowDamageType(row), effects: rowEffects(row), pending: rowPending(row) }
+    : { damage: null, type: null, effects: [], pending: false };
   const hit = side(hitRow);
   const miss = side(missRow);
   if (!miss.type) miss.type = hit.type;
@@ -136,10 +145,11 @@ export function readAttackCard(message) {
   for (const row of rows) {
     if (row === hitRow || row === missRow || row === attackRow) continue;
     const effects = rowEffects(row);
-    if (!effects.length) continue;
+    const pending = rowPending(row);
+    if (!effects.length && !pending) continue;
     const label = rowLabel(row);
     if (!/natural|even|odd|crit|hit|miss|escalation/.test(label)) continue;
-    triggers.push({ label, effects, active: row.classList.contains("trigger-active") });
+    triggers.push({ label, effects, active: row.classList.contains("trigger-active"), pending });
   }
 
   return {

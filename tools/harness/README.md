@@ -116,4 +116,5 @@ sets `game.system.id`.
 For a new feature, copy the closest test, keep its mock setup and replace the
 checks.
 | `test86.js` | 13th Age: Apply Attack Results (hit, crit, miss, natural 1, vulnerable, resistance, per-roll triggers, undo), Turn Automation (ongoing, saves, death saves, death) (86) |
+| `test87.js` | 13th Age Chat Cards: the restyled power card (one title, stored fields with our labels, fade and open), attack first and Roll damage in the same message (the `_rollRender` wrap, ongoing and flat values left to the system), the per-target control (Apply / ½ / ×2 / Heal, ticked effects, Undo, Apply all, author-only), the player's view (hidden tokens left out, hidden names, no HP or defenses), saves / death save / recharge / icons / recovery / rest / end of turn, switched off gives the system's card back; screenshots `test87-attack.png`, `test87-targets.png`, `test87-other.png` (87) |
 | `test88.js` | 13th Age: Character Sheet (power rail): registration with the feature, wizard and fighter in light and dark, rows generated from power fields, cards, long text, use pips, system rolls, edit mode, tabs, 0 HP, limited/observer, switching off (88) |

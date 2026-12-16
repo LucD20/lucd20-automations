@@ -153,6 +153,16 @@
           }
         }
       },
+      "archmageCards": {
+        "Name": "13th Age Chat Cards",
+        "Hint": "The system's chat cards in the 13th Age look, light or dark with Foundry's theme: the message is the card, with one header (speaker, power, usage, escalation die). Power text is shown field by field as stored; long text fades and opens on a click. Under the text, one row per target with its roll and result, and (with Apply Attack Results on) one Apply | ½ | ×2 | Heal control per target with tick boxes for its conditions, instead of the \"Apply to targets\" button. Players never see hidden tokens, hidden names, NPC HP or defenses. Switched off, cards look as the system draws them again.",
+        "Setting": {
+          "damageStep": {
+            "Name": "Attack first, damage second",
+            "Hint": "Only the attack is rolled when a power is used; a \"Roll damage\" button (GM and the attacker) rolls the Hit, Miss and trigger damage into the same card, one roll shared by every target, as the system does. Ongoing damage and flat numbers are not held back."
+          }
+        }
+      },
       "archmageTurns": {
         "Name": "Turn Automation",
         "Hint": "At the end of a creature's turn its ongoing damage is dealt and a save is rolled for each save-ends effect, which is removed on a success. At the start of a PC's turn at 0 HP or below, the 2e death save (15 or less: a skull; 16–19: a recovery and up; 20+: up and acts). Stunned creatures roll their 2e hard save. A PC at negative half its HP, or at its last skull, dies. Runs on the GM's client; the card is GM-only for hidden tokens. The system's own end-of-turn card stays; you no longer need its save buttons.",
@@ -2114,6 +2124,7 @@
           "notAuthor": "Only the GM or the attacker can apply this card.",
           "done": "Already applied.",
           "nothing": "Nothing to apply: no targets with a defense on this card.",
+          "pending": "Roll the damage first.",
           "off": "Apply Attack Results is switched off."
         }
       },
@@ -2220,6 +2231,107 @@
           "hpBase": "HP base", "hpExtra": "HP extra", "hpAuto": "HP automatic", "hpMax": "HP max", "recBase": "Recoveries", "recDice": "Recovery die",
           "recAuto": "Recoveries automatic", "recMax": "Recoveries max", "acBase": "AC base", "pdBase": "PD base", "mdBase": "MD base",
           "init": "Initiative bonus", "attackMod": "Attack bonus", "critAtk": "Crit range bonus", "melee": "Melee weapon die", "ranged": "Ranged weapon die"
+        }
+      },
+      "Cards": {
+        "RollDamage": "Roll damage",
+        "Apply": "Apply",
+        "ApplyN": "Apply {n}",
+        "HealN": "Heal {n}",
+        "Half": "Half",
+        "Double": "Double",
+        "Heal": "Heal",
+        "ApplyAll": "Apply all",
+        "Applied": "applied",
+        "Undo": "Undo",
+        "Left": "{hp} left",
+        "Staggered": "staggered",
+        "HPPreview": "HP now → after",
+        "Unknown": "Unknown creature",
+        "HiddenName": "Players don't see this name",
+        "Vs": "vs {def}",
+        "Ongoing": "{value} ongoing {type}",
+        "Escalation": "Escalation die",
+        "GMOnly": "GM only",
+        "Whisper": "Whisper",
+        "SaveN": "Save {n}+",
+        "Saved": "Saved",
+        "Failed": "Failed",
+        "Recharged": "Recharged",
+        "Spent": "Spent",
+        "Skull": "Skull",
+        "Awake": "Awake",
+        "Up": "Up and acts",
+        "RecoveriesLeft": "{value} of {max} left",
+        "Outcome": {
+          "hit": "Hit",
+          "miss": "Miss",
+          "crit": "Crit",
+          "fumble": "Fumble"
+        },
+        "Usage": {
+          "at-will": "At-will",
+          "once-per-battle": "1/battle",
+          "daily": "Daily",
+          "daily2e": "1/arc",
+          "daily-desperate": "Daily/desperate",
+          "daily-desperate2e": "Arc/desperate",
+          "recharge": "Recharge {n}+",
+          "cyclic": "Cyclic"
+        },
+        "Field": {
+          "trigger": "Trigger",
+          "sustainOn": "Sustain on",
+          "target": "Target",
+          "always": "Always",
+          "attack": "Attack",
+          "hit": "Hit",
+          "hitEven": "Even hit",
+          "hitOdd": "Odd hit",
+          "crit": "Crit",
+          "miss": "Miss",
+          "missEven": "Even miss",
+          "missOdd": "Odd miss",
+          "resources": "Resources",
+          "castBroadEffect": "Broad effect",
+          "castPower": "For power",
+          "sustainedEffect": "Sustained effect",
+          "finalVerse": "Final verse",
+          "special": "Special",
+          "effect": "Effect",
+          "spellLevel2": "2nd level",
+          "spellLevel3": "3rd level",
+          "spellLevel4": "4th level",
+          "spellLevel5": "5th level",
+          "spellLevel6": "6th level",
+          "spellLevel7": "7th level",
+          "spellLevel8": "8th level",
+          "spellLevel9": "9th level",
+          "spellLevel10": "10th level",
+          "spellLevel11": "11th level",
+          "spellChain": "Chain spell",
+          "breathWeapon": "Breath weapon",
+          "recharge": "Recharge",
+          "critMod": "Crit range"
+        },
+        "Feat": {
+          "adventurer": "Adventurer feat",
+          "champion": "Champion feat",
+          "epic": "Epic feat",
+          "iconic": "Zenith feat"
+        },
+        "Ends": {
+          "EasySaveEnds": "easy save ends, 6+",
+          "NormalSaveEnds": "save ends, 11+",
+          "SaveEnds": "save ends, 11+",
+          "HardSaveEnds": "hard save ends, 16+",
+          "StartOfNextTurn": "until the start of its next turn",
+          "EndOfNextTurn": "until the end of its next turn",
+          "StartOfNextSourceTurn": "until the start of your next turn",
+          "EndOfNextSourceTurn": "until the end of your next turn",
+          "EndOfCombat": "until the end of the battle",
+          "EndOfRound": "until the end of the round",
+          "EndOfArc": "until the end of the arc"
         }
       }
     },

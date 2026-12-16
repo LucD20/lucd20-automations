@@ -4583,3 +4583,17 @@ the brief; style guide; the system's data paths and chat pipeline). Proposed:
 - a two-step attack card: wrap `ItemArchmage#_rollRender` so only the attack rolls, then a "Roll damage" button;
 - light "book page" and dark "gilded night" styles that follow Foundry's theme.
 Nothing is built until the owner picks from the mockups.
+
+**Mockups** (`docs/mockups/13a-*.html` / `.png`, light and dark side by side, made-up content):
+`13a-sheet-rail` (recommended), `13a-sheet-dashboard` (the official sheet's grid, for comparison),
+`13a-power-cards`, `13a-chat-attack` (attack first, damage in the same card after "Roll damage";
+GM vs player view), `13a-npc` (stat block: GM, player, mooks, boss, edit), `13a-chat-other` (saves,
+recovery, death save, recharge, icons, rests, end of turn). Shared tokens: `13a-base.css`.
+
+Questions for the owner:
+1. Sheet layout: power rail or dashboard?
+2. Damage: one roll shared by every target hit (the system today, drawn) or one per target?
+3. The attack card grows in place (drawn) or posts a separate damage message?
+4. Can the attacking player press Apply, or only the GM? (Today: the attacker can.)
+5. When a GM shows an NPC sheet to players, hide its defenses too?
+6. Mob of mooks: our own flag, or count the tokens sharing the actor?

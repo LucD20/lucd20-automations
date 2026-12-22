@@ -40,6 +40,125 @@ A book split over several PDFs (Rise of the Runelords Anniversary Edition):
 join the chapter's pages into one PDF first (PyMuPDF `insert_pdf`); the
 PDF's bookmarks (`get_toc()`) give the chapter's page range.
 
+## Which checks convert on their own (Pathfinder 1e)
+
+Added 2026-12-22. Not every 1e check has one 2e answer, so each check is
+sorted first. Counts: all 440 DCs in the running text of Rise of the
+Runelords (stat blocks left out), sorted by a draft script, so approximate.
+*Owner's pages* = what the owner wrote in their finished chapters 1–2.
+*(proposal)* = not confirmed by the owner yet.
+
+| Group | Share | What happens |
+|---|---|---|
+| **A. Direct** | 193 (44 %) | one answer, whatever the sentence says |
+| **B. By context** | 212 (48 %) | the words around the check pick the answer |
+| **C. By hand** | 35 (8 %) | no safe answer: left as printed and listed for the owner |
+
+The DC is never a judgement call: `convertDc` at the party level, for all
+three groups. When no rule in B clearly fits, the check goes to C; it is
+never guessed.
+
+### A. Direct
+
+| 1e | 2e |
+|---|---|
+| Fortitude, Reflex, Will | `@Check[fortitude\|dc:N]` …; "half" on a success → `\|basic` |
+| Climb, Swim | `[[/act climb dc=N]]`, `[[/act swim dc=N]]` |
+| Break DC | `[[/act force-open dc=N]]`, hardness and HP as printed |
+| Heal | `@Check[medicine\|dc:N]` |
+| Sense Motive | `[[/act sense-motive dc=N]]` |
+| Bluff | `@Check[deception\|dc:N]` (owner's pages) |
+| Knowledge (arcana) | Recall Knowledge, arcana |
+| Knowledge (religion) | Recall Knowledge, religion |
+| Knowledge (nature, geography) | Recall Knowledge, nature |
+| Knowledge (local, history, nobility) | Recall Knowledge, society |
+| Knowledge (engineering) | Recall Knowledge, crafting |
+
+"Knowledge (arcana or history)" → one code per skill, joined with "or", same
+DC. A fitting Lore may be added.
+
+### B. By context
+
+| 1e check | The sentence is about | 2e |
+|---|---|---|
+| **Perception** (89) | finding what is hidden: secret door, compartment, concealed item, loose brick | `[[/act seek dc=N]]` |
+| | noticing, hearing, or making out something in plain view | `@Check[perception\|dc:N]` |
+| **Strength** (29) | a door, gate, lid or lock forced open or broken | `[[/act force-open dc=N]]` |
+| | pushing, lifting, pulling a lever, moving a body or furniture | `@Check[athletics\|dc:N]` *(proposal)* |
+| **Disable Device** (29) | opening a door, chest, cell or lock (also a door nailed shut: owner's pages) | `[[/act pick-a-lock dc=N]]` |
+| | stopping, jamming or sabotaging a machine; a trap | `@Check[thievery\|dc:N]` |
+| **Diplomacy** (15) | "to gather information", asking around | `[[/act gather-information dc=N]]` |
+| | persuading, calming, haggling with one person | `@Check[diplomacy\|dc:N]` |
+| **Survival** (13) | reading a scene or prints, finding a route | `@Check[survival\|dc:N]` (owner's pages) |
+| | following a trail from place to place | `[[/act track dc=N]]` |
+| **Acrobatics** (8) | narrow, sloped, icy or slippery footing | `[[/act balance dc=N]]` |
+| | anything else (jumping clear, tumbling) | `@Check[acrobatics\|dc:N]` |
+| **Knowledge (planes)** (5) | a fiend or celestial / a spirit, dream or alien thing / an elemental | Recall Knowledge: religion / occultism / arcana or nature |
+| **Spellcraft** (4) | an item, aura or spell in front of the PCs | `[[/act identify-magic …]]` |
+| | understanding a picture, text or old magic | Recall Knowledge, arcana (occultism if psychic or alien) |
+| **Handle Animal, wild empathy** (5) | calming, commanding, befriending | `@Check[nature\|dc:N]` (owner's pages) |
+| | knowing something about the animal | Recall Knowledge, nature |
+| **Escape Artist** (3) | bonds, a grab, a trap's grip | `[[/act escape dc=N]]` |
+| | a tight gap | `[[/act squeeze dc=N]]` *(proposal)* |
+| **Linguistics** (3) | a cipher or unknown writing | `@Check[society\|dc:N]` (owner's pages) |
+| **Craft** (4) | making, cleaning, repairing | `@Check[crafting\|dc:N]` |
+| | judging an object's age or make | Recall Knowledge, crafting |
+| **Appraise** (1) | value or fakes | `@Check[crafting\|dc:N]` *(proposal)* |
+| **Perform** (2) | playing or singing | `@Check[performance\|dc:N]` |
+| | knowing about music or instruments | Recall Knowledge, performance (owner's pages) |
+| **Sleight of Hand** (1) | delicate handling, palming | `@Check[thievery\|dc:N]` |
+| **Use Magic Device** (1) | tricking an item or device | `@Check[arcana\|dc:N]` *(proposal)* |
+
+Two traps:
+- *Hidden* decides Seek, not the word "notice": "notices a secret door" is
+  Seek, "notices smoke on the horizon" is Perception.
+- A door often lists two ways in: convert both and keep the "or".
+
+### C. By hand
+
+| Case | Suggestion *(all proposals)* |
+|---|---|
+| **Lore tables** (20 rows: DC 15 / 20 / 25 …) | one Recall Knowledge or Gather Information code without a DC above the table; each row shows its converted DC (as on the owner's pages) |
+| **Ability checks** (Wisdom to sense or remember, Intelligence for a puzzle) | Wisdom → Perception, or Will when it resists dread; Intelligence → a fitting skill |
+| **Caster level checks** | a counteract check at the converted DC |
+| **No skill named** ("a DC 15 check to do so") | read the sentence before it |
+| **Off the DC table** (1e DC more than 27 above the level, or more than 3 below it) | the table stops at ±10, so DC 50 and DC 68 at level 13 both become 41. Far above: decide whether it should be possible at all. Far below: consider dropping the roll |
+
+### Around the check
+
+| 1e | 2e |
+|---|---|
+| succeeds by 5 or by 10 more | **Critical Success** sub-bullet |
+| "failure by 5 or more" | **Critical Failure** |
+| a second, higher DC for more detail | its own converted DC, as a sub-bullet |
+| "the DC increases by 5" (wet, dark, hurried) | convert the raised 1e DC too and give both numbers, not a +5 *(proposal)* |
+| +4 / −4 bonus or penalty | half, rounded up |
+| X % chance | flat check, 21 − X/5 |
+| Bluff, Intimidate or Stealth with no DC | code without a DC; the target's Perception or Will DC applies |
+| a negative level | drained 1 *(proposal)* |
+
+### Inside the full text *(proposal)*
+
+The book's text is now in the journals as printed, so only the check phrase
+changes and the sentence stays:
+
+- 1e: A successful DC 20 Perception check reveals a loose stone.
+- 2e, level 6: A successful `[[/act seek dc=23]]` reveals a loose stone.
+
+"Writing the line" below is for separate lists of checks; it does not apply
+here. Creature stat blocks stay 1e: the PF2e actor replaces them.
+
+### Worked examples (invented)
+
+| 1e, party level | Group | 2e |
+|---|---|---|
+| DC 15 Climb check to scale the wall, 8 | A | `[[/act climb dc=22]]` |
+| DC 25 Perception check finds the hidden latch, 8 | B: hidden | `[[/act seek dc=26]]` |
+| DC 20 Perception check to hear chanting, 8 | B: heard | `@Check[perception\|dc:24]` |
+| locked: Disable Device DC 30 or Strength DC 25, 8 | B: both ways | `[[/act pick-a-lock dc=29]]` or `[[/act force-open dc=26]]` |
+| DC 20 Strength check to shove the statue aside, 8 | B: pushing | `@Check[athletics\|dc:24]` |
+| DC 15 Wisdom check to recall the voice, 8 | C | listed for the owner |
+
 ## Party level
 
 - Look for the book's milestones: `grep -n -iE "begin this adventure at|should (reach|be) [0-9]+th level|[0-9]TH LEVEL:" book.md`.
@@ -220,8 +339,7 @@ Recall Knowledge with the subject's skill, plus a matching Lore when one
 fits** (owner: "Lores are good", skipped by hand only because they took
 time): Profession (sailor) → `statistic=sailing-lore`, Knowledge (local)
 about Sandpoint → society or `sandpoint-lore`. Lore slugs: lower case, ending
-in `-lore`. Linguistics to decipher → `[[/act decipher-writing statistic=society dc=N]]`
-*(proposal; the agent used @Check[society])*.
+in `-lore`. Linguistics to decipher → `@Check[society|dc:N]` (owner's pages).
 
 ## Recall Knowledge statistic by subject
 

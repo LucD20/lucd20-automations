@@ -3385,7 +3385,9 @@ Runelords; the whole book is in the game through the private
 `lucd20-personal` module (pack `rotr-journal`: chapter folders, a journal per
 part, a page per heading, rooms as sub-pages; 1e rules as printed). Open:
 whether the DCs in that text are turned into 2e codes in place, and the
-party level per part for chapters 3–6. The pipeline below stays for reference.
+party level per part for chapters 3–6. Which checks convert directly, by
+context or by hand: `docs/conversion-guide.md`, "Which checks convert on
+their own" (2026-12-22, proposals there wait for the owner). The pipeline below stays for reference.
 
 ### 25.1 The pipeline (all in the repository)
 

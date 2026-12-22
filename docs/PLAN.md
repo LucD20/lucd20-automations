@@ -5327,5 +5327,11 @@ To check in Foundry: calling off an opportunity attack (say No to a question) le
 closes it; deleting the creature whose turn it is starts the next one's turn once; a hidden-name token's cards read
 "Unknown creature" for players and the name for the GM; a barbarian's or sorcerer's later death is read from the feat.
 
-Open (owner's call): engagement ignores elevation (a flyer above counts as adjacent). Not proven, not changed: the last
+**Elevation counts for engagement** (v1.5.5, owner 2026-12-22: "Use elevation"): measured in grid squares like the map
+distance. One square up or down is still engaged, two aren't; a creature is as tall as it is wide. Moving up or down out
+of reach provokes as any move away does. Shooting into melee, the ranged-attack provocation and Disengage follow it.
+To check in Foundry: changing the elevation (Token HUD, the elevation keys, dragging) posts the opportunity attack card
+when it takes the token out of an enemy's reach.
+
+Not proven, not changed: the last
 skull gained by dropping to 0 HP; the Recharge/Desperate button on the sheet.

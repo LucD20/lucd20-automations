@@ -69,6 +69,15 @@ const assert = require("assert");
     out.awayPlayer = await plan([[2, 2], [2, 1], [2, 0]], false);
     out.slide = await plan([[2, 2], [2, 1]]);                // still next to the Orc at (2,1): no provocation from it
     out.teleport = await plan([[2, 2], [2, 0, "blink"]]);
+    // Elevation, 5 ft squares: one up is still next to it, two aren't; up out of reach is a move away.
+    canvas.grid.distance = 5;
+    const at = (doc, el) => { doc.elevation = el; const names = mod.engagedWith(hero).map(t => t.name); doc.elevation = 0; return names.includes("Orc"); };
+    out.height = [0, 5, 10, -10].map(el => at(orc.document, el));
+    orc.document.width = orc.document.height = 2; // two squares tall: reaches down only from its feet, up from its top
+    out.tall = [at(hero.document, 10), at(hero.document, 15), at(orc.document, 10)];
+    orc.document.width = orc.document.height = 1;
+    const fly = (...points) => mod.provokedAlong(hero, { x: 200, y: 200, elevation: points[0][2] }, points.slice(1).map(([c, rr, elevation]) => ({ x: c * 100, y: rr * 100, elevation, action: "fly" }))).has(orc);
+    out.fly = [fly([2, 2, 0], [2, 2, 5]), fly([2, 2, 0], [2, 2, 10]), fly([2, 2, 20], [5, 2, 20], [5, 0, 20]), fly([2, 2, 20], [2, 2, 0], [2, 0, 0]), fly([2, 2, 0], [2, 1, undefined], [2, 0, undefined])];
     out.pastFar = await plan([[2, 2], [2, 1], [5, 1], [5, 0]]); // passes next to the Far Orc and leaves it too
     mod._test.clear();
 
@@ -143,6 +152,9 @@ const assert = require("assert");
   assert.deepStrictEqual(orcCard.slice(0, 2), ["Orc", ["gm"]]);
   assert.ok(/Orc may make an opportunity attack against Hero, who moved away/.test(orcCard[2]));
   assert.strictEqual(r.again, 2, "once per pair per turn");
+  assert.deepStrictEqual(r.height, [true, true, false, false]);
+  assert.deepStrictEqual(r.tall, [true, false, false]);
+  assert.deepStrictEqual(r.fly, [false, true, false, true, true]);
   assert.deepStrictEqual(r.attack, ["Claw", "hero", true]);
   assert.strictEqual(r.noTrigger, true);
   assert.strictEqual(r.afterCQ, 2);

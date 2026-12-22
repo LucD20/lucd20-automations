@@ -6,7 +6,8 @@ import { markNoTrigger, takeNoTrigger, mountNoTrigger, cardTookMark, mayActFor, 
 
 /**
  * 13th Age: Engagement and Opportunity Attacks (PLAN §33.3 item 6). On a square grid, hostile tokens
- * next to each other are engaged. In combat:
+ * next to each other are engaged; elevation counts like the map distance (one square up or down is still next to
+ * it, two aren't; a creature is as tall as it is wide). In combat:
  * - Moving away (a step that leaves the squares next to an engaged enemy) provokes an opportunity attack
  *   from that enemy, unless the mover teleports or disengaged from it this turn.
  * - A ranged attack or ranged spell (not close-quarters) provokes from every engaged enemy (2e).
@@ -33,17 +34,24 @@ const state = { feature: null, layer: null, serial: 0, marked: new Set() };
 /*  Geometry                                    */
 /* -------------------------------------------- */
 
-function footprintAt(x, y, width, height) {
+/** An elevation in grid squares. */
+const levelOf = elevation => (Number(elevation) || 0) / (Number(canvas.grid.distance) || 1);
+/** The squares a token fills, and the levels: it is taken to be as tall as it is wide. */
+function footprintAt(x, y, width, height, elevation) {
   const size = canvas.grid.size;
+  const z0 = Math.round(levelOf(elevation));
   const x0 = Math.round(x / size), y0 = Math.round(y / size);
-  return { x0, y0, x1: x0 + Math.max(1, Math.round(width)) - 1, y1: y0 + Math.max(1, Math.round(height)) - 1 };
+  return { x0, y0, x1: x0 + Math.max(1, Math.round(width)) - 1, y1: y0 + Math.max(1, Math.round(height)) - 1,
+    z0, z1: z0 + Math.max(1, Math.round(width), Math.round(height)) - 1 };
 }
-const fpOf = doc => footprintAt(doc.x, doc.y, doc.width, doc.height);
+const fpOf = doc => footprintAt(doc.x, doc.y, doc.width, doc.height, doc.elevation);
 function adjacent(a, b) {
   const dx = Math.max(0, b.x0 - a.x1, a.x0 - b.x1);
   const dy = Math.max(0, b.y0 - a.y1, a.y0 - b.y1);
-  return Math.max(dx, dy) <= 1; // in the same square too
+  const dz = Math.max(0, b.z0 - a.z1, a.z0 - b.z1);
+  return Math.max(dx, dy, dz) <= 1; // in the same square too
 }
+/** The path square by square. A waypoint without an elevation keeps the one before. */
 function gridSteps(origin, waypoints) {
   const size = canvas.grid.size;
   const steps = [];
@@ -51,9 +59,11 @@ function gridSteps(origin, waypoints) {
   for (const wp of waypoints) {
     const ax = Math.round(prev.x / size), ay = Math.round(prev.y / size);
     const bx = Math.round(wp.x / size), by = Math.round(wp.y / size);
-    const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-    for (let i = 1; i <= n; i++) steps.push({ x: (ax + Math.round(((bx - ax) * i) / n)) * size, y: (ay + Math.round(((by - ay) * i) / n)) * size, action: wp.action });
-    prev = wp;
+    const from = Number(prev.elevation) || 0, to = Number(wp.elevation ?? from) || 0;
+    const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), Math.ceil(Math.abs(levelOf(to - from))));
+    for (let i = 1; i <= n; i++) steps.push({ x: (ax + Math.round(((bx - ax) * i) / n)) * size, y: (ay + Math.round(((by - ay) * i) / n)) * size,
+      elevation: from + ((to - from) * i) / n, action: wp.action });
+    prev = { x: wp.x, y: wp.y, elevation: to };
   }
   return steps;
 }
@@ -113,9 +123,9 @@ export function provokedAlong(mover, origin, waypoints, { visibleOnly = false } 
   const threats = canvas.tokens.placeables.filter(t => t !== mover && areEnemies(mover, t) && !free.has(t.id)
     && canTakeOpportunity(t, mover) && (!visibleOnly || t.visible));
   if (!threats.length) return provoked;
-  let from = origin;
-  for (const step of gridSteps(origin, waypoints)) {
-    const fpFrom = footprintAt(from.x, from.y, w, h), fpTo = footprintAt(step.x, step.y, w, h);
+  let from = { x: origin.x, y: origin.y, elevation: origin.elevation ?? mover.document.elevation };
+  for (const step of gridSteps(from, waypoints)) {
+    const fpFrom = footprintAt(from.x, from.y, w, h, from.elevation), fpTo = footprintAt(step.x, step.y, w, h, step.elevation);
     if (!SAFE_ACTIONS.includes(step.action)) {
       for (const t of threats) {
         if (provoked.has(t)) continue;

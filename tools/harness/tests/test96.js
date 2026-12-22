@@ -112,6 +112,59 @@ const assert = require("assert");
     out.charmed = [window.__rolled?.[0], /charmed/.test(window.__asked ?? "")];
     archer.actor.statuses = new Set();
 
+    // Charmed ends when an enemy rolls an attack at the creature, hit or miss; an ally's or neutral attack doesn't.
+    let eid = 0;
+    const charm = (t, statuses = ["charmed"]) => {
+      const a = t.actor;
+      a.effects ??= [];
+      Object.defineProperty(a, "statuses", { configurable: true, get() { return new Set(this.effects.flatMap(e => [...e.statuses])); }, set(v) { this.effects = []; Object.defineProperty(this, "statuses", { value: v, writable: true, configurable: true }); } });
+      a.deleteEmbeddedDocuments = async (_t, ids) => { a.effects = a.effects.filter(e => !ids.includes(e.id)); };
+      const e = { id: `e${++eid}`, active: true, statuses: new Set(statuses), async update(c) { this.statuses = new Set(c.statuses); } };
+      a.effects.push(e);
+      return e;
+    };
+    const elf = mk("elf", "Elf", 9, 9, 1), troll = mk("troll", "Troll", 9, 8, -1), sage = mk("sage", "Sage", 9, 7, 0);
+    for (const t of [elf, troll, sage]) registry[t.actor.uuid] = Object.assign(t.actor, { getActiveTokens: () => [t] });
+    const d20 = n => `<a class="inline-result" data-roll="${encodeURIComponent(JSON.stringify({ total: n, terms: [{ faces: 20, results: [{ result: n, active: true }] }] }))}">${n}</a>`;
+    const attackAt = async (from, targets, dice = [3], label = "Attack") => {
+      const m = await ChatMessage.create({ speaker: {}, content: `<div class="card-prop"><strong>${label}:</strong> ${dice.map(d20).join(" ")} vs. AC</div>`, flags: { archmage: { actor: from.actor.uuid, targets: targets.map(t => t.document.uuid) } } });
+      Hooks.callAll("createChatMessage", m);
+      return m;
+    };
+    const said = () => game.messages.filter(m => /no longer charmed/.test(m.content));
+    const is = t => t.actor.statuses.has("charmed");
+    charm(troll);
+    await attackAt(sage, [troll]); await settle();
+    await attackAt(ogre, [troll]); await settle();
+    await attackAt(elf, [troll], [3], "Effect"); await settle();
+    out.charmStays = [is(troll), said().length];
+    await attackAt(elf, [troll]); // a miss
+    charm(troll); // what the attack itself puts on
+    await settle();
+    out.charmEnds = [troll.actor.effects.map(e => e.id), said().length, said().at(-1)?.whisper, said().at(-1)?.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()];
+    // Only the target with a roll; Retarget looks at the new target only; an effect with more keeps the rest.
+    troll.actor.effects = []; charm(troll);
+    const other = mk("other", "Vampire", 9, 6, -1); other.document.displayName = 0; other.document.hidden = true;
+    const both = charm(other, ["charmed", "dazed"]);
+    const volley = await attackAt(elf, [troll, other]); await settle();
+    out.charmRolled = [is(troll), is(other)];
+    charm(troll);
+    volley.content = volley.content.replace(" vs.", `${d20(9)} vs.`);
+    Hooks.callAll("updateChatMessage", volley, { flags: { archmage: { targets: volley.flags.archmage.targets } } }, {}, "p1"); await settle();
+    out.charmRetarget = [is(troll), [...both.statuses], said().at(-1).whisper, /Vampire/.test(said().at(-1).content + said().at(-1).speaker.alias)];
+    const n = said().length;
+    await Promise.all([attackAt(elf, [troll]), attackAt(elf, [troll])]); await settle();
+    out.charmTwice = said().length - n; // two attacks at once: said once
+    charm(troll);
+    await game.settings.set(M, "archmageConditions_charmedEnds", false);
+    await attackAt(elf, [troll]); await settle();
+    out.charmOff = is(troll);
+    await game.settings.set(M, "archmageConditions_charmedEnds", true);
+    game.user.isActiveGM = false;
+    await attackAt(elf, [troll]); await settle();
+    out.charmOtherClient = is(troll);
+    game.user.isActiveGM = true;
+
     // Stuck: a player can't move the token.
     game.user.isGM = false;
     archer.actor.statuses = new Set(["stuck"]);
@@ -164,6 +217,12 @@ const assert = require("assert");
   assert.strictEqual(r.calledOff, false);
   assert.deepStrictEqual(r.hinderedPower, [null, true]);
   assert.strictEqual(r.hinderedAnyway, "Sword");
+  assert.deepStrictEqual(r.charmStays, [true, 0]);
+  assert.deepStrictEqual(r.charmEnds, [["e2"], 1, [], "Charmed ends Troll was attacked by an enemy and is no longer charmed."]);
+  assert.deepStrictEqual(r.charmRolled, [false, true]);
+  assert.deepStrictEqual(r.charmRetarget, [true, ["dazed"], ["u1"], false]);
+  assert.strictEqual(r.charmTwice, 1);
+  assert.deepStrictEqual([r.charmOff, r.charmOtherClient], [true, true]);
   assert.deepStrictEqual(r.charmed, ["Rally Cry", true]);
   assert.strictEqual(r.stuckMove, false);
   assert.strictEqual(r.freeMove, true);

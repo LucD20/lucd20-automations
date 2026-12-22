@@ -159,7 +159,7 @@
       },
       "archmageConditions": {
         "Name": "Conditions",
-        "Hint": "The 2e conditions do what they say. Shocked: every d20 is rolled twice, keeping the lower (attacks and the saves Turn Automation rolls). Hindered: only a basic (no-trigger) attack; anything else asks first. Stunned: no actions; charmed: no attacks (both ask first). Stuck or grabbed: players can't move the token. Confused: at the start of its turn a random nearby ally is named as its target. Invisible targets: a 50% chance the attack misses outright, rolled when the card appears and used by Apply Attack Results.",
+        "Hint": "The 2e conditions do what they say. Shocked: every d20 is rolled twice, keeping the lower (attacks and the saves Turn Automation rolls). Hindered: only a basic (no-trigger) attack; anything else asks first. Stunned: no actions; charmed: no attacks (both ask first), and an enemy's attack ends it. Stuck or grabbed: players can't move the token. Confused: at the start of its turn a random nearby ally is named as its target. Invisible targets: a 50% chance the attack misses outright, rolled when the card appears and used by Apply Attack Results.",
         "Setting": {
           "shocked": {
             "Name": "Shocked",
@@ -176,6 +176,10 @@
           "charmed": {
             "Name": "Charmed",
             "Hint": "Ask before a charmed creature attacks."
+          },
+          "charmedEnds": {
+            "Name": "Charmed ends when attacked",
+            "Hint": "Remove Charmed from a creature as soon as an enemy rolls an attack against it, hit or miss, and say so in the chat."
           },
           "stuck": {
             "Name": "Stuck and grabbed",
@@ -2379,6 +2383,8 @@
         "Charmed": "{name} is charmed and can't attack. Use {item} anyway?",
         "StuckMove": "Stuck",
         "GrabbedMove": "Grabbed",
+        "CharmedEndsTitle": "Charmed ends",
+        "CharmedEnds": "{name} was attacked by an enemy and is no longer charmed.",
         "ConfusedTitle": "{name} is confused",
         "ConfusedPick": "{name} moves to {ally} and makes a no-trigger attack at half damage (an ally may intercept).",
         "ConfusedNone": "{name} has no ally nearby and does nothing."

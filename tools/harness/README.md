@@ -122,7 +122,7 @@ sets `game.system.id`.
 | `test93.js` | 13th Age: Apply Attack Results (hit, crit, miss, natural 1, vulnerable, resistance, per-roll triggers, undo), Turn Automation (ongoing, saves, death saves, death) (93) |
 | `test94.js` | 13th Age: Mooks (mob of a scene's visible mook tokens, overflow damage, mob staggered, tracker count) (94) |
 | `test95.js` | 13th Age: Engagement (marks while dragging, opportunity cards for moving away and ranged attacks, once per turn, no-trigger attack, disengage) (95) |
-| `test96.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (96) |
+| `test96.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (96); Charmed ending when an enemy attacks (v1.6.0) |
 | `test97.js` | 13th Age: Rally (free first, 11+ save after, one try a round), Combat Assist, Fight in Spirit (97) |
 | `test98.js` | 13th Age: End of battle (harmful effects, dying PCs), battle count, quick rest, retreat, full heal-up with icon dice (98) |
 | `test99.js` | 13th Age: Usage rules (monster N/battle, 2 per arc once a battle, per-battle resources at round 1) (99) |

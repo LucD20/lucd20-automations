@@ -4915,7 +4915,7 @@ in spirit, end of battle and the arc, usage rules, monster triggers, HP-threshol
   d20s). The saves Turn Automation rolls use 2d20kl too (`d20For`). Not covered: skill checks, the
   system's own save / recovery buttons.
 - **Hindered, stunned, charmed:** `ItemArchmage#roll` is wrapped. Stunned: anything asks first (a
-  successful start-of-turn save allows one action). Charmed: attacks ask first. Hindered: a basic
+  successful start-of-turn save allows one action). Charmed: attacks ask first (it ends when attacked: §33.25). Hindered: a basic
   attack (name with "basic"; a monster's first melee action) goes through as a no-trigger attack;
   anything else asks first. Asking, not blocking: the GM and players keep the last word.
 - **Stuck, grabbed:** players can't move the token (core `movement-block`; the GM can, for a
@@ -5245,7 +5245,7 @@ Fixed:
   Target row by position, not by looking for the names ("Goblin (1)", renamed, deleted).
 
 The findings left open here were fixed in v1.5.3 (§33.23, medium) and v1.5.4 (§33.24, the rest).
-- Not built: "charmed ends when an enemy attacks you" (§33.3 item 3).
+- "Charmed ends when an enemy attacks you" (§33.3 item 3): built in v1.6.0 (§33.25).
 
 To check in Foundry: `game.combat.getFlag("lucd20-automations", "amUses")` after a monster action is a list and
 the next use past the limit asks; deleting the current combatant (the next creature may get no start and no end of
@@ -5335,3 +5335,14 @@ when it takes the token out of an enemy's reach.
 
 Not proven, not changed: the last
 skull gained by dropping to 0 HP; the Recharge/Desperate button on the sheet.
+
+### 33.25 Charmed ends when an enemy attacks (v1.6.0, owner 2026-12-22: "Build 'charmed ends when an enemy attacks'")
+
+- Part of Conditions (option "Charmed ends when attacked", on). When an attack card appears, the active GM's client
+  removes Charmed from every target that got an attack roll from an enemy, hit or miss, and posts a line in the chat
+  (GM only for a hidden token; "Unknown creature" when the name is hidden).
+- Enemy: friendly against hostile, as for engagement. An ally's or a neutral creature's attack ends nothing.
+- A charm the attack itself puts on stays: only the effects there when the card appeared are removed. An effect that is
+  more than Charmed loses only that part. Retarget: the new targets lose it too; the old ones don't get it back, nor
+  does Undo restore it (the attack was made).
+- Damage without an attack roll (ongoing, HP typed in) ends nothing.

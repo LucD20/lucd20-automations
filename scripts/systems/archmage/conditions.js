@@ -2,7 +2,7 @@ import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { addMoveRule } from "../../core/movement-block.js";
 import { onTurns } from "../pf2e/rules.js";
-import { addCheck, markNoTrigger, dropNoTrigger, mountNoTrigger } from "./card.js";
+import { addCheck, attackerActor, dropNoTrigger, markNoTrigger, mountNames, mountNoTrigger, publicName, readAttackCard, textWithNames } from "./card.js";
 import { opportunityItem, areEnemies, hasDisengaged } from "./engagement.js";
 
 /**
@@ -13,7 +13,7 @@ import { opportunityItem, areEnemies, hasDisengaged } from "./engagement.js";
  * - Hindered: only a no-trigger attack (a basic attack, a monster's first melee attack, which is then
  *   marked no-trigger); anything else asks first.
  * - Stunned: no actions (anything asks first; a successful start-of-turn save allows one).
- * - Charmed: no attacks (asks first).
+ * - Charmed: no attacks (asks first); ends when an enemy's attack card is rolled against the creature, hit or miss.
  * - Stuck, Grabbed: players can't move the token (the GM can, e.g. for a teleport); a grabbed one can after a
  *   successful disengage check that turn (Engagement).
  * - Confused: at the start of its turn, a random ally nearby is named as the target of its half-damage
@@ -98,6 +98,54 @@ async function invisibleCheck(message) {
   if (result.length > known.length) await message.setFlag(MODULE_ID, "amInvisible", result);
 }
 
+/** The attacker's side: its token on the card's scene, else any of its tokens, else its prototype. */
+function attackerToken(message) {
+  const actor = attackerActor(message);
+  const sp = message.speaker ?? {};
+  const spoken = sp.token ? game.scenes?.get?.(sp.scene)?.tokens?.get?.(sp.token) : null;
+  if (spoken && spoken.actor === actor) return spoken;
+  return actor?.token ?? actor?.getActiveTokens?.()?.[0]?.document ?? actor?.prototypeToken ?? null;
+}
+
+let charmQueue = Promise.resolve(); // one attack after the other: two at once must not both remove the same effect
+const attacked = new Map(); // message id → token uuids it has attacked (Retarget looks only at the new ones)
+
+/**
+ * Active GM side: an enemy's attack ends Charmed on every target with an attack roll. Only the effects there now, so
+ * a charm this very attack puts on when it is applied stays.
+ */
+function charmEnds(message) {
+  const seen = attacked.get(message.id) ?? new Set();
+  const targets = [...new Set((readAttackCard(message)?.rolls ?? []).map(r => r.targetUuid))].filter(uuid => !seen.has(uuid));
+  if (!targets.length) return null;
+  attacked.set(message.id, new Set([...seen, ...targets]));
+  const attacker = attackerToken(message);
+  const freed = targets.map(uuid => fromUuidSync(uuid)).filter(token => has(token?.actor, "charmed") && areEnemies(attacker, token))
+    .map(token => ({ token, effects: [...(token.actor.effects ?? [])].filter(e => e.active !== false && e.statuses?.has?.("charmed")) }))
+    .filter(x => x.effects.length);
+  if (!freed.length) return null;
+  const run = charmQueue.then(() => endCharms(freed));
+  charmQueue = run.catch(() => {});
+  return run;
+}
+
+async function endCharms(freed) {
+  for (const { token, effects: then } of freed) {
+    const now = [...(token.actor.effects ?? [])];
+    const effects = then.filter(e => now.includes(e) && e.statuses.has("charmed"));
+    if (!effects.length) continue;
+    // An effect that is more than Charmed ("charmed and dazed") keeps the rest.
+    const whole = effects.filter(e => e.statuses.size === 1), mixed = effects.filter(e => e.statuses.size > 1);
+    if (whole.length) await token.actor.deleteEmbeddedDocuments("ActiveEffect", whole.map(e => e.id));
+    for (const e of mixed) await e.update({ statuses: [...e.statuses].filter(s => s !== "charmed") });
+    await ChatMessage.create({
+      speaker: { alias: publicName(token) },
+      whisper: token.hidden ? game.users.filter(u => u.isGM).map(u => u.id) : [],
+      content: `<div class="lucd20-am-turn"><header>${esc(L("CharmedEndsTitle"))}</header><ul><li>${textWithNames(marks => L("CharmedEnds", marks), { name: token })}</li></ul></div>`
+    });
+  }
+}
+
 defineFeature({
   id: "archmageConditions",
   category: "archmage",
@@ -109,6 +157,7 @@ defineFeature({
     hindered: { kind: "boolean", default: true },
     stunned: { kind: "boolean", default: true },
     charmed: { kind: "boolean", default: true },
+    charmedEnds: { kind: "boolean", default: true },
     stuck: { kind: "boolean", default: true },
     confused: { kind: "boolean", default: true },
     invisible: { kind: "boolean", default: true }
@@ -162,8 +211,25 @@ defineFeature({
       if (!feature.get("invisible") || userId !== game.user.id || !foundry.utils.getProperty(changes, "flags.archmage.targets")) return;
       invisibleCheck(message).catch(err => error("archmageConditions: invisible failed.", err));
     });
+    const endCharm = message => {
+      if (!feature.get("charmedEnds") || !game.user.isActiveGM) return;
+      try {
+        charmEnds(message)?.catch(err => error("archmageConditions: charmed failed.", err));
+      } catch (err) {
+        error("archmageConditions: charmed failed.", err);
+      }
+    };
+    feature.on("createChatMessage", endCharm);
+    feature.on("updateChatMessage", (message, changes) => {
+      if (foundry.utils.getProperty(changes, "flags.archmage.targets")) endCharm(message);
+    });
+    feature.on("deleteChatMessage", message => attacked.delete(message.id));
+    mountNames(feature);
     mountNoTrigger(feature);
-    feature.onCleanup(() => { active = null; });
+    feature.onCleanup(() => {
+      active = null;
+      attacked.clear();
+    });
   }
 });
 

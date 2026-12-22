@@ -5269,7 +5269,7 @@ editor on the sheet saves and closes; recharge on Recharge/Desperate powers.
 
 - **×2 on a crit** is triple damage, not quadruple; the vulnerability bonus is added once whatever the multiple.
 - **Vulnerability on a miss:** added although the miss deals nothing else, when the attack deals damage on a hit. An
-  attack that deals no damage at all gets no bonus (our reading of "bonus damage"; the owner may decide otherwise).
+  attack that deals no damage at all gets no bonus (owner, 2026-12-22: "No bonus, keep it").
 - **"Miss: Half damage"** is applied (half of the Hit row's damage, rounded up). It was not automated before.
 - **Hit or miss is settled when the card appears** (message flag `archmageOutcome`, a list per attack roll: target,
   hit, under the HP threshold; never a defense, players can read flags); after Retarget, the changed rolls again. When the defense

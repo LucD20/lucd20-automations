@@ -5245,7 +5245,7 @@ Fixed:
   Target row by position, not by looking for the names ("Goblin (1)", renamed, deleted).
 
 The findings left open here were fixed in v1.5.3 (§33.23, medium) and v1.5.4 (§33.24, the rest).
-- "Charmed ends when an enemy attacks you" (§33.3 item 3): built in v1.6.0 (§33.25).
+- "Charmed ends when an enemy attacks you" (§33.3 item 3): built in v1.5.6 (§33.25).
 
 To check in Foundry: `game.combat.getFlag("lucd20-automations", "amUses")` after a monster action is a list and
 the next use past the limit asks; deleting the current combatant (the next creature may get no start and no end of
@@ -5336,7 +5336,7 @@ when it takes the token out of an enemy's reach.
 Not proven, not changed: the last
 skull gained by dropping to 0 HP; the Recharge/Desperate button on the sheet.
 
-### 33.25 Charmed ends when an enemy attacks (v1.6.0, owner 2026-12-22: "Build 'charmed ends when an enemy attacks'")
+### 33.25 Charmed ends when an enemy attacks (v1.5.6, owner 2026-12-22: "Build 'charmed ends when an enemy attacks'")
 
 - Part of Conditions (option "Charmed ends when attacked", on). When an attack card appears, the active GM's client
   removes Charmed from every target that got an attack roll from an enemy, hit or miss, and posts a line in the chat
@@ -5346,3 +5346,4 @@ skull gained by dropping to 0 HP; the Recharge/Desperate button on the sheet.
   more than Charmed loses only that part. Retarget: the new targets lose it too; the old ones don't get it back, nor
   does Undo restore it (the attack was made).
 - Damage without an attack roll (ongoing, HP typed in) ends nothing.
+- Numbered 1.5.6 because v1.6.0 (2026-12-16) is the Combat Tracker Window from another branch, not merged here.

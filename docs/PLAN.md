@@ -3380,6 +3380,13 @@ and removes itself. Harness test 68 covers it.
 Everything needed to continue the conversion work (§23) in a new session.
 Rules for writing lines: **`docs/conversion-guide.md`** (read it first).
 
+**Changed 2026-12-22 (owner):** no sentence extraction for Rise of the
+Runelords; the whole book is in the game through the private
+`lucd20-personal` module (pack `rotr-journal`: chapter folders, a journal per
+part, a page per heading, rooms as sub-pages; 1e rules as printed). Open:
+whether the DCs in that text are turned into 2e codes in place, and the
+party level per part for chapters 3–6. The pipeline below stays for reference.
+
 ### 25.1 The pipeline (all in the repository)
 
 | Step | Tool | Notes |

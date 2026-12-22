@@ -5,6 +5,14 @@ PF2e) for the owner (PLAN §23). Built from the owner's feedback, one book at
 a time; every rule here is the owner's unless marked *(proposal)*. Book text
 and conversions never go into this repository (it is public).
 
+**Changed 2026-12-22 (owner):** sentences with rolls are no longer extracted
+for Rise of the Runelords. The private repository can hold the whole book, so
+the full text goes into the game, organised as chapter folder → journal per
+part ("Chapter Background", "Part One: …") → page per heading (rooms as
+sub-pages). Importer and pack: `lucd20-personal`
+(`tools/import/rise-of-the-runelords/`, pack `rotr-journal`). The rules below
+(codes, skills, DCs) still say how a 1e roll is written in 2e.
+
 ## Steps
 
 (Where the work stopped and the full tool list: PLAN §25.)

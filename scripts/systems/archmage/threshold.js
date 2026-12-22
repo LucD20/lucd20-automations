@@ -1,6 +1,6 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
-import { levelOf, rowLabel } from "./card.js";
+import { levelOf, rowLabel, textWithNames, mountNames } from "./card.js";
 
 /**
  * 13th Age: HP-Threshold Targeting (PLAN §33.3 item 12, §33.14). Many control spells only work on a target
@@ -82,8 +82,8 @@ export function eligible(message, actor) {
   return hp(actor) <= t.max;
 }
 
-async function announce(message) {
-  if (!game.user.isActiveGM || !active || message.getFlag?.(MODULE_ID, FLAG)) return;
+async function announce(message, { again = false } = {}) {
+  if (!game.user.isActiveGM || !active || (!again && message.getFlag?.(MODULE_ID, FLAG))) return;
   const t = thresholdFor(message);
   if (!t) return;
   const seen = new Set();
@@ -97,10 +97,10 @@ async function announce(message) {
     if (!actor) continue;
     if (token.hidden) hidden = true;
     const ok = hp(actor) <= t.max;
-    lines.push(`<li class="${ok ? "lucd20-am-ok" : "lucd20-am-fail"}">${esc(L(ok ? "Valid" : "Invalid", { name: token.name ?? actor.name }))}</li>`);
+    lines.push(`<li class="${ok ? "lucd20-am-ok" : "lucd20-am-fail"}">${textWithNames(marks => L(ok ? "Valid" : "Invalid", marks), { name: token })}</li>`);
   }
   if (!lines.length) return;
-  await message.setFlag?.(MODULE_ID, FLAG, true);
+  if (!again) await message.setFlag?.(MODULE_ID, FLAG, true);
   const rule = t.kind === "self" ? L("RuleSelf") : L("RuleNumber", { max: t.max });
   const gms = game.users.filter(u => u.isGM).map(u => u.id);
   const author = message.author?.id ?? message.user?.id;
@@ -124,6 +124,11 @@ defineFeature({
 
   enable(feature) {
     active = feature;
+    mountNames(feature);
+    // Retarget: the new targets are checked too.
+    feature.on("updateChatMessage", (message, changes) => {
+      if (foundry.utils.getProperty(changes, "flags.archmage.targets")) announce(message, { again: true }).catch(err => error("archmageThreshold failed.", err));
+    });
     feature.on("createChatMessage", message => { announce(message).catch(err => error("archmageThreshold failed.", err)); });
     feature.onCleanup(() => { active = null; });
   }

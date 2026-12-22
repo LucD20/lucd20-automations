@@ -1,6 +1,7 @@
 import { MODULE_ID, localize, systemMatches } from "../core/constants.js";
 import { defineFeature } from "../core/registry.js";
 import { readHP } from "../core/hp.js";
+import { rollsOf } from "../core/message-rolls.js";
 import { broadcast, executeAsGM, onBroadcast, onGMRequest } from "../core/socket.js";
 import { addChatControl } from "../core/chat-controls.js";
 import { tokenArt, portraitHTML, PLACEHOLDER_PORTRAIT } from "./loot-pile.js";
@@ -208,7 +209,7 @@ function onChatMessage(message) {
   if (message.blind || message.whisper?.length) return;
   const actor = message.actor ?? (message.speaker ? ChatMessage.getSpeakerActor?.(message.speaker) : null);
   if (!actor?.uuid) return;
-  for (const roll of message.rolls ?? []) {
+  for (const roll of rollsOf(message)) {
     for (const die of roll.dice ?? []) {
       if (die.faces !== 20) continue;
       for (const r of die.results ?? []) if (r.active !== false && !r.discarded && r.result === 20) noteEvent({ kind: "nat20", source: actor.uuid });

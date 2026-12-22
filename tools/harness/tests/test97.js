@@ -89,7 +89,7 @@ const assert = require("assert");
     await R._test.spendAssistOn({ speaker: { token: "pal" }, content: `<a class="inline-result" data-roll="${encodeURIComponent(JSON.stringify({ terms: [{ faces: 20 }] }))}">17</a>`, flags: { archmage: {} } });
     out.spent = paladin.actor.effects.length;
     // takeAssist (Turn Automation saves): +2 once.
-    await R._test.assist({ fromUuid: rogue.document.uuid, toUuid: paladin.document.uuid });
+    await R._test.assist({ fromUuid: rogue.document.uuid, toUuid: paladin.document.uuid }, game.user.id);
     out.take = [await R.takeAssist(paladin.actor), await R.takeAssist(paladin.actor)];
 
     // Fight in spirit: the player whose Wizard is dead. First use: +2; again this round: refused; another round: +1.

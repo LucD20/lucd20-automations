@@ -1,4 +1,5 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
+import { attackerActor, combatFor } from "./card.js";
 import { defineFeature } from "../../core/registry.js";
 
 /**
@@ -47,7 +48,7 @@ export function usesThisBattle(item, combat = game.combat) {
 
 /** Why using this item now breaks a usage rule (text), or null. */
 export async function usageProblem(item) {
-  const combat = game.combat;
+  const combat = combatFor(item?.actor);
   if (!active || !combat?.started || !item) return null;
   const used = usesThisBattle(item, combat);
   if (active.get("monsters")) {
@@ -66,7 +67,7 @@ async function confirm(text) {
 
 /** GM: count a use from the attack card. */
 async function countUse(message) {
-  const combat = game.combat;
+  const combat = combatFor(attackerActor(message));
   const uuid = message.flags?.archmage?.item;
   if (!game.user.isActiveGM || !combat?.started || !uuid) return;
   const stored = combat.getFlag(MODULE_ID, "amUses");
@@ -81,23 +82,48 @@ async function countUse(message) {
 let counting = Promise.resolve();
 const countLater = message => (counting = counting.then(() => countUse(message)).catch(err => error("archmageUsage: count failed.", err)));
 
-/** GM: per-battle resources back to their default when a battle begins. */
+/** One hero's per-battle resources back to their default. */
+async function resetResources(actor) {
+  const update = {};
+  for (const [key, res] of Object.entries(actor.system?.resources?.perCombat ?? {})) {
+    if (key === "commandPoints") continue; // the system sets these when the combatant is added
+    const start = Number(res?.default) || 0;
+    if (res && Number(res.current) !== start) update[`system.resources.perCombat.${key}.current`] = start;
+  }
+  if (Object.keys(update).length) await actor.update(update);
+}
+
+/**
+ * GM: a hero joins an encounter that has not begun: reset now, before initiative, so what an initiative roll gives
+ * (a rogue's bravado) is still there when the battle begins. Remembered on the encounter ([actor uuid]).
+ */
+async function joined(combatant) {
+  const combat = combatant.parent ?? combatant.combat;
+  const actor = combatant.actor;
+  if (!game.user.isActiveGM || !active?.get("resources") || !combat?.setFlag || combat.started || actor?.type !== "character") return;
+  const list = combat.getFlag(MODULE_ID, "amUsageReset") ?? [];
+  if (list.includes(actor.uuid) || [...(game.combats ?? [])].some(c => c !== combat && c.started && [...c.combatants].some(x => x.actor === actor))) return;
+  await combat.setFlag(MODULE_ID, "amUsageReset", [...list, actor.uuid]);
+  await resetResources(actor);
+}
+
+/** GM: when a battle begins, the same for the heroes not reset when they joined. */
 async function battleStart(combat) {
   if (!game.user.isActiveGM || !active?.get("resources") || typeof combat.setFlag !== "function") return;
   if (combat.getFlag(MODULE_ID, "amUsageStart")) return;
   await combat.setFlag(MODULE_ID, "amUsageStart", true);
-  const done = new Set();
+  // Encounters prepared ahead: what these heroes gain in this battle is reset when the next one begins.
+  const heroes = new Set([...(combat.combatants ?? [])].map(c => c.actor?.uuid));
+  for (const other of game.combats ?? []) {
+    const list = other !== combat && !other.started ? other.getFlag?.(MODULE_ID, "amUsageReset") ?? [] : [];
+    if (list.some(uuid => heroes.has(uuid))) await other.setFlag(MODULE_ID, "amUsageReset", list.filter(uuid => !heroes.has(uuid)));
+  }
+  const done = new Set(combat.getFlag(MODULE_ID, "amUsageReset") ?? []);
   for (const c of combat.combatants ?? []) {
     const actor = c.actor;
     if (actor?.type !== "character" || done.has(actor.uuid)) continue;
     done.add(actor.uuid);
-    const update = {};
-    for (const [key, res] of Object.entries(actor.system?.resources?.perCombat ?? {})) {
-      if (key === "commandPoints") continue; // the system sets these when the combatant is added
-      const start = Number(res?.default) || 0;
-      if (res && Number(res.current) !== start) update[`system.resources.perCombat.${key}.current`] = start;
-    }
-    if (Object.keys(update).length) await actor.update(update);
+    await resetResources(actor);
   }
 }
 
@@ -124,6 +150,10 @@ defineFeature({
       });
     }
     feature.on("createChatMessage", message => { countLater(message); });
+    let joining = Promise.resolve(); // several at once: one after the other, for the list
+    feature.on("createCombatant", combatant => {
+      joining = joining.then(() => joined(combatant)).catch(err => error("archmageUsage: reset failed.", err));
+    });
     feature.on("updateCombat", (combat, change) => {
       if (change?.round === 1 && combat.started) battleStart(combat).catch(err => error("archmageUsage: battle start failed.", err));
     });
@@ -131,4 +161,4 @@ defineFeature({
   }
 });
 
-export const _test = { countUse, battleStart };
+export const _test = { countUse, battleStart, joined };

@@ -3,7 +3,8 @@ import { defineFeature, getFeature } from "../../core/registry.js";
 import { executeAsGM, onGMRequest } from "../../core/socket.js";
 import { waitForDice } from "../../core/dice.js";
 import {
-  readAttackCard, triggerFires, invisibleResult, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e, settleChecks
+  readAttackCard, triggerFires, invisibleResult, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e, settleChecks,
+  canonType, nameHTML, textWithNames, mountNames, redrawCards
 } from "./card.js";
 import { engagedWith, areEnemies, isRanged } from "./engagement.js";
 import { eligible } from "./threshold.js";
@@ -38,7 +39,7 @@ import { noteRecord } from "./encounter-report.js";
 
 const L = (key, data) => localize(`LUCD20.Archmage.Apply.${key}`, data);
 const esc = v => Handlebars.escapeExpression(String(v ?? ""));
-const FLAG_DONE = "archmageApplied";
+export const FLAG_DONE = "archmageApplied";
 const FLAG_UNDO = "archmageApplyUndo";
 /** Per-target results written by Chat Cards' control: { [roll index]: { mode, amount, effects, undo } | null }. */
 export const FLAG_TARGETS = "archmageTargets";
@@ -85,8 +86,9 @@ export function resolveAttack(message, options = {}) {
     if (valid === false && outcome !== "unknown") outcome = "ineligible";
 
     const entry = { index, tokenUuid: roll.targetUuid, actorUuid: actor.uuid, name: token.name ?? actor.name, hidden: !!token.hidden,
-      natural: roll.natural, total: roll.total, defense, outcome, valid, damage: 0, doubled: 0, notes: [], effects: [], crit: outcome === "crit" };
+      natural: roll.natural, total: roll.total, defense, outcome, valid, damage: 0, doubled: 0, notes: [], secret: [], effects: [], crit: outcome === "crit" };
     results.push(entry);
+    const gmNote = text => { entry.notes.push(text); entry.secret.push(text); };
     if (invisible) entry.notes.push(L(invisible.missed ? "NoteInvisibleMiss" : "NoteInvisibleHit", { roll: invisible.roll }));
     if (outcome === "ineligible") entry.notes.push(L("NoteIneligible"));
     if (["fumble", "unknown", "invisible", "ineligible"].includes(outcome)) continue;
@@ -111,16 +113,16 @@ export function resolveAttack(message, options = {}) {
     let bonus = 0;
     if (twoE && options.vulnerability !== false) {
       const vulns = vulnerabilitiesOf(actor);
-      if (vulns.includes("vulnerable") || (side.type && vulns.includes(side.type))) {
+      if (vulns.includes("vulnerable") || (side.type && vulns.includes(canonType(side.type)))) {
         bonus = isMookOrWeakling(attacker) ? level : level * (outcome === "crit" ? 3 : 2);
-        if (bonus > 0) entry.notes.push(L("NoteVulnerable", { bonus }));
+        if (bonus > 0) gmNote(L("NoteVulnerable", { bonus }));
       }
     }
     if (options.resistance !== false && (base || bonus)) {
       const resist = resistanceFor(actor, side.type);
       if (resist && roll.natural < resist.min) {
         entry.resisted = true;
-        entry.notes.push(L("NoteResisted", { type: resist.type, min: resist.min }));
+        gmNote(L("NoteResisted", { type: resist.type, min: resist.min }));
       }
     }
     const total = times => {
@@ -276,9 +278,9 @@ export async function undoRecords(records) {
   }
 }
 
-/** May this user apply this card? (the GM, or the message's author) */
+/** May this user apply this card? (the GM, or the message's author; null: this GM's own automatic mode) */
 function mayApply(message, userId) {
-  if (!userId || userId === game.user.id) return true;
+  if (userId === null || userId === game.user.id) return true;
   const user = game.users.get(userId);
   return !!user?.isGM || message.author?.id === userId;
 }
@@ -304,11 +306,22 @@ async function applyMessage(feature, messageId, userId) {
   await message.setFlag(MODULE_ID, FLAG_DONE, true);
 
   const undo = [];
+  let failed = false; // what was done before a failure still gets its summary card, and so its Undo
   for (const r of resolved.results) {
-    const record = await applyEntry(feature, r);
-    noteRecord(message, record);
-    if (record) undo.push(record);
+    try {
+      const record = await applyEntry(feature, r);
+      if (record) undo.push(record);
+      noteRecord(message, record);
+    } catch (err) {
+      failed = r.failed = true;
+      error("archmageApply: a target failed.", err);
+    }
   }
+  if (failed && !undo.length) {
+    await message.unsetFlag(MODULE_ID, FLAG_DONE);
+    return { ok: false, reason: "failed" };
+  }
+  resolved.results = resolved.results.filter(r => !r.failed);
   // Shooting into melee: a natural 1 with a ranged or close-quarters attack at an enemy that is engaged
   // with the attacker's allies (and not with the attacker) hits one of those allies, at random, for half damage.
   if (feature.get("intoMelee")) {
@@ -325,24 +338,40 @@ async function applyMessage(feature, messageId, userId) {
       const victim = allies[Math.floor(Math.random() * allies.length)];
       const damage = Math.ceil(hitDamage / 2);
       const actor = victim.actor;
-      undo.push(await writeHP(actor, pools(actor).hp - damage));
+      try {
+        undo.push(await writeHP(actor, pools(actor).hp - damage));
+      } catch (err) {
+        failed = true;
+        error("archmageApply: shooting into melee failed.", err);
+        continue;
+      }
       noteRecord(message, undo.at(-1));
-      resolved.results.push({ name: victim.name, hidden: !!victim.document.hidden, natural: r.natural, outcome: "intoMelee", damage,
-        notes: [L("NoteIntoMelee", { target: r.name })], effects: [] });
+      resolved.results.push({ tokenUuid: victim.document.uuid, name: victim.name, hidden: !!victim.document.hidden, natural: r.natural,
+        outcome: "intoMelee", damage, notes: [], into: r.tokenUuid, effects: [] });
     }
   }
 
   const anyHidden = resolved.results.some(r => r.hidden);
   const whisper = anyHidden ? game.users.filter(u => u.isGM).map(u => u.id)
     : [...new Set([...game.users.filter(u => u.isGM).map(u => u.id), message.author?.id].filter(Boolean))];
-  const content = summaryHTML(resolved, message);
+  const recipients = feature.get("summaryPublic") && !anyHidden ? [] : whisper;
+  // What a target resists or is vulnerable to: never in a card a player gets; then the GMs get their own.
+  const gmOnly = recipients.length > 0 && recipients.every(id => game.users.get(id)?.isGM);
   await ChatMessage.create({
-    content,
+    content: summaryHTML(resolved, message, { secrets: gmOnly }),
     speaker: message.speaker,
-    whisper: feature.get("summaryPublic") && !anyHidden ? [] : whisper,
+    whisper: recipients,
     flags: { [MODULE_ID]: { [FLAG_UNDO]: { messageId, undo } } }
   });
-  return { ok: true };
+  const secret = gmOnly ? [] : resolved.results.filter(r => r.secret?.length);
+  if (secret.length) {
+    await ChatMessage.create({
+      content: `<div class="lucd20-am-turn"><header>${esc(L("GMNotes"))}</header><ul>${secret.map(r => `<li><strong>${esc(r.name)}</strong> ${esc(r.secret.join(" · "))}</li>`).join("")}</ul></div>`,
+      speaker: { alias: L("GMNotes") },
+      whisper: game.users.filter(u => u.isGM).map(u => u.id)
+    });
+  }
+  return failed ? { ok: false, reason: "partial" } : { ok: true };
 }
 
 /**
@@ -357,26 +386,33 @@ export async function applyTargets(feature, messageId, userId, entries) {
   const resolved = resolveAttack(message, { vulnerability: feature.get("vulnerability"), resistance: feature.get("resistance") });
   if (!resolved?.results.length) return { ok: false, reason: "nothing" };
   const already = appliedTargets(message);
-  const updates = {};
+  const done = new Set();
+  let failed = false;
   for (const { index, mode = "full", effects = null } of entries ?? []) {
     const r = resolved.results.find(x => x.index === Number(index));
-    if (!r || already[r.index] || updates[`flags.${MODULE_ID}.${FLAG_TARGETS}.${r.index}`]) continue;
-    if (r.pending || r.outcome === "fumble" || r.outcome === "unknown") continue;
+    if (!r || already[r.index] || done.has(r.index)) continue;
+    if (r.pending || !["hit", "miss", "crit"].includes(r.outcome)) continue; // nothing happens to the others
     const safeMode = ["full", "half", "double", "heal"].includes(mode) ? mode : "full";
     const picked = Array.isArray(effects) ? effects.map(Number) : null;
-    const record = await applyEntry(feature, r, { mode: safeMode, effects: picked });
-    if (!record) continue;
-    noteRecord(message, record);
-    updates[`flags.${MODULE_ID}.${FLAG_TARGETS}.${r.index}`] = {
-      mode: safeMode, amount: amountFor(r, safeMode), effects: r.applied ?? [],
-      // Which of the card's effect links went on (for the "✓ −32 · dazed" line).
-      fx: record.effects.length ? (picked ?? r.effects.map((_, i) => i)).filter(i => i < r.effects.length) : [],
-      undo: record
-    };
+    try {
+      const record = await applyEntry(feature, r, { mode: safeMode, effects: picked });
+      if (!record) continue;
+      done.add(r.index);
+      // Kept at once: if the next target fails, this one still shows as applied, with its Undo.
+      await message.update({ [`flags.${MODULE_ID}.${FLAG_TARGETS}.${r.index}`]: {
+        mode: safeMode, amount: amountFor(r, safeMode), effects: r.applied ?? [],
+        // Which of the card's effect links went on (for the "✓ −32 · dazed" line).
+        fx: record.effects.length ? (picked ?? r.effects.map((_, i) => i)).filter(i => i < r.effects.length) : [],
+        undo: record
+      } });
+      noteRecord(message, record);
+    } catch (err) {
+      failed = true;
+      error("archmageApply: a target failed.", err);
+    }
   }
-  if (!Object.keys(updates).length) return { ok: false, reason: "done" };
-  await message.update(updates);
-  return { ok: true };
+  if (failed) return { ok: false, reason: "failed" };
+  return done.size ? { ok: true } : { ok: false, reason: "done" };
 }
 
 /** Active GM side: settle hit or miss (and an HP threshold) as the card stands now. Queued, so before any Apply. */
@@ -398,7 +434,7 @@ export const undoTarget = (messageId, index) => executeAsGM("archmageUndo", { me
 
 /** Active GM side: undo one target of an attack message, or (no index) a summary card. */
 async function undo({ messageId, index }, userId) {
-  if (userId && userId !== game.user.id && !game.users.get(userId)?.isGM) return;
+  if (userId !== game.user.id && !game.users.get(userId)?.isGM) return;
   if (index === undefined || index === null) await undoSummary(messageId);
   else await undoIndex(messageId, index);
 }
@@ -411,14 +447,16 @@ async function undoIndex(messageId, index) {
   await message.update({ [`flags.${MODULE_ID}.${FLAG_TARGETS}.${index}`]: null });
 }
 
-function summaryHTML(resolved, message) {
+function summaryHTML(resolved, message, { secrets = false } = {}) {
   const item = resolved.card.itemUuid ? fromUuidSync(resolved.card.itemUuid) : null;
   const rows = resolved.results.map(r => {
     const outcome = L(`Outcome.${r.outcome}`);
     const dmg = r.damage > 0 ? L("Damage", { damage: r.damage }) : "";
     const fx = r.applied?.length ? `<div class="lucd20-am-fx">${esc(r.applied.join(", "))}</div>` : "";
-    const notes = r.notes.length ? `<div class="lucd20-am-notes">${esc(r.notes.join(" · "))}</div>` : "";
-    return `<li class="lucd20-am-${r.outcome}"><strong>${esc(r.name)}</strong> <span class="lucd20-am-outcome">${esc(outcome)}</span>
+    const lines = r.notes.filter(n => secrets || !r.secret?.includes(n)).map(esc);
+    if (r.into) lines.push(textWithNames(marks => L("NoteIntoMelee", marks), { target: fromUuidSync(r.into) }));
+    const notes = lines.length ? `<div class="lucd20-am-notes">${lines.join(" · ")}</div>` : "";
+    return `<li class="lucd20-am-${r.outcome}"><strong>${nameHTML(fromUuidSync(r.tokenUuid))}</strong> <span class="lucd20-am-outcome">${esc(outcome)}</span>
       <span class="lucd20-am-nat">(${esc(L("Natural", { natural: r.natural }))})</span> ${esc(dmg)}${notes}${fx}</li>`;
   }).join("");
   return `<div class="lucd20-am-summary">
@@ -515,6 +553,10 @@ defineFeature({
   },
 
   enable(feature) {
+    // The cards already in the log get their controls, or lose them (an option changed restarts the feature too).
+    redrawCards();
+    feature.onCleanup(redrawCards);
+    mountNames(feature);
     feature.on("renderChatMessageHTML", (message, html) => {
       try {
         decorateCard(feature, message, html);

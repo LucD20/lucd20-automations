@@ -88,7 +88,7 @@ async function endPC(actor, lines) {
 }
 
 function cardHTML(data) {
-  const state = arcState();
+  const state = data.state ?? arcState(); // as it was when this battle was counted
   const lines = [...data.lines];
   if (active.get("counter")) {
     lines.push({ cls: "lucd20-am-dmg", text: data.counted ? L(data.counted > 1 ? "CountedTwice" : "Counted", { n: state.battles, of: perArc(), arc: state.arc }) : L("NotCounted", { n: state.battles, of: perArc() }) });
@@ -119,7 +119,7 @@ async function onEnd(combat) {
   for (const actor of pcs) await endPC(actor, lines).catch(err => error("archmageBattle: end of battle failed.", err));
   const counted = active.get("counter") ? 1 : 0;
   if (counted) { const s = arcState(); await setArc({ ...s, battles: s.battles + 1 }); }
-  const data = { lines, pcs: pcs.map(a => a.uuid), counted, rested: false, retreat };
+  const data = { lines, pcs: pcs.map(a => a.uuid), counted, rested: false, retreat, state: arcState() };
   await ChatMessage.create({
     speaker: { alias: L("Speaker") },
     content: cardHTML(data),
@@ -135,8 +135,11 @@ async function onCardButton(message, button) {
     const n = Number(button.dataset.n) || 0;
     if (n === data.counted) return;
     const s = arcState();
+    // A full heal-up since: this battle belongs to an arc that is over.
+    if (data.state && data.state.arc !== s.arc) return ui.notifications.info(L("OldArc"));
     await setArc({ ...s, battles: Math.max(0, s.battles + n - data.counted) });
     data.counted = n;
+    data.state = arcState();
   } else if (button.dataset.lucd20Battle === "rest") {
     if (data.rested) return;
     data.rested = true;

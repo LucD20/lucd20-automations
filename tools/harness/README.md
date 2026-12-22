@@ -132,6 +132,7 @@ sets `game.system.id`.
 | `test103.js` | 13th Age: Character Sheet (power rail): registration with the feature, wizard and fighter in light and dark, rows generated from power fields, cards, long text, use pips, system rolls, edit mode, tabs (`showTab`), row click opens the card, 0 HP, limited/observer, switching off; with the Foundry / system stand-ins (103) |
 | `test104.js` | 13th Age, the audit's first batch (PLAN §33.22): document writes that land late, several mooks of a mob hit at once, two Apply requests at once, Undo by difference and with the overflow, hidden mooks, "N hp or fewer after the damage", turns stepped back and forward (v1.5.2) |
 | `test105.js` | 13th Age, the audit's medium batch (PLAN §33.23): crit ×2, vulnerability and half damage on a miss, hit or miss kept as rolled, automatic mode waiting for the roller's client, hidden and deleted bodies of a mob, Encounter Report sources (v1.5.3; also in tests 72, 102, 103) |
+| `test106.js` | 13th Age, the audit's last batch (PLAN §33.24): resistance lists, half-failed applies, hidden names and GM-only notes on our cards, opportunity attacks called off, no-trigger without Engagement, disengaging while grabbed, Retarget onto invisible targets, removed current combatant, several encounters, dice in power cards (v1.5.4; also in tests 102, 103) |
 
 `lint-13a-css.js` (plain `node`, no server): every selector of the 13th Age sheet / card stylesheets is scoped
 to its own root, and no window uses an action name Foundry handles itself (`close`, `tab`, `toggleControls`).

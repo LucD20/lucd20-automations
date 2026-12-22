@@ -1,8 +1,9 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature, getFeature } from "../../core/registry.js";
 import { executeAsGM } from "../../core/socket.js";
-import { is2e, HELD_SELECTOR, rowLabel, triggerFires } from "./card.js";
-import { resolveAttack, appliedTargets, amountFor, undoTarget, FLAG_CARD } from "./apply.js";
+import { is2e, HELD_SELECTOR, rowLabel, triggerFires, nameShown, redrawCards } from "./card.js";
+import { isMook } from "./mooks.js";
+import { resolveAttack, appliedTargets, amountFor, undoTarget, FLAG_CARD, FLAG_DONE } from "./apply.js";
 
 /**
  * 13th Age: Chat Cards (PLAN §33.16, mockups docs/mockups/13a-chat-attack.html and 13a-chat-other.html).
@@ -94,27 +95,37 @@ async function wrapRender(feature, original, ...args) {
 /** May this user roll the damage / use the apply control? The GM and the message's author. */
 const mayControl = message => game.user.isGM || !!message.isAuthor;
 
+/** The stored card as elements, and the formulas still held back in it. */
+function heldIn(message) {
+  const root = document.createElement("div");
+  root.innerHTML = message.content;
+  return { root, spans: [...root.querySelectorAll(HELD_SELECTOR)] };
+}
+
 /** Roll every held formula once (shared by all targets) and write the rolls into the same message. */
 export async function rollDamage(message) {
   if (!mayControl(message)) return;
-  const root = document.createElement("div");
-  root.innerHTML = message.content;
-  const spans = [...root.querySelectorAll(HELD_SELECTOR)];
+  const { spans } = heldIn(message);
   if (!spans.length) return;
   const rolls = [];
+  const anchors = [];
   for (const span of spans) {
     const roll = await new Roll(span.dataset.formula).evaluate();
     rolls.push(roll);
     const anchor = await roll.toAnchor();
     anchor.classList.add("lucd20-dmg-roll");
-    span.replaceWith(anchor);
+    anchors.push(anchor);
   }
   const dice3d = game.modules.get("dice-so-nice")?.active ? game.dice3d : null;
   if (dice3d?.showForRoll) {
     const whisper = message.whisper?.length ? [...message.whisper] : null;
     await Promise.all(rolls.map(r => dice3d.showForRoll(r, game.user, true, whisper, !!message.blind).catch(() => null)));
   }
-  await message.update({ content: root.innerHTML, [`flags.${MODULE_ID}.${FLAG_CARD}.rolled`]: true });
+  // The card as it is now: the GM or the player may have rolled it meanwhile (their roll stays), or retargeted it.
+  const now = heldIn(message);
+  if (now.spans.length !== anchors.length) return;
+  now.spans.forEach((span, i) => span.replaceWith(anchors[i]));
+  await message.update({ content: now.root.innerHTML, [`flags.${MODULE_ID}.${FLAG_CARD}.rolled`]: true });
 }
 
 /* -------------------------------------------- */
@@ -166,16 +177,9 @@ function keyForLabel(label) {
 /** The name players may see on a target, or null (Foundry's token name display, as PF2e's playersCanSeeName). */
 export function visibleName(token, actor) {
   if (game.user.isGM || actor?.isOwner) return token?.name ?? actor?.name ?? "";
-  if (token?.playersCanSeeName === false) return null;
-  const modes = globalThis.CONST?.TOKEN_DISPLAY_MODES ?? { HOVER: 30, ALWAYS: 50 };
-  if (token?.playersCanSeeName === true || token?.displayName === modes.ALWAYS || token?.displayName === modes.HOVER) return token.name;
-  return null;
+  return token && nameShown(token, actor) ? token.name : null;
 }
-const nameHidden = (token, actor) => {
-  if (actor?.hasPlayerOwner) return false;
-  const modes = globalThis.CONST?.TOKEN_DISPLAY_MODES ?? { HOVER: 30, ALWAYS: 50 };
-  return !!token?.hidden || (token?.displayName !== modes.ALWAYS && token?.displayName !== modes.HOVER);
-};
+const nameHidden = (token, actor) => !actor?.hasPlayerOwner && (!!token?.hidden || !nameShown(token, actor));
 
 function durationLabel(ends) {
   if (!ends || ["Unknown", "Infinite", "undefined"].includes(ends)) return "";
@@ -209,7 +213,10 @@ function portraitOf(message) {
   return token?.texture?.src ?? game.actors?.get(sp.actor)?.img ?? message.author?.avatar ?? "icons/svg/mystery-man.svg";
 }
 
+/** The system's Staggered mark, or half HP while it is on its way; a mook only by the mark (its mob is staggered, not it). */
 const isStaggered = actor => {
+  if (actor?.statuses?.has?.("staggered")) return true;
+  if (isMook(actor)) return false;
   const hp = actor?.system?.attributes?.hp;
   const v = Number(hp?.value), max = Number(hp?.max);
   return Number.isFinite(v) && max > 0 && v > 0 && v <= max / 2;
@@ -361,13 +368,16 @@ function decoratePower(feature, message, li, card) {
 
   if (attackRow && results.length) {
     const anchors = prepareAttackRow(attackRow);
+    const noTrigger = !!message.getFlag?.(MODULE_ID, "noTrigger");
     // Trigger rows, lit per roll (the system lights them for the card as a whole).
     for (const { row, key, label } of rows) {
       if (["attack", "hit", "miss", "target", "always"].includes(key)
         || (row.classList.contains("l13a-blk") && !row.classList.contains("l13a-run"))) continue;
       if (!/natural|even|odd|crit|hit|miss|escalation/.test(label)) continue;
       const trigger = { label, active: row.classList.contains("trigger-active") };
-      const fired = results.filter(r => r.outcome !== "fumble" && r.outcome !== "unknown"
+      // Only rolls the row does something for; players don't see it lit for a hidden target's roll.
+      const fired = noTrigger ? [] : results.filter(r => ["hit", "miss", "crit"].includes(r.outcome)
+        && (game.user.isGM || !fromUuidSync(r.tokenUuid)?.hidden)
         && triggerFires(trigger, r.natural, r.outcome === "crit" ? "crit" : r.outcome));
       row.classList.remove("trigger-active", "trigger-inactive", "trigger-unknown", "trigger-miss");
       if (!fired.length) continue;
@@ -477,7 +487,7 @@ function buildUntargeted(attackRow, anchors) {
 /** "Retarget" (GM and the author, until a target has been applied): this card's targets become your targets. */
 function addRetarget(message, rows, attackRow) {
   if (!mayControl(message)) return;
-  if (Object.values(appliedTargets(message)).some(Boolean)) return;
+  if (message.getFlag?.(MODULE_ID, FLAG_DONE) || Object.values(appliedTargets(message)).some(Boolean)) return;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "l13a-rt";
@@ -549,6 +559,7 @@ export async function retarget(message, button = null) {
   const attackRow = [...root.querySelectorAll(".card-prop")].find(r => rowLabel(r) === attackLabel);
   const rolls = attackRow ? [...attackRow.querySelectorAll("a.inline-result")].filter(a => naturalOf(rollJSON(a)) !== null).length : 0;
   if (rolls && tokens.length > rolls) ui.notifications.info(L("RetargetFewerRolls", { n: rolls }));
+  else if (tokens.length < rolls) ui.notifications.info(L("RetargetMoreRolls", { n: rolls, targets: tokens.length }));
   // The system wrote the old targets' names after the Target row's text ("One enemy (Orc)"): out with them.
   const update = { "flags.archmage.targets": tokens.map(t => t.uuid) };
   const targetLabel = sysL("ARCHMAGE.CHAT.target", "Target").toLowerCase();
@@ -567,10 +578,23 @@ export async function retarget(message, button = null) {
   }
 }
 
+/** "60 → 28": the HP now and after this damage (temporary HP first). */
+const previewHTML = (hp, damage) => `${esc(hp.value)} → <b>${esc((Number(hp.value) || 0) - Math.max(0, damage - (Number(hp.temp) || 0)))}</b>`;
+
+/** An actor's HP changed: the previews on the cards in the log follow. */
+function refreshPreviews(actor) {
+  const hp = actor?.system?.attributes?.hp;
+  if (!hp || !game.user.isGM) return;
+  for (const span of document.querySelectorAll(".l13a-hp[data-actor]")) {
+    if (span.dataset.actor === actor.uuid) span.innerHTML = previewHTML(hp, Number(span.dataset.damage) || 0);
+  }
+}
+
 /** One block per attack roll: the roll, then (damage known) the effects and the apply control. */
 function buildTargets(feature, applyFeature, message, attackRow, anchors, resolved, acts) {
   const results = resolved.results;
   const done = appliedTargets(message);
+  const doneAll = !!message.getFlag?.(MODULE_ID, FLAG_DONE); // applied with the summary card's button (its Undo is there)
   const control = mayControl(message) && !!applyFeature?.active;
   const defKey = resolved.card.defenses?.[0] ?? "ac";
   const defLabel = sysL(`ARCHMAGE.${defKey}.key`, defKey.toUpperCase());
@@ -606,6 +630,11 @@ function buildTargets(feature, applyFeature, message, attackRow, anchors, resolv
     const active = r.outcome === "hit" || r.outcome === "crit" || r.outcome === "miss";
     if (applied && applyFeature) {
       block.append(appliedLine(message, r, applied, actor, showAmount));
+    } else if (active && doneAll) {
+      const line = document.createElement("div");
+      line.className = "l13a-rs l13a-sub";
+      line.innerHTML = `<i class="fa-solid fa-check"></i><span class="l13a-grow">${esc(L("Applied"))}</span>`;
+      block.append(line);
     } else if (active && !r.pending && applyFeature?.active && (r.damage > 0 || r.effects.length)) {
       if (control) {
         if (r.effects.length && applyFeature.get("effects")) {
@@ -622,7 +651,7 @@ function buildTargets(feature, applyFeature, message, attackRow, anchors, resolv
         ap.className = "l13a-ap l13a-sub";
         const hp = actor?.system?.attributes?.hp;
         const preview = game.user.isGM && hp && r.damage > 0
-          ? `<span class="l13a-hp l13a-gm" data-tooltip="${esc(L("HPPreview"))}">${esc(hp.value)} → <b>${esc((Number(hp.value) || 0) - Math.max(0, r.damage - (Number(hp.temp) || 0)))}</b></span>` : "";
+          ? `<span class="l13a-hp l13a-gm" data-actor="${esc(actor.uuid)}" data-damage="${esc(r.damage)}" data-tooltip="${esc(L("HPPreview"))}">${previewHTML(hp, r.damage)}</span>` : "";
         const amount = r.damage > 0 && showAmount ? ` ${r.damage}` : "";
         ap.innerHTML = `<span class="l13a-seg"><button type="button" class="l13a-b" data-mode="full">${esc(L("Apply"))}${esc(amount)}</button>${
           r.damage > 0 ? `<button type="button" data-mode="half" data-tooltip="${esc(showAmount ? L("ApplyN", { n: amountFor(r, "half") }) : L("Half"))}">½</button>`
@@ -721,6 +750,16 @@ function measureLater(li, tries = 20) {
       return;
     }
     const box = li.querySelector(".l13a-pl");
+    if (box && !box.clientHeight) {
+      // The chat is not shown (another sidebar tab): measured when it is.
+      const seen = new ResizeObserver(() => {
+        if (!box.clientHeight && li.isConnected) return;
+        seen.disconnect();
+        if (li.isConnected) measureLater(li);
+      });
+      seen.observe(box);
+      return;
+    }
     const open = box?.classList.contains("l13a-open");
     box?.classList.remove("l13a-open");
     for (const dd of li.querySelectorAll(".l13a-pl .l13a-dd")) dd.classList.toggle("l13a-clip", dd.scrollHeight > dd.clientHeight + 1);
@@ -881,20 +920,6 @@ function decorate(feature, message, html) {
   else decorateOther(message, li, card);
 }
 
-/** Re-draw the system's cards (and ours) already in the chat log, e.g. when switched on or off. */
-function redrawAll() {
-  if (!game.messages || !ui.chat?.updateMessage) return;
-  for (const message of game.messages) {
-    const c = message.content ?? "";
-    if (!c.includes("chat-card") && !c.includes("lucd20-am-")) continue;
-    try {
-      ui.chat.updateMessage(message);
-    } catch (err) {
-      error("archmageCards: re-render failed.", err);
-    }
-  }
-}
-
 defineFeature({
   id: "archmageCards",
   category: "archmage",
@@ -919,8 +944,11 @@ defineFeature({
         error("archmageCards: card failed.", err);
       }
     });
-    redrawAll();
-    feature.onCleanup(() => setTimeout(redrawAll, 0));
+    const hpChanged = change => foundry.utils.getProperty(change, "system.attributes.hp") !== undefined;
+    feature.on("updateActor", (actor, change) => { if (hpChanged(change)) refreshPreviews(actor); });
+    feature.on("updateActorDelta", (delta, change) => { if (hpChanged(change)) refreshPreviews(delta?.parent?.actor); });
+    redrawCards();
+    feature.onCleanup(redrawCards);
   },
 
   onSettingChange() {

@@ -126,10 +126,29 @@ export function onTurns(feature, { end, start }) {
     const run = (handler, id, what, round) => {
       if (!id || !once(what, round, id) || !game.user.isActiveGM) return;
       const combatant = combat.combatants.get(id);
-      if (handler && combatant?.actor) Promise.resolve(handler(combatant)).catch(err => error(`${key}: ${what} failed.`, err));
+      if (handler && combatant?.actor) Promise.resolve(handler(combatant)).catch(err => error(`${key}: turn ${what} failed.`, err));
     };
-    if (!first && prior.combatantId !== current.combatantId) run(end, prior.combatantId, "turn end", prior.round ?? 0);
-    run(start, current.combatantId, "turn start", current.round ?? 0);
+    if (!first && prior.combatantId !== current.combatantId) run(end, prior.combatantId, "end", prior.round ?? 0);
+    run(start, current.combatantId, "start", current.round ?? 0);
+  });
+  // The combatant whose turn it is was removed: the next one takes its place, often without any change of `turn`.
+  feature.on("deleteCombatant", combatant => {
+    const combat = combatant.parent ?? combatant.combat;
+    const prior = combat && (seen.get(combat.id) ?? positions.get(combat.id));
+    if (!prior || prior.combatantId !== combatant.id) return;
+    setTimeout(() => { // once Foundry has worked out whose turn it is now
+      const current = positionOf(combat);
+      if (!positions.has(combat.id) || !combat.started || !current.combatantId || current.combatantId === combatant.id) return;
+      if ((seen.get(combat.id) ?? prior).combatantId === combatant.id) seen.set(combat.id, current);
+      if (positions.get(combat.id).combatantId === combatant.id) queueMicrotask(() => positions.set(combat.id, current));
+      const told = done.get(combat.id) ?? new Set();
+      done.set(combat.id, told);
+      const key = `start:${current.round}:${current.combatantId}`;
+      if (told.has(key)) return;
+      told.add(key);
+      const next = combat.combatants.get(current.combatantId);
+      if (start && next?.actor && game.user.isActiveGM) Promise.resolve(start(next)).catch(err => error(`${feature.id}: turn start failed.`, err));
+    }, 0);
   });
   feature.on("deleteCombat", combat => {
     positions.delete(combat.id);

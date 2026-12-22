@@ -1,7 +1,7 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { onTurns } from "../pf2e/rules.js";
-import { is2e } from "./card.js";
+import { is2e, deathShare } from "./card.js";
 import { d20For } from "./conditions.js";
 import { takeAssist } from "./rally.js";
 import { noteOngoing } from "./encounter-report.js";
@@ -15,7 +15,7 @@ import { noteOngoing } from "./encounter-report.js";
  * - Start of a PC's turn at 0 HP or below (not dead): the death save, 2e bands: 15 or less adds a skull;
  *   16–19 spends a recovery and wakes (no other action this turn); 20+ also acts normally.
  * - Start of a Stunned creature's turn (2e): a hard save; a success allows one action, the condition stays.
- * - Death: a PC at negative half its max HP, or at its last skull, gets the Dead condition.
+ * - Death: a PC at negative half its max HP (or the share an active feat names), or at its last skull, gets the Dead condition.
  * The system's own start/end-of-turn card still lists effects; its save buttons are no longer needed.
  */
 
@@ -80,7 +80,12 @@ async function endOfTurn(feature, combatant) {
     }
   }
 
-  if (feature.get("saves")) {
+  // Killed by it (a creature at 0 HP, a PC past its limit): no saves. The Dead mark may still be on its way.
+  const max = Number(actor.system.attributes.hp.max) || 0;
+  const now = Number(actor.system.attributes.hp.value) || 0;
+  const killed = lines.length > 0 && (hasStatus(actor, "dead") || (actor.type === "character" ? max > 0 && now <= -max * deathShare(actor) : now <= 0));
+
+  if (feature.get("saves") && !killed) {
     for (const effect of [...actor.effects]) {
       const target = SAVE_TARGET[effect.flags?.archmage?.duration];
       if (!effect.active || !target) continue;
@@ -175,7 +180,7 @@ defineFeature({
       if (foundry.utils.getProperty(change, "system.attributes.hp.value") === undefined) return;
       const hp = Number(actor.system.attributes.hp.value);
       const max = Number(actor.system.attributes.hp.max) || 0;
-      if (max > 0 && hp <= -max / 2) markDead(actor);
+      if (max > 0 && hp <= -max * deathShare(actor)) markDead(actor);
     });
   }
 });

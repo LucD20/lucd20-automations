@@ -433,6 +433,7 @@ const path = require("path");
     await settle(200);
     out.stepTexts = steps.map(m => txt(li(m).querySelector(".l13a-t")));
     window.__shot1 = true;
+    window.__t102 = { ...window.__t87, use, makeActor, thump, rollData, mkEffect };
     // ======== Roll damage on a miss, and a lit row's colours in the dark theme (PLAN §33.23) ========
     {
       const wall = makeActor("wall", "Wall", "npc", { ac: 30, hp: 100 });
@@ -745,6 +746,117 @@ const path = require("path");
   // Off: the system's card (its title, apply.js's button), nothing of ours; the stored rolls stay. On again.
   assert.deepStrictEqual(r4.off, [false, true, true, 0, true]);
   assert.deepStrictEqual(r4.on, [true, false, 1]);
+
+  // ======== 9. The audit's last batch (PLAN §33.24) ========
+  const r9 = await page.evaluate(async () => {
+    const { clearLogs, show, li, txt, settle, use, makeActor, thump, rollData, mkEffect } = window.__t102;
+    const M = "lucd20-automations", out = {};
+    const base = `/modules/${M}/scripts/systems/archmage/`;
+    const C = await import(base + "cards.js");
+    const A = await import(base + "apply.js");
+    const { getFeature } = await import(`/modules/${M}/scripts/core/registry.js`);
+    const set = async (k, v) => { await game.settings.set(M, k, v); await settle(120); };
+    clearLogs();
+    const as = (player, fn) => { game.user.isGM = !player; game.user.id = player ? "p1" : "u1"; try { return fn(); } finally { game.user.isGM = true; game.user.id = "u1"; } };
+    const lit = m => [...li(m).querySelectorAll(".l13a-lit")].map(x => x.dataset.f);
+    // Trigger rows: not for a no-trigger attack, an invisible miss, or (players) a hidden target's roll.
+    const a = makeActor("n1", "Boar", "npc", { ac: 10, hp: 90 }), h = makeActor("n2", "Imp", "npc", { ac: 10, hidden: true });
+    const attack = async (d20s, targets, sys = {}) => { window.__d20 = [...d20s]; const m = await use({ ...thump, system: { ...thump.system, attack: { value: d20s.map(() => "[[d20+12]]").join(", ") + " vs. AC" }, ...sys } }, rollData, targets); show(m); return m; };
+    const m1 = await attack([14], [a]);
+    out.lit = [lit(m1)];
+    await m1.setFlag(M, "noTrigger", true);
+    out.lit.push(lit(m1));
+    const m2 = await attack([14], [a]);
+    await m2.setFlag(M, "amInvisible", [{ target: a.token.uuid, roll: 12, missed: true }]);
+    out.lit.push(lit(m2));
+    const m3 = await attack([13, 14], [a, h]);
+    out.lit.push(lit(m3));
+    as(true, () => ui.chat.updateMessage(m3));
+    out.lit.push(lit(m3));
+    // Another player's hero is named whatever its token says.
+    const pc = makeActor("n3", "Lia", "character", { display: 0 });
+    out.names = as(true, () => [C.visibleName(pc.token, pc.actor), C.visibleName({ ...a.token, displayName: 0 }, a.actor)]);
+    // Two people press "Roll damage": the first one's roll stays.
+    game.modules.get = id => (id === "dice-so-nice" ? { active: true } : null);
+    let ms = 60;
+    game.dice3d = { showForRoll: () => new Promise(res => setTimeout(res, ms)) };
+    const m4 = await attack([14], [a]);
+    window.__dmg = [23, 5];
+    const first = C.rollDamage(m4);
+    await settle(20);
+    ms = 200;
+    await Promise.all([first, C.rollDamage(m4)]);
+    game.modules.get = () => null;
+    out.once = [A.resolveAttack(m4).results[0].damage, (m4.content.match(/lucd20-dmg-roll/g) ?? []).length];
+    show(m4);
+    // The HP preview follows the creature.
+    out.preview = [txt(li(m4).querySelector(".l13a-hp"))];
+    a.actor.system.attributes.hp.value = 50;
+    Hooks.callAll("updateActor", a.actor, { system: { attributes: { hp: { value: 50 } } } });
+    out.preview.push(txt(li(m4).querySelector(".l13a-hp")));
+    // Switching Apply Attack Results off and on: the cards in the log lose and get their control.
+    const seg = () => !!li(m4).querySelector(".l13a-seg");
+    out.toggle = [seg()];
+    await set("archmageApply_enabled", false);
+    out.toggle.push(seg());
+    await set("archmageApply_enabled", true);
+    out.toggle.push(seg());
+    // Applied with the summary card's button: no live control, no Retarget.
+    await m4.setFlag(M, "archmageApplied", true);
+    out.doneAll = [seg(), txt(li(m4).querySelector(".l13a-rs")), !!li(m4).querySelector(".l13a-rt")];
+    // Only messages in the log are drawn again.
+    const calls = [], real = ui.chat.updateMessage;
+    ui.chat.updateMessage = m => { calls.push(m.id); real(m); };
+    game.messages.push(Object.assign(Object.create(m4), { id: "old" }));
+    const { redrawCards } = await import(base + "card.js");
+    redrawCards();
+    await settle(50);
+    out.redraw = [calls.includes("old"), calls.includes(m4.id)];
+    ui.chat.updateMessage = real;
+    game.messages.pop();
+    // One mook at half HP is not staggered; its mark says so.
+    const mook = makeActor("n4", "Rat", "npc", { ac: 10, hp: 60, details: { role: { value: "mook" } } });
+    const m5 = await attack([14], [mook]);
+    window.__dmg = [23];
+    await C.rollDamage(m5);
+    await A.applyTargets(getFeature("archmageApply"), m5.id, "u1", [{ index: 0, effects: [] }]);
+    out.mook = [txt(li(m5).querySelector(".l13a-rs"))];
+    mook.actor.statuses = new Set(["staggered"]);
+    ui.chat.updateMessage(m5);
+    out.mook.push(txt(li(m5).querySelector(".l13a-rs")));
+    // Drawn while the chat is hidden: the long text is measured when it is shown.
+    const log = li(m1).parentElement;
+    log.style.display = "none";
+    const m6 = await attack([14], [a]);
+    await settle(100);
+    const clips = () => li(m6).querySelectorAll(".l13a-clip").length;
+    out.clip = [clips()];
+    log.style.display = "flex";
+    await settle(150);
+    out.clip.push(clips());
+    // Retarget onto fewer targets than rolls says so.
+    const said = [], info = ui.notifications.info;
+    ui.notifications.info = t => said.push(t);
+    const m7 = await attack([13, 14], [a, h]);
+    game.user.targets = new Set([{ document: a.token }]);
+    await C.retarget(m7);
+    ui.notifications.info = info;
+    out.fewer = said;
+    void mkEffect;
+    return out;
+  });
+  console.log(JSON.stringify(r9, null, 1));
+  assert.deepStrictEqual(errors, []);
+  assert.deepStrictEqual(r9.lit, [["hitEven"], [], [], ["hitEven"], []], "trigger rows");
+  assert.deepStrictEqual(r9.names, ["Lia", null]);
+  assert.deepStrictEqual(r9.once, [32, 1], "rolled once");
+  assert.deepStrictEqual(r9.preview, ["90 → 58", "50 → 18"]);
+  assert.deepStrictEqual(r9.toggle, [true, false, true]);
+  assert.deepStrictEqual(r9.doneAll, [false, "applied", false]);
+  assert.deepStrictEqual(r9.redraw, [false, true]);
+  assert.ok(!/staggered/i.test(r9.mook[0]) && /staggered/i.test(r9.mook[1]), r9.mook.join(" | "));
+  assert.ok(r9.clip[0] === 0 && r9.clip[1] > 0, r9.clip.join());
+  assert.ok(/2 attack rolls for 1 target/.test(r9.fewer[0]), r9.fewer[0]);
   await browser.close();
   console.log("PHASE 102 CHECKS PASSED");
 })().catch(e => { console.error(e); process.exit(1); });

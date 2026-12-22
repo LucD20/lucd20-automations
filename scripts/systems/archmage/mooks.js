@@ -1,6 +1,7 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { watchDOM } from "../../core/dom-watch.js";
+import { nameHTML, publicName, mountNames } from "./card.js";
 
 /**
  * 13th Age: Mooks (PLAN §33.3 item 4). A mob is every visible, unlinked token of the same mook actor
@@ -52,6 +53,17 @@ function countOf(tokenDoc) {
 
 function prime(scene) {
   for (const t of scene?.tokens ?? []) if (t.actor && !t.actorLink && isMook(t.actor)) cache.set(t.uuid, hpOf(t.actor));
+}
+
+/** Every scene: damage can reach a mook on one nobody views. Only mooks are read (an unviewed token's actor is built on demand). */
+function primeAll() {
+  for (const scene of game.scenes ?? []) {
+    if (scene === canvas?.scene) continue;
+    for (const t of scene.tokens ?? []) {
+      if (!t.actorLink && isMook(game.actors?.get?.(t.actorId)) && t.actor) cache.set(t.uuid, hpOf(t.actor));
+    }
+  }
+  prime(canvas?.scene);
 }
 
 function distance(a, b) {
@@ -154,15 +166,15 @@ async function spill(doc) {
     overflow -= take;
     await setHP(next, current - take);
     const left = hpOf(next.actor);
-    if (left <= 0) fallen.push(next.name);
+    if (left <= 0) fallen.push(next);
     if (left < 0) later(() => spill(next)); // a hit of its own landed meanwhile: its rest carries on too
   }
   await syncStaggered(doc);
   if (fallen.length && active?.get("card")) {
     const { alive, total } = countOf(doc);
     await ChatMessage.create({
-      speaker: { alias: doc.name },
-      content: `<div class="lucd20-am-turn"><header>${esc(L("Title"))}</header><ul><li class="lucd20-am-dmg">${esc(L("Fell", { names: fallen.join(", "), count: fallen.length }))}</li><li>${esc(L("Left", { alive, total }))}</li></ul></div>`,
+      speaker: { alias: publicName(doc) },
+      content: `<div class="lucd20-am-turn"><header>${esc(L("Title"))}</header><ul><li class="lucd20-am-dmg">${esc(L("Fell", { names: "\uE000", count: fallen.length })).replace("\uE000", () => fallen.map(nameHTML).join(", "))}</li><li>${esc(L("Left", { alive, total }))}</li></ul></div>`,
       flags: { [MODULE_ID]: { archmageMooks: true } }
     });
   }
@@ -216,7 +228,8 @@ defineFeature({
 
   enable(feature) {
     active = feature;
-    prime(canvas?.scene);
+    primeAll();
+    mountNames(feature);
     feature.on("canvasReady", () => prime(canvas.scene));
     feature.on("createToken", doc => { if (doc.actor && isMook(doc.actor)) cache.set(doc.uuid, hpOf(doc.actor)); });
     feature.on("deleteToken", doc => {

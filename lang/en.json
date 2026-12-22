@@ -2330,12 +2330,15 @@
           "fumble": "natural 1: no effect", "invisible": "missed (invisible)", "ineligible": "not a valid target", "intoMelee": "hit by a friend",
           "unknown": "no defense to compare"
         },
+        "GMNotes": "Resistances and vulnerabilities",
         "Reason": {
           "missing": "That card is gone.",
           "notAuthor": "Only the GM or the attacker can apply this card.",
           "done": "Already applied.",
           "nothing": "Nothing to apply: no targets with a defense on this card.",
           "pending": "Roll the damage first.",
+          "partial": "A target could not be applied (see the console). Undo on the summary card takes the others back; then apply again.",
+          "failed": "Something went wrong with a target (see the console): its row is still open.",
           "off": "Apply Attack Results is switched off."
         }
       },
@@ -2390,6 +2393,7 @@
         "SaveFailed": "Rally save: {total}, failed. No more tries this round.",
         "Count": "Rallies this battle: {count}.",
         "NotInCombat": "Your character isn't in the encounter.",
+        "NotYours": "{name} isn't your character.",
         "CannotRally": "{name} can't rally now.",
         "TryNextRound": "{name} failed a rally save this round; try again next round.",
         "NoToken": "Select your character's token (or have a character assigned).",
@@ -2425,6 +2429,7 @@
         "Counted": "Battle {n} of {of} in arc {arc}.",
         "CountedTwice": "Counted twice (brutal): {n} of {of} in arc {arc}.",
         "NotCounted": "Not counted: {n} of {of}.",
+        "OldArc": "This battle belongs to an earlier arc: its count no longer matters.",
         "ArcEarned": "The party has earned a full heal-up (Automations menu, outside an encounter).",
         "CountNone": "Don't count",
         "CountOnce": "Count once",
@@ -2552,6 +2557,7 @@
         "Retarget": "Retarget",
         "RetargetHint": "Retarget: this card's targets become your current targets (its attack rolls go to them in order)",
         "RetargetNone": "Target one or more tokens first, then click Retarget.",
+        "RetargetMoreRolls": "This card has {n} attack rolls for {targets} target(s): the extra rolls go to them again, from the first.",
         "RetargetFewerRolls": "This card has {n} attack roll(s): only the first {n} of your targets get one.",
         "Apply": "Apply",
         "ApplyN": "Apply {n}",

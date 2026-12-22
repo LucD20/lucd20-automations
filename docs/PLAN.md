@@ -5244,19 +5244,7 @@ Fixed:
 - **Leaks:** the Disengage hint counts only enemies the player can see; the system's target names are cut from the
   Target row by position, not by looking for the names ("Goblin (1)", renamed, deleted).
 
-Found, checked, not fixed yet (medium first):
-- (The medium ones were fixed in v1.5.3, §33.23.)
-- Dice Stats sees no power card rolls. Sheet: effects written with `type: "add"` get no ▲/▼; attack bonus too low
-  for `max()` / pools.
-- Cancelling an opportunity attack uses up its card and marks the next attack no-trigger; with Engagement off a
-  hindered creature's basic attack keeps its riders; charmed / confused enemies are offered opportunity attacks.
-- Lower: Resistance lists ("fire and cold 16+", "damage 14+"); retarget onto an invisible target skips the check;
-  trigger rows lit for rolls Apply ignores; other players' characters shown as "Unknown creature"; card controls
-  stale after switching Apply on / off; opportunity, threshold, summary and mook cards print names Chat Cards
-  hides; grabbed after a successful disengage; confused card for the dead; saves rolled after dying of ongoing
-  damage; "die later" feats; several running encounters; old battle cards after a heal-up; on the sheet: secret
-  blocks and `&amp;` / `@UUID` in collapsed rows, empty number fields, prepared values saved in Edit mode, stale
-  inline rolls, tabs cut off under 600 px, empty Temp HP tooltip, quick off / on leaves it unregistered.
+The findings left open here were fixed in v1.5.3 (§33.23, medium) and v1.5.4 (§33.24, the rest).
 - Not built: "charmed ends when an enemy attacks you" (§33.3 item 3).
 
 To check in Foundry: `game.combat.getFlag("lucd20-automations", "amUses")` after a monster action is a list and
@@ -5294,3 +5282,50 @@ mode; the Encounter Report's 13th Age names after a fight with an unlinked monst
 Known limits: new mooks of the same actor dropped into the same fight count with its deleted bodies; a body deleted
 while the GM views another combat is not kept; an attack that misses by the invisible roll is a hit in the report's
 attack count; an Apply that takes over 2 seconds to write can end up as "missed" damage.
+
+### 33.24 Audit, the rest (v1.5.4, owner 2026-12-22: "Fix the smaller ones")
+
+- **Resistance and vulnerability texts:** lists ("fire and cold 16+", "damage 16+ to fire, holy, and necro"); plain
+  "damage N+" is all damage; "necro" and "negative energy" are one type (`canonType`). A row's damage is the roll the
+  text calls damage, not simply its first.
+- **Apply:** each target is recorded as soon as it is applied, so a failure keeps the others' Undo and leaves the
+  failed row open; targets nothing happens to are not marked applied; a request without a sender is refused.
+- **Names on our other cards** (opportunity attack, threshold, summary, mook overflow) follow Chat Cards: "Unknown
+  creature" is stored when the token's name display hides the name, and the GM's (and owner's) client puts the name back
+  when it draws the card (`nameHTML`, `mountNames` in card.js). What a target resists or is vulnerable to is
+  never in a summary a player gets: the GMs get a card of their own. Turn cards still name combatants, as the combat tracker does.
+- **Chat Cards:** a trigger row lights only for rolls it does something for (not no-trigger, invisible, over the HP
+  threshold; players: not for hidden targets); heroes are always named; Roll damage pressed by two people keeps the first
+  roll; the cards in the log follow Apply being switched on or off; a card applied by the summary button reads "applied";
+  the HP preview follows the creature; one mook at half HP isn't called staggered; the fade is measured when the chat is
+  shown; only messages in the log are drawn again; Retarget rolls for new invisible targets, checks the HP threshold
+  again, and says when there are more rolls than targets.
+- **Opportunity attacks:** called off (or no attack possible), the card stays open and the next attack keeps its riders;
+  charmed and confused creatures get none; stepping into an enemy's square isn't leaving; "CQ:" actions are told
+  apart, and a monster with no melee attack uses its first close-quarters one; a PC without a basic melee attack gets
+  an at-will melee power, never a limited one; only the enemy's player or the GM can close the card.
+- **Conditions:** the no-trigger mark of a hindered creature's basic attack no longer needs Engagement; a grabbed hero can
+  move after a successful disengage that turn; no confused card for the dying or dead.
+- **Turns:** no saves after ongoing damage killed the creature; feats that let a hero die later (two-thirds, 75%) are
+  read from the active feats' text (`deathShare`), on the sheet too. `onTurns` (PF2e as well): when the combatant whose
+  turn it is gets removed, the next one gets its start and end of turn.
+- **Several encounters:** uses, staggered / death triggers, rally and assist go to the encounter the creature is in
+  (`combatFor`). Rally and assist check that the sender owns the character.
+- **Per-battle resources** are reset when a hero joins an encounter that hasn't begun, so bravado from the initiative
+  roll stays; at round 1 only for heroes not reset since their last battle.
+- **Battle card:** after a full heal-up its count buttons change nothing. **Triggers:** two sentences of equal length in
+  one ability both fire.
+- **Dice Stats and the Encounter Report's natural 20s** read the dice inside power cards (`core/message-rolls.js`, a
+  reader per system). A GM's roll against a hidden token goes to the GM-only pool.
+- **Sheet:** ▲/▼ for effects of V14's `type: "add"`; collapsed rows leave out GM secrets for observers and read entities and
+  `@UUID` links; attack bonuses with `max()`, pools and extra dice; an emptied number field goes back (temporary HP: 0);
+  Edit mode shows and saves the stored name, kin, class and level, not what effects make of them; right numbers in the
+  One Unique Thing; tabs wrap in a narrow window; Temp HP tooltip; quick off / on stays registered; observers can use the
+  tabs even if Foundry disables buttons.
+
+To check in Foundry: calling off an opportunity attack (say No to a question) leaves its card open, and a normal one
+closes it; deleting the creature whose turn it is starts the next one's turn once; a hidden-name token's cards read
+"Unknown creature" for players and the name for the GM; a barbarian's or sorcerer's later death is read from the feat.
+
+Open (owner's call): engagement ignores elevation (a flyer above counts as adjacent). Not proven, not changed: the last
+skull gained by dropping to 0 HP; the Recharge/Desperate button on the sheet.

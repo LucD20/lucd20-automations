@@ -22,6 +22,7 @@ const assert = require("assert");
     game.messages = Object.assign([], { get(id) { return this.find(m => m.id === id); } });
     window.ChatMessage = { create: async d => { const m = { id: `m${++mid}`, ...flagged(), ...d, flags: d.flags ?? {} }; m.getFlag = flagged().getFlag; m.setFlag = flagged().setFlag; game.messages.push(m); return m; } };
     game.users = Object.assign([{ id: "gm", isGM: true }, { id: "p1", isGM: false }], { get(id) { return this.find(u => u.id === id); } });
+    game.user.id = "gm";
     const registry = {};
     window.fromUuidSync = u => registry[u];
 
@@ -31,13 +32,13 @@ const assert = require("assert");
         testUserPermission: u => u.id === owner };
       const c = { id: `c-${id}`, tokenId: id, defeated: false, ...flagged() };
       combatants.push(c);
-      const doc = { id, uuid: `Scene.s.Token.${id}`, actor, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden, combatant: c };
+      const doc = { id, uuid: `Scene.s.Token.${id}`, name, displayName: 50, actor, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden, combatant: c };
       const t = { id, name, actor, visible, document: doc, setTarget() { window.__targeted = id; } };
       doc.object = t;
       registry[doc.uuid] = doc;
       return t;
     };
-    const claw = { type: "action", name: "Claw", async roll() { window.__rolled = "Claw"; } };
+    const claw = { type: "action", name: "Claw", async roll() { window.__rolled = "Claw"; Hooks.callAll("createChatMessage", window.__clawCard = { id: "claw", isAuthor: true, flags: { archmage: { actor: "Actor.orc" } }, async setFlag(ns, k, v) { (this.flags[ns] ??= {})[k] = v; } }); } };
     const bow = { type: "action", name: "R: Shortbow", system: { range: { value: "" } } };
     const hero = token("hero", "Hero", 2, 2, 1, { type: "character", owner: "p1" });
     const orc = token("orc", "Orc", 3, 2, -1, { items: [bow, claw] });          // engaged with the hero
@@ -89,8 +90,7 @@ const assert = require("assert");
     el.querySelector('[data-lucd20-oa="attack"]').click();
     await settle();
     out.attack = [window.__rolled, window.__targeted, card.flags[M].amOpportunity.done];
-    const { takeNoTrigger } = await import("/modules/lucd20-automations/scripts/systems/archmage/card.js");
-    out.noTrigger = takeNoTrigger("Actor.orc");
+    out.noTrigger = !!window.__clawCard.flags[M]?.noTrigger;
 
     // Next turn: the hero shoots while engaged → the Orc may attack (ranged provokes in 2e); a close-quarters spell does not.
     game.combat.turn = 1;

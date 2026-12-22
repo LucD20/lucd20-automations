@@ -1,6 +1,6 @@
 import { MODULE_ID, TEMPLATE_PATH, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
-import { is2e } from "./card.js";
+import { is2e, deathShare } from "./card.js";
 import { rallyState, rallyActor } from "./rally.js";
 
 /**
@@ -82,6 +82,19 @@ function safeEval(expr) {
     return null;
   }
 }
+/** The same for a term with functions or a keep-one pool of numbers: "max(3,2)", "{3,2}kh"; null when it can't be read. */
+function evalTerm(term) {
+  const plain = safeEval(term);
+  if (plain !== null) return plain;
+  const expr = term.replace(/\{([^{}]*)\}k(h|l)?1?(?!\d)/g, (_, list, k) => `${k === "l" ? "min" : "max"}(${list})`);
+  if (!/^[\d+\-*/().,\s]+$/.test(expr.replace(/\b(?:max|min|floor|ceil|round|abs)\(/g, "("))) return null;
+  try {
+    const v = Function(`"use strict";const { max, min, floor, ceil, round, abs } = Math;return (${expr});`)();
+    return Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
 function replaceData(formula, rollData) {
   try {
     if (globalThis.Roll?.replaceFormulaData) return Roll.replaceFormulaData(formula, rollData ?? {}, { missing: "0" });
@@ -96,8 +109,8 @@ function splitTerms(f) {
   const out = [];
   let depth = 0, cur = "", sign = "+";
   for (const ch of f) {
-    if (ch === "(") depth++;
-    if (ch === ")") depth--;
+    if (ch === "(" || ch === "{") depth++;
+    if (ch === ")" || ch === "}") depth--;
     if (depth === 0 && (ch === "+" || ch === "-") && cur.trim()) { out.push([sign, cur]); cur = ""; sign = ch; continue; }
     if (depth === 0 && (ch === "+" || ch === "-") && !cur.trim()) { sign = sign === ch ? "+" : "-"; continue; }
     cur += ch;
@@ -107,22 +120,24 @@ function splitTerms(f) {
 }
 /**
  * A formula with the actor's numbers put in and the constants added up: "@wpn.m.dice+@str.dmg" → "5d10+10".
- * `dropD20` leaves the d20 out and returns the bonus alone (an attack line).
+ * `dropD20` leaves the d20 out: the bonus and any other dice ("+1d4") of an attack line.
  */
 export function condense(formula, rollData, { dropD20 = false } = {}) {
   let f = replaceData(String(formula ?? ""), rollData).replace(/\s+/g, "");
   f = f.replace(/\(([\d+\-*/.]+)\)(?=d)/g, (m, x) => String(safeEval(x) ?? m));
   f = f.replace(/d\(([\d+\-*/.]+)\)/g, (m, x) => `d${safeEval(x) ?? x}`);
+  if (dropD20) f = f.replace(/\[[^\]]*\]/g, ""); // flavour text
   let sum = 0;
   const dice = [];
   let hadD20 = false;
   for (const [sign, term] of splitTerms(f)) {
-    const v = safeEval(term);
+    const v = evalTerm(term);
     if (v !== null) { sum += sign === "-" ? -v : v; continue; }
-    if (dropD20 && /^\d*d20(k[hl]\d*)?$/i.test(term)) { hadD20 = true; continue; }
-    dice.push(`${dice.length || sign === "-" ? sign : ""}${term}`);
+    if (dropD20 && /^\d*d20(?!\d)/i.test(term)) { hadD20 = true; continue; }
+    if (/^0d\d+$/i.test(term)) continue;
+    dice.push(`${dropD20 || dice.length || sign === "-" ? sign : ""}${term}`);
   }
-  if (dropD20) return { bonus: Math.round(sum), hadD20 };
+  if (dropD20) return { bonus: Math.round(sum), hadD20, extra: dice.join("") };
   sum = Math.round(sum * 100) / 100;
   if (!dice.length) return String(sum);
   return dice.join("") + (sum ? (sum > 0 ? `+${sum}` : `${sum}`) : "");
@@ -130,16 +145,32 @@ export function condense(formula, rollData, { dropD20 = false } = {}) {
 
 const ROLL_RE = /\[\[(\/r(?:oll)?\s+)?([^\]]+?)\]\]/g;
 const DMG_RE = /(?:\[\[(?:\/r(?:oll)?\s+)?([^\]]+?)\]\]|(\d+)(?= ongoing))( ongoing)?(?: (acid|cold|fire|force|holy|lightning|negative energy|necrotic|poison|psychic|thunder))? damage/gi;
-const stripTags = t => String(t ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+/** A linked document's name; "" when Foundry can't tell at once (inside a compendium). */
+function nameOf(uuid) {
+  try {
+    return fromUuidSync(uuid)?.name ?? "";
+  } catch {
+    return "";
+  }
+}
+/** A field as plain words: no GM secrets (unless the viewer owns the actor), entities read, "@UUID[…]{Dazed}" → "Dazed". */
+function plainText(html, secrets) {
+  const template = document.createElement("template");
+  template.innerHTML = String(html ?? "").replace(/</g, " <"); // rows would run together
+  if (!secrets) for (const el of template.content.querySelectorAll("section.secret")) el.remove();
+  return (template.content.textContent ?? "")
+    .replace(/@(\w+)\[([^\]]*)\](?:\{([^}]*)\})?/g, (_, kind, id, label) => label ?? (kind === "UUID" ? nameOf(id) : ""))
+    .replace(/\s+/g, " ").trim();
+}
 
 /** The attack line of a power: the first d20 roll's bonus (with the actor's attack mod) and the defense. */
 function attackParts(text, rollData) {
   const m = /\[\[(?:\/r(?:oll)?\s+)?([^\]]*d20[^\]]*)\]\]/i.exec(text ?? "");
   if (!m) return null;
-  const { bonus } = condense(m[1], rollData, { dropD20: true });
+  const { bonus, extra } = condense(m[1], rollData, { dropD20: true });
   const total = bonus + num(rollData?.atk?.mod);
   const def = /vs\.?\s*(AC|PD|MD)/i.exec(text)?.[1]?.toUpperCase() ?? "";
-  return { total, def, match: m[0] };
+  return { shown: `${signed(total)}${extra}`, def, match: m[0] };
 }
 
 /* -------------------------------------------- */
@@ -218,6 +249,7 @@ function isSpent(item) {
 /* -------------------------------------------- */
 
 let SheetClass = null;
+const LOOK_ACTIONS = new Set(["showTab", "toggleCard", "toggleGroup", "toggleFx", "filter"]);
 const OPEN_BY_DEFAULT_CLOSED = new Set(["feature"]);
 
 function sheetClass() {
@@ -348,6 +380,11 @@ function sheetClass() {
           if (event.type !== "focusout" || document.activeElement !== event.target) this._typing = null;
         }
       };
+      // An emptied number field would save "nothing" (no HP reads as dying): it goes back; empty temporary HP is 0.
+      this.element.addEventListener("change", event => {
+        const field = event.target;
+        if (field.matches?.("input[type=number][name]") && field.value === "") field.value = field.name.endsWith(".hp.temp") ? "0" : field.defaultValue;
+      }, true);
       for (const type of ["change", "save", "focusout"]) this.element.addEventListener(type, settled, true);
     }
 
@@ -386,6 +423,8 @@ function sheetClass() {
       const limited = !!actor.limited && !actor.testUserPermission?.(game.user, "OBSERVER");
       const ctx = { ...base, actor, editable, edit, canAct, limited, is2e: is2e(), L: this.#labels() };
       const enrich = text => this.#enrich(text, actor);
+      const rollData = (() => { try { return actor.getRollData(); } catch { return {}; } })();
+      this._rollData = rollData; // before any text is enriched
 
       ctx.header = {
         name: actor.name,
@@ -394,6 +433,13 @@ function sheetClass() {
         cls: sys.details?.class?.value ?? "",
         level: sys.attributes?.level?.value ?? 1,
         out: actor.getFlag?.("archmage", "hideOneUniqueThing") ? "" : await enrich(sys.details?.out?.value ?? ""),
+        // The fields show what is stored, not what effects make of it: Edit mode saves them all.
+        src: {
+          name: actor._source?.name ?? actor.name,
+          kin: src.details?.race?.value ?? "",
+          cls: src.details?.class?.value ?? "",
+          level: src.attributes?.level?.value ?? 1
+        },
         outSrc: src.details?.out?.value ?? "",
         star: SVG.star,
         pencil: SVG.pencil,
@@ -406,8 +452,6 @@ function sheetClass() {
       ctx.bioSrc = src.details?.biography?.value ?? "";
       if (limited) return ctx;
 
-      const rollData = (() => { try { return actor.getRollData(); } catch { return {}; } })();
-      this._rollData = rollData;
       const ed = num(sys.attributes?.escalation?.value);
       ctx.rail = this.#rail(actor, sys, src, ed, edit, canAct);
       ctx.tabs = ["combat", "features", "iconsBackgrounds", "gear", "notes"].map(id => ({ id, label: L(`Tab.${id}`), active: this._tab === id }));
@@ -484,7 +528,7 @@ function sheetClass() {
     }
 
     #labels() {
-      const keys = ["HitPoints", "Recoveries", "Defenses", "Conditions", "Abilities", "Icons", "Escalation", "Level", "Advances",
+      const keys = ["HitPoints", "TempHint", "Recoveries", "Defenses", "Conditions", "Abilities", "Icons", "Escalation", "Level", "Advances",
         "OneUniqueThing", "Temp", "BasicAttacks", "CombatActions", "Edit", "ImportPowers", "Biography", "Backgrounds",
         "Coins", "Equipment", "Loot", "Effects", "IncrementalAdvances", "Build", "DeathSave", "NoPowers", "Create", "NoConditions",
         "Name", "Kin", "Class", "Init", "Bonus", "Active", "Relationship", "Roll", "QuickRest", "FullHeal", "None", "Disabled"];
@@ -524,7 +568,7 @@ function sheetClass() {
       const effects = actor.appliedEffects ?? actor.effects?.filter?.(e => e.active !== false && !e.disabled) ?? [];
       for (const e of effects) {
         for (const c of e.changes ?? []) {
-          if (c.key !== path || Number(c.mode) !== 2) continue;
+          if (c.key !== path || (c.type !== "add" && Number(c.mode) !== 2)) continue;
           const v = Number(c.value);
           if (!Number.isFinite(v) || !v) continue;
           total += v;
@@ -542,6 +586,7 @@ function sheetClass() {
       const at = sys.attributes ?? {};
       const hp = num(at.hp?.value), max = Math.max(1, num(at.hp?.max)), temp = num(at.hp?.temp);
       const half = Math.floor(max / 2);
+      const deadAt = Math.floor(max * deathShare(actor));
       const dying = hp <= 0;
       const staggered = !dying && hp <= half;
       const deathFails = at.saves?.deathFails ?? {};
@@ -551,12 +596,12 @@ function sheetClass() {
           value: hp, max, temp, half, srcValue: src.attributes?.hp?.value ?? hp, srcTemp: src.attributes?.hp?.temp ?? temp,
           w: `width:${(String(src.attributes?.hp?.value ?? hp).length * 0.58 + 0.25).toFixed(2)}em`,
           maxEditable: !at.hp?.automatic, srcMax: src.attributes?.hp?.max ?? max,
-          fill: dying ? `right:0;left:auto;width:${Math.min(100, half ? 100 * -hp / half : 100)}%` : `width:${Math.max(0, Math.min(100, 100 * hp / max))}%`,
+          fill: dying ? `right:0;left:auto;width:${Math.min(100, deadAt ? 100 * -hp / deadAt : 100)}%` : `width:${Math.max(0, Math.min(100, 100 * hp / max))}%`,
           fillCls: dying ? "dying" : staggered ? "stag" : "",
           tempW: temp ? `width:${Math.min(100, 100 * temp / max)}%` : "",
           stateLabel: dying ? L("Dying") : staggered ? L("Staggered") : "",
           staggeredAt: L("StaggeredAt", { n: half }),
-          deadAt: L("DeadAt", { n: `−${half}` }),
+          deadAt: L("DeadAt", { n: `−${deadAt}` }),
           dying, staggered
         },
         skulls: (dying || fails > 0) ? { list: Array.from({ length: failMax }, (_, i) => ({ n: i + 1, svg: SVG.skull(i < fails) })), dying } : null,
@@ -738,7 +783,7 @@ function sheetClass() {
           const a = attackParts(text, o.rollData);
           const pen = o.atkPenalty.total < 0 ? `<span class="l13a-dz" data-tooltip="${esc(o.atkPenalty.names.join(", "))}">▼</span>` : "";
           html = a ? await this.#enrich(String(text).replace(a.match, `§ATK§`), this.actor) : await this.#enrich(text, this.actor);
-          if (a) html = html.replace("§ATK§", `<span class="l13a-cr">${signed(a.total)}</span>${pen}`);
+          if (a) html = html.replace("§ATK§", `<span class="l13a-cr">${esc(a.shown)}</span>${pen}`);
         } else html = await this.#enrich(text, this.actor);
         lines.push(this.#fx(item.id, key, label, html, /^(hit|miss)(Even|Odd)$/.test(key)));
       }
@@ -781,11 +826,11 @@ function sheetClass() {
         const text = key ? s[key].value : s.description?.value;
         if (!text) return { html: "", ff: true };
         const label = key ? (spellLevelOf(key) ? L("Field.spellLevel", { n: L(`Ordinal.${Math.min(spellLevelOf(key), 11)}`) }) : L(`Field.${key}`)) : "";
-        const plain = stripTags(String(text).replace(ROLL_RE, (_, r, f) => condense(f, rollData)));
+        const plain = plainText(String(text).replace(ROLL_RE, (_, r, f) => esc(condense(f, rollData))), this.actor.isOwner);
         return { html: `${label ? `<i class="l13a-tg">${esc(label)}</i> ` : ""}${esc(plain)}`, ff: true };
       }
       const pen = atkPenalty.total < 0 ? `<span class="l13a-dz">▼</span>` : "";
-      const atk = `<span class="l13a-cr">${signed(a.total)}</span>${pen}${a.def ? ` ${esc(L("Vs"))} ${esc(a.def)}` : ""}`;
+      const atk = `<span class="l13a-cr">${esc(a.shown)}</span>${pen}${a.def ? ` ${esc(L("Vs"))} ${esc(a.def)}` : ""}`;
       const hit = String(s.hit?.value ?? "");
       const types = [...hit.matchAll(DMG_RE)].map(m => m[4] || "");
       const lvlKey = fieldKeys().filter(k => spellLevelOf(k) && s[k]?.value && /\[\[/.test(s[k].value) && fieldVisible(item, k, this.actor)).pop();
@@ -893,6 +938,8 @@ function sheetClass() {
       if (!el) return;
       el.classList.add("lucd20-13a-sheet");
       this.#watchTyping();
+      // Foundry disables every button of a sheet the viewer can't edit; looking around stays possible.
+      if (!this.isEditable) for (const b of el.querySelectorAll("button[data-action]")) if (LOOK_ACTIONS.has(b.dataset.action)) b.disabled = false;
       // Long text: over two lines it is cut to two and fades; a click opens it.
       for (const fx of el.querySelectorAll(".l13a-fx")) {
         const inner = fx.firstElementChild;
@@ -1119,25 +1166,34 @@ function register() {
   }
   const cls = sheetClass();
   sheetConfig().registerSheet(Actor, MODULE_ID, cls, { types: ["character"], makeDefault: false, label: localize("LUCD20.Archmage.Sheet.Label") });
+  // An actor set to this sheet but opened while it was off keeps the system's one until it is forgotten.
+  for (const a of cachedActors()) {
+    if (a._sheet && !(a._sheet instanceof cls) && !a._sheet.rendered && a.getFlag?.("core", "sheetClass") === `${MODULE_ID}.${cls.name}`) a._sheet = null;
+  }
   return true;
 }
 
-/** Closes our open sheets and forgets the cached instances, so each actor falls back to the system's sheet. */
-async function unregister() {
-  if (!SheetClass || !sheetConfig()) return;
-  const cls = SheetClass;
-  for (const app of [...(foundry.applications.instances?.values?.() ?? [])]) {
-    if (app instanceof cls) await app.close({ animate: false }).catch(() => {});
-  }
+/** The actors that may hold a sheet: the world's and the canvas tokens'; `scenes`: every token's (Foundry builds those actors when read). */
+function cachedActors({ scenes = false } = {}) {
   const docs = [...(game.actors ?? [])];
   for (const t of canvas?.tokens?.placeables ?? []) if (t.actor) docs.push(t.actor);
-  for (const scene of game.scenes ?? []) for (const td of scene.tokens ?? []) if (td.actor) docs.push(td.actor);
-  for (const a of docs) if (a?._sheet instanceof cls) a._sheet = null;
+  if (scenes) for (const scene of game.scenes ?? []) for (const td of scene.tokens ?? []) if (td.actor) docs.push(td.actor);
+  return docs;
+}
+
+/** Closes our open sheets and forgets the cached instances, so each actor falls back to the system's sheet. */
+function unregister() {
+  if (!SheetClass || !sheetConfig()) return;
+  const cls = SheetClass;
+  // Unregistered at once, not after the windows have closed: switched on again meanwhile, it must stay registered.
   try {
     sheetConfig().unregisterSheet(Actor, MODULE_ID, cls, { types: ["character"] });
   } catch (err) {
     error("Could not unregister the 13th Age sheet.", err);
   }
+  const open = [...(foundry.applications.instances?.values?.() ?? [])].filter(app => app instanceof cls);
+  for (const a of cachedActors({ scenes: true })) if (a._sheet instanceof cls) a._sheet = null;
+  for (const app of open) Promise.resolve(app.close({ animate: false })).catch(() => {});
 }
 
 /** Open sheets of ours, re-drawn when the escalation die or the turn changes. */

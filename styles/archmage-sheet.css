@@ -168,8 +168,8 @@
 .l13a-sheet .l13a-d6.five { background: linear-gradient(135deg, var(--l13a-gold) 50%, transparent 50%); }
 
 /* ---------- pane ---------- */
-:where(.l13a-sheet) .l13a-tabs { flex: none; display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--l13a-line); height: 32px; align-items: stretch; }
-.l13a-sheet .l13a-tabs button { padding: 0 10px; font: 600 12px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+:where(.l13a-sheet) .l13a-tabs { flex: none; display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 10px; border-bottom: 1px solid var(--l13a-line); min-height: 32px; align-items: stretch; }
+.l13a-sheet .l13a-tabs button { height: 32px; padding: 0 10px; font: 600 12px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .l13a-sheet .l13a-tabs button.on { color: var(--l13a-ink); border-bottom-color: var(--l13a-crimson); }
 
 :where(.l13a-sheet) .l13a-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 22px; padding: 5px 8px; background: var(--l13a-paper-2); border: 1px solid var(--l13a-line); border-radius: 3px; margin-bottom: 8px; }

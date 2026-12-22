@@ -52,7 +52,7 @@ const assert = require("assert");
     const mk = (id, name, col, row, disposition, { statuses = [], type = "npc", hp = 20 } = {}) => {
       const actor = { uuid: `Actor.${id}`, name, type, statuses: new Set(statuses), items: [], system: { attributes: { hp: { value: hp, max: hp, temp: 0 }, ac: { value: 15 }, pd: { value: 13 }, md: { value: 12 }, level: { value: 2 } }, details: {} },
         async update(c) { for (const [k, v] of Object.entries(c)) foundry.utils.setProperty(this, k, v); } };
-      const doc = { id, uuid: `Scene.s.Token.${id}`, name, actor, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden: false, parent: scene };
+      const doc = { id, uuid: `Scene.s.Token.${id}`, name, actor, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden: false, displayName: 50, parent: scene };
       const t = { id, name, actor, document: doc, visible: true };
       doc.object = t;
       registry[doc.uuid] = doc;
@@ -92,6 +92,9 @@ const assert = require("assert");
     window.__asked = null;
     await basic.roll();
     out.hinderedBasic = [window.__rolled?.[0], window.__asked, card.takeNoTrigger("Actor.arc")];
+    await basic.roll(); // no card follows (called off): the mark is gone a second later
+    await new Promise(res => setTimeout(res, 1100));
+    out.calledOff = card.takeNoTrigger("Actor.arc");
     window.__rolled = null;
     await sword.roll();
     out.hinderedPower = [window.__rolled, /hindered/.test(window.__asked ?? "")];
@@ -158,6 +161,7 @@ const assert = require("assert");
   assert.deepStrictEqual(r.plainRoll, ["Sword", "[[d20 + 7]] vs. AC"]);
   assert.deepStrictEqual(r.stunned, [null, true]);
   assert.deepStrictEqual(r.hinderedBasic, ["Ranged Basic Attack", null, true]);
+  assert.strictEqual(r.calledOff, false);
   assert.deepStrictEqual(r.hinderedPower, [null, true]);
   assert.strictEqual(r.hinderedAnyway, "Sword");
   assert.deepStrictEqual(r.charmed, ["Rally Cry", true]);

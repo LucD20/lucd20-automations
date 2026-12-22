@@ -4,10 +4,10 @@
     <div class="l13a-portrait"><img src="{{header.img}}" alt="" {{#if edit}}data-action="editPortrait" class="editable"{{/if}}></div>
     <div class="l13a-who">
       {{#if edit}}
-        <input class="l13a-nm-in" type="text" name="name" value="{{header.name}}" placeholder="{{L.Name}}">
+        <input class="l13a-nm-in" type="text" name="name" value="{{header.src.name}}" placeholder="{{L.Name}}">
         <div class="l13a-sub-in">
-          <input type="text" name="system.details.race.value" value="{{header.kin}}" placeholder="{{L.Kin}}">
-          <input type="text" name="system.details.class.value" value="{{header.cls}}" placeholder="{{L.Class}}">
+          <input type="text" name="system.details.race.value" value="{{header.src.kin}}" placeholder="{{L.Kin}}">
+          <input type="text" name="system.details.class.value" value="{{header.src.cls}}" placeholder="{{L.Class}}">
         </div>
       {{else}}
         <div class="l13a-nm">{{header.name}}</div>
@@ -19,7 +19,7 @@
       {{#unless limited}}
       <div class="l13a-adv"><span class="l13a-lab">{{L.Advances}}</span><span class="l13a-tri">{{header.advances}}</span></div>
       {{/unless}}
-      <div class="l13a-lvl">{{{header.star}}}{{#if edit}}<input type="number" name="system.attributes.level.value" value="{{header.level}}" min="0" step="1">{{else}}<b>{{header.level}}</b>{{/if}}<small>{{L.Level}}</small></div>
+      <div class="l13a-lvl">{{{header.star}}}{{#if edit}}<input type="number" name="system.attributes.level.value" value="{{header.src.level}}" min="0" step="1">{{else}}<b>{{header.level}}</b>{{/if}}<small>{{L.Level}}</small></div>
       {{#if editable}}<button type="button" class="l13a-editbtn{{#if edit}} on{{/if}}" data-action="toggleEdit" data-tooltip="{{L.Edit}}">{{{header.pencil}}}</button>{{/if}}
     </div>
   </header>

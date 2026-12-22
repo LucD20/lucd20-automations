@@ -122,7 +122,7 @@ Two traps:
 | **Ability checks** (Wisdom to sense or remember, Intelligence for a puzzle) | Wisdom → Perception, or Will when it resists dread; Intelligence → a fitting skill |
 | **Caster level checks** | a counteract check at the converted DC |
 | **No skill named** ("a DC 15 check to do so") | read the sentence before it |
-| **Off the DC table** (1e DC more than 27 above the level, or more than 3 below it) | the table stops at ±10, so DC 50 and DC 68 at level 13 both become 41. Far above: decide whether it should be possible at all. Far below: consider dropping the roll |
+| **Off the DC table** (1e DC more than 30 above the level, or more than 3 below it) | up to 30 above, the table's cap (+10) counts (owner's pages: DC 35 at level 6 is 32). The table stops at ±10, so DC 50 and DC 68 at level 13 both become 41. Far above: decide whether it should be possible at all. Far below: consider dropping the roll |
 
 ### Around the check
 
@@ -137,7 +137,7 @@ Two traps:
 | Bluff, Intimidate or Stealth with no DC | code without a DC; the target's Perception or Will DC applies |
 | a negative level | drained 1 *(proposal)* |
 
-### Inside the full text *(proposal)*
+### Inside the full text (owner, 2026-12-22: "replace in the text")
 
 The book's text is now in the journals as printed, so only the check phrase
 changes and the sentence stays:
@@ -146,7 +146,13 @@ changes and the sentence stays:
 - 2e, level 6: A successful `[[/act seek dc=23]]` reveals a loose stone.
 
 "Writing the line" below is for separate lists of checks; it does not apply
-here. Creature stat blocks stay 1e: the PF2e actor replaces them.
+here. Creature stat blocks stay 1e: the PF2e actor replaces them. Done for
+Rise of the Runelords by `checks.py` in `lucd20-personal`
+(`tools/import/rise-of-the-runelords/`); its levels and leftovers are in
+`conversion/rotr-checks.md` there. After `@Check` the book's word "check" or
+"save" stays; after an action code it goes. "Exceeds the DC by 10" and
+"failure by 5 or more" become "critical success" and "critical failure" in
+the sentence.
 
 ### Worked examples (invented)
 

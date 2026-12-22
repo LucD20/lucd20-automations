@@ -12,7 +12,8 @@ import { defineFeature } from "../../core/registry.js";
  * - Per-battle resources (momentum, focus, bravado) start each battle at their default; the system only
  *   resets them at a rest (command points it already sets when a combatant is added).
  * Uses are counted on the active GM's client from the attack cards (`flags.archmage.item`), in the
- * encounter's flag `amUses` {item uuid: count}; a new encounter starts at zero.
+ * encounter's flag `amUses` [{ item: uuid, count }] (a list: Foundry breaks up keys with dots, PLAN §26.6);
+ * a new encounter starts at zero.
  */
 
 const L = (key, data) => localize(`LUCD20.Archmage.Usage.${key}`, data);
@@ -40,7 +41,8 @@ export async function isTwicePerArc(item) {
 }
 
 export function usesThisBattle(item, combat = game.combat) {
-  return Number(combat?.getFlag?.(MODULE_ID, "amUses")?.[item?.uuid]) || 0;
+  const uses = combat?.getFlag?.(MODULE_ID, "amUses");
+  return Array.isArray(uses) ? Number(uses.find(u => u.item === item?.uuid)?.count) || 0 : 0;
 }
 
 /** Why using this item now breaks a usage rule (text), or null. */
@@ -67,10 +69,17 @@ async function countUse(message) {
   const combat = game.combat;
   const uuid = message.flags?.archmage?.item;
   if (!game.user.isActiveGM || !combat?.started || !uuid) return;
-  const uses = { ...(combat.getFlag(MODULE_ID, "amUses") ?? {}) };
-  uses[uuid] = (Number(uses[uuid]) || 0) + 1;
+  const stored = combat.getFlag(MODULE_ID, "amUses");
+  const uses = Array.isArray(stored) ? stored.map(u => ({ ...u })) : [];
+  const entry = uses.find(u => u.item === uuid);
+  if (entry) entry.count = (Number(entry.count) || 0) + 1;
+  else uses.push({ item: uuid, count: 1 });
   await combat.setFlag(MODULE_ID, "amUses", uses);
 }
+
+/** One count after the other: two cards at once must not overwrite each other's. */
+let counting = Promise.resolve();
+const countLater = message => (counting = counting.then(() => countUse(message)).catch(err => error("archmageUsage: count failed.", err)));
 
 /** GM: per-battle resources back to their default when a battle begins. */
 async function battleStart(combat) {
@@ -114,7 +123,7 @@ defineFeature({
         return original(...args);
       });
     }
-    feature.on("createChatMessage", message => { countUse(message).catch(err => error("archmageUsage: count failed.", err)); });
+    feature.on("createChatMessage", message => { countLater(message); });
     feature.on("updateCombat", (combat, change) => {
       if (change?.round === 1 && combat.started) battleStart(combat).catch(err => error("archmageUsage: battle start failed.", err));
     });

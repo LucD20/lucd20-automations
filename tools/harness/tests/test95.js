@@ -110,6 +110,21 @@ const assert = require("assert");
     out.afterDisengage = await plan([[2, 2], [2, 1], [2, 0]]);
     mod._test.clear();
 
+    // The hint before the check: a player hears only of the enemies they can see.
+    const said = [];
+    const info = ui.notifications.info;
+    ui.notifications.info = t => said.push(Number(String(t).match(/\d+/)?.[0]));
+    CONFIG.Actor = { documentClass: class { rollDisengage() {} } };
+    await game.settings.set(M, "archmageEngagement_enabled", false);
+    await game.settings.set(M, "archmageEngagement_enabled", true);
+    const roller = Object.assign(new CONFIG.Actor.documentClass(), { getActiveTokens: () => [canvas.tokens.placeables.find(t => t.id === "hero")] });
+    roller.rollDisengage();
+    game.user.isGM = false;
+    roller.rollDisengage();
+    game.user.isGM = true;
+    ui.notifications.info = info;
+    out.hint = said;
+
     // Off: nothing.
     await game.settings.set(M, "archmageEngagement_enabled", false);
     out.off = (Hooks._h.lucd20MovementPath ?? []).length;
@@ -135,6 +150,7 @@ const assert = require("assert");
   assert.strictEqual(r.rangedText, true);
   assert.deepStrictEqual(r.disengaged?.sort(), ["orc", "stun", "unseen"]);
   assert.strictEqual(r.afterDisengage, 0);
+  assert.deepStrictEqual(r.hint, [3, 2], "the hidden one is not counted for the player");
   assert.strictEqual(r.off, 0);
   await browser.close();
   console.log("PHASE 95 CHECKS PASSED");

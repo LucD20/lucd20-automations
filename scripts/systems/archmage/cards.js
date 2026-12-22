@@ -308,10 +308,7 @@ function decoratePower(feature, message, li, card) {
     if (key === "target" && flags.targets?.length) {
       // The system appends " (Orc, Goblin)" to the Target row: the target rows show them (and players must
       // not read hidden tokens' names there).
-      const last = row.lastChild;
-      const names = flags.targets.map(u => fromUuidSync(u)?.name).filter(Boolean);
-      const m = last?.nodeType === Node.TEXT_NODE ? last.textContent.match(/\s*\(([^()]*)\)\s*$/) : null;
-      if (m && names.some(n => m[1].includes(n))) last.textContent = last.textContent.slice(0, m.index);
+      cutTargetNames(message, row);
     }
     // A label that is not one of the stored fields ("1d6 Improved Sneak Attack Damage") runs in, full width:
     // in the label column it would squeeze every row's text.
@@ -492,6 +489,48 @@ function addRetarget(message, rows, attackRow) {
   host.querySelector(".l13a-dd")?.prepend(button);
 }
 
+/** Where the text's last "(…)" group starts, brackets inside it included ("(Goblin (1), Orc)"); -1 when none. */
+function lastGroup(text) {
+  const end = text.trimEnd().length - 1;
+  if (text[end] !== ")") return -1;
+  for (let i = end, depth = 0; i >= 0; i--) {
+    if (text[i] === ")") depth++;
+    else if (text[i] === "(" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * Take the target names the system wrote after the Target row's own text ("One enemy (Goblin (1), Orc)") out of a
+ * row. It never looks for the names (a token may have been renamed or deleted since): whatever follows the power's
+ * stored target text goes; when that can't be compared, the last bracket group goes. True when something was cut.
+ */
+function cutTargetNames(message, row) {
+  if (message.getFlag?.(MODULE_ID, "amNamesCut")) return false; // Retarget took them out of the stored card
+  const last = row.lastChild;
+  if (last?.nodeType !== Node.TEXT_NODE) return false;
+  const flat = v => String(v ?? "").replace(/\s+/g, " ").trim();
+  const nodes = [...row.childNodes].filter(n => n.nodeName !== "STRONG");
+  const before = nodes.slice(0, -1).map(n => n.textContent).join("");
+  const itemUuid = message.flags?.archmage?.item;
+  const item = itemUuid ? fromUuidSync(itemUuid) : null;
+  const holder = document.createElement("div");
+  holder.innerHTML = String(item?.system?.target?.value ?? "");
+  const stored = flat(holder.textContent);
+  const text = last.textContent;
+  let cut = -1;
+  if (stored) {
+    if (flat(before + text) === stored) return false; // nothing was added
+    for (let i = 0; i <= text.length && cut < 0; i++) {
+      if (flat(before + text.slice(0, i)) === stored && /^\s*\(/.test(text.slice(i))) cut = i;
+    }
+  }
+  if (cut < 0) cut = lastGroup(text);
+  if (cut < 0) return false;
+  last.textContent = text.slice(0, cut).trimEnd();
+  return true;
+}
+
 /** Store the user's current targets on the message; the card is drawn again with their rows. */
 export async function retarget(message, button = null) {
   const tokens = [...(game.user.targets ?? [])].map(t => t.document ?? t).filter(Boolean);
@@ -510,13 +549,8 @@ export async function retarget(message, button = null) {
   const update = { "flags.archmage.targets": tokens.map(t => t.uuid) };
   const targetLabel = sysL("ARCHMAGE.CHAT.target", "Target").toLowerCase();
   const targetRow = [...root.querySelectorAll(".card-prop")].find(r => rowLabel(r) === targetLabel);
-  const oldNames = (message.flags?.archmage?.targets ?? []).map(u => fromUuidSync(u)?.name).filter(Boolean);
-  const last = targetRow?.lastChild;
-  const m = last?.nodeType === Node.TEXT_NODE ? last.textContent.match(/\s*\(([^()]*)\)\s*$/) : null;
-  if (m && oldNames.some(n => m[1].includes(n))) {
-    last.textContent = last.textContent.slice(0, m.index);
-    update.content = root.innerHTML;
-  }
+  if (targetRow && cutTargetNames(message, targetRow)) update.content = root.innerHTML;
+  update[`flags.${MODULE_ID}.amNamesCut`] = true;
   if (button) button.disabled = true;
   try {
     await message.update(update);

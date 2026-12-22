@@ -600,6 +600,28 @@ const path = require("path");
     ui.notifications.warn = warn;
     el = li(solo, "dark");
     out.retarget = { warned: warned.length, flag: solo.flags.archmage.targets, rows: [...el.querySelectorAll(".l13a-t")].map(txt) };
+
+    // Target names the system wrote: gone with brackets in them, after a rename, and through Retarget; the power's own
+    // brackets stay, with its text known or (nothing left to compare) not.
+    const known = window.fromUuidSync;
+    window.fromUuidSync = u => (u === "Item.known" ? { system: { target: { value: "One enemy (not a mook)" } } } : known(u));
+    const named = async (text, item, extra = {}) => {
+      const m = mk(card("at-will", "Melee attack", `<div class="card-prop"><strong>Target:</strong> ${text}</div>
+        <div class="card-prop"><strong>Attack:</strong> ${roll("d20+12")} vs. AC</div>`), { archmage: { actor: "Actor.harg", item, targets: [orcUuid] }, ...extra });
+      await settle(80);
+      return m;
+    };
+    const targetOf = m => txt(li(m, "dark").querySelector('[data-f="target"] .l13a-dd'));
+    out.names = [];
+    for (const [text, item] of [["One enemy (Goblin (1), Goblin (2))", "Item.gone"], ["One enemy (Renamed)", "Item.gone"],
+      ["One enemy (not a mook) (Goblin (1))", "Item.known"], ["One enemy (not a mook) (Odd ) name)", "Item.known"], ["One enemy (not a mook)", "Item.known"]]) {
+      out.names.push(targetOf(await named(text, item)));
+    }
+    const again = await named("One enemy (near) (Goblin (1))", "Item.gone");
+    li(again, "dark").querySelector(".l13a-rt").click();
+    await settle(150);
+    out.names.push(targetOf(again), /Goblin/.test(again.content));
+    window.fromUuidSync = known;
     return out;
   });
   await page.locator("#stage").screenshot({ path: path.join(__dirname, "test102-foundry.png") });
@@ -608,6 +630,8 @@ const path = require("path");
   console.log(JSON.stringify({ r2, r3, r4 }, null, 1));
   console.log(JSON.stringify(r, null, 1));
   assert.deepStrictEqual(errors, []);
+
+  assert.deepStrictEqual(r5.names, ["One enemy", "One enemy", "One enemy (not a mook)", "One enemy (not a mook)", "One enemy (not a mook)", "One enemy (near)", false]);
 
   // The damage step.
   assert.deepStrictEqual(r.held, [{ ed: 2, held: 1, rolled: false }, 1, true]);

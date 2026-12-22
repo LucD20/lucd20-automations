@@ -85,14 +85,14 @@ async function confusedTurn(combatant) {
 async function invisibleCheck(message) {
   const targets = message.flags?.archmage?.targets ?? [];
   if (!targets.length || !message.isAuthor || message.getFlag(MODULE_ID, "amInvisible")) return;
-  const result = {};
+  const result = []; // a list: uuids can't be flag keys (PLAN §26.6)
   for (const uuid of new Set(targets)) {
     const actor = fromUuidSync(uuid)?.actor;
     if (!has(actor, "invisible")) continue;
     const roll = await new Roll("1d100").evaluate();
-    result[uuid] = { roll: roll.total, missed: roll.total <= 50 };
+    result.push({ target: uuid, roll: roll.total, missed: roll.total <= 50 });
   }
-  if (Object.keys(result).length) await message.setFlag(MODULE_ID, "amInvisible", result);
+  if (result.length) await message.setFlag(MODULE_ID, "amInvisible", result);
 }
 
 defineFeature({

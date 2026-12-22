@@ -5220,3 +5220,53 @@ chat column has `id="chat-log"`. With the stand-ins the sheet renders pixel-iden
 except the harness's own window frame.
 Not done: delegated chat listeners (the card's listeners are per render; the owner's DOM showed the click works);
 whether V14 loads module CSS in a cascade layer or still has `#chat-log` is not known here (both handled).
+
+### 33.22 Audit, first batch of fixes (v1.5.2, owner 2026-12-22: "Fix the first batch")
+
+The 13th Age code was audited (five auditors, then four independent ones checking every finding against the
+code and the Hero Core book). Not seen in Foundry: "check" marks what the owner has to confirm there.
+
+Fixed:
+- **UUIDs as flag keys** (§26.6 again): `amUses` is now `[{ item, count }]`, `amInvisible` `[{ target, roll,
+  missed }]`. Before, monster N/battle, 2 per arc and the invisible 50% miss most likely never worked. The
+  mocks of tests 96 and 99 now expand dotted keys as Foundry does.
+- **Mooks:** overflow is dealt one step after the other, and a hit landing while our own write is under way is
+  added back; Apply waits for it before the next target. A hidden mook's damage no longer spills into the mob.
+- **Apply / Undo:** one request after the other on the active GM's client (no double damage). Undo takes back
+  differences (`dhp`, `dtemp`, the mob's overflow in `others`), so later damage and healing stay; never above
+  the maximum. Undo goes through the active GM (`archmageUndo`). Cards applied before 1.5.2 undo the old way.
+- **HP thresholds** are read from the Target row, or another row worded "target / enemy / creature with N hp or
+  fewer" (trigger, monster attack line, spell level); never from Hit, Miss or natural-roll rows. "34* hp" is the
+  bard's table at the caster's level: with the table setting empty it is only checked for a level 1 caster.
+- **`onTurns`** (shared with PF2e) tells each turn's start and end once per round: Previous / Next Turn, or a
+  combatant added above the current one, repeats nothing.
+- **Sheet:** a redraw waits while a field is being typed in or a text editor is open (our buttons redraw at once).
+- **Leaks:** the Disengage hint counts only enemies the player can see; the system's target names are cut from the
+  Target row by position, not by looking for the names ("Goblin (1)", renamed, deleted).
+
+Found, checked, not fixed yet (medium first):
+- ×2 on a crit deals ×4 (should be ×3). No vulnerability bonus on a miss without miss damage (owner: also for
+  attacks that deal no damage?). Hit / miss worked out again when a defense changes later (freeze it per roll).
+- No "Roll damage" button when every target is missed and the Miss row has no dice ("Half damage").
+- Automatic mode can apply before the invisible / no-trigger flags are stored.
+- Deleting dead mooks un-staggers the mob; Defeat at 0 HP hides them from the count.
+- Encounter Report has no 13th Age source: all damage is "missed". Dice Stats sees no power card rolls.
+- Dark theme: totals, formulas and run-in labels on a lit trigger row are unreadable (`archmage-cards.css:103, 124, 128`).
+- Sheet: clicking an ability score in Edit mode also rolls it; `hp.max` is in the form twice (automatic HP off,
+  Features tab); effects written with `type: "add"` get no ▲/▼; attack bonus too low for `max()` / pools.
+- Cancelling an opportunity attack uses up its card and marks the next attack no-trigger; with Engagement off a
+  hindered creature's basic attack keeps its riders; charmed / confused enemies are offered opportunity attacks.
+- Lower: Resistance lists ("fire and cold 16+", "damage 14+"); retarget onto an invisible target skips the check;
+  trigger rows lit for rolls Apply ignores; other players' characters shown as "Unknown creature"; card controls
+  stale after switching Apply on / off; opportunity, threshold, summary and mook cards print names Chat Cards
+  hides; grabbed after a successful disengage; confused card for the dead; saves rolled after dying of ongoing
+  damage; "die later" feats; several running encounters; old battle cards after a heal-up; on the sheet: secret
+  blocks and `&amp;` / `@UUID` in collapsed rows, empty number fields, prepared values saved in Edit mode, stale
+  inline rolls, tabs cut off under 600 px, empty Temp HP tooltip, quick off / on leaves it unregistered.
+- Not built: "charmed ends when an enemy attacks you" (§33.3 item 3).
+
+To check in Foundry: `game.combat.getFlag("lucd20-automations", "amUses")` after a monster action is a list and
+the next use past the limit asks; deleting the current combatant (the next creature may get no start and no end of
+turn); a mook below 0 from the token HUD or the system's damage menu spills over (is HP clamped at 0?); an
+Observer can switch sheet tabs; a long chat log keeps its order after a reload with Chat Cards on; a text
+editor on the sheet saves and closes; recharge on Recharge/Desperate powers.

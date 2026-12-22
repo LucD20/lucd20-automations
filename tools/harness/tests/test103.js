@@ -416,6 +416,48 @@ const path = require("path");
   await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(__dirname, "test103-fighter.png"), clip: { x: 0, y: 0, width: 1770, height: 1000 } });
 
+  // Typing in a field while the encounter changes: nothing half-typed is saved, and the redraw comes afterwards.
+  const HP = '#actor-typing input[name="system.attributes.hp.value"], .lucd20-13a-sheet.typing input[name="system.attributes.hp.value"]';
+  await page.evaluate(async () => {
+    const { fighter, Sheet } = window.__t;
+    const app = window.__typing = await new Sheet({ document: fighter, id: "typing", position: { width: 860, height: 700, left: 10, top: 10 } }).render(true);
+    app.element.classList.add("typing");
+    app.element.style.zIndex = 9999;
+    window.__hp0 = fighter.system.attributes.hp.value;
+  });
+  await page.waitForTimeout(200);
+  const combatUpdate = async () => {
+    await page.evaluate(() => { __typing.element.querySelector(".l13a-rail").dataset.old = "1"; Hooks.callAll("updateCombat", { combatants: [], getFlag() {} }, { turn: 1 }); });
+    await page.waitForTimeout(400);
+    return page.evaluate(() => [Number(__t.fighter.system.attributes.hp.value) === Number(__hp0), !__typing.element.querySelector(".l13a-rail").dataset.old]);
+  };
+  const typing = {};
+  await page.click(HP);
+  typing.focusedOnly = await combatUpdate();
+  await page.click(HP);
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("3");
+  typing.half = await combatUpdate();
+  await page.keyboard.type("5");
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(500);
+  typing.saved = await page.evaluate(() => [Number(__t.fighter.system.attributes.hp.value), !__typing.element.querySelector(".l13a-rail").dataset.old]);
+  // A text editor open: the redraw waits until it has saved.
+  typing.editor = await page.evaluate(async () => {
+    window.__hp0 = __t.fighter.system.attributes.hp.value;
+    const pm = document.createElement("prose-mirror");
+    pm.innerHTML = '<div class="ProseMirror" contenteditable="true">text</div>';
+    __typing.element.querySelector(".window-content").append(pm);
+    return true;
+  });
+  typing.editorOpen = await combatUpdate();
+  await page.evaluate(() => __typing.element.querySelector("prose-mirror").dispatchEvent(new Event("save", { bubbles: true })));
+  await page.waitForTimeout(400);
+  typing.editorSaved = await page.evaluate(() => !__typing.element.querySelector("prose-mirror"));
+  await page.evaluate(async () => { const a = __typing.document.system.attributes; await __typing.close(); a.hp.value = 30; });
+  console.log("typing", JSON.stringify(typing));
+  assert.deepStrictEqual(typing, { focusedOnly: [true, true], half: [true, false], saved: [35, true], editor: true, editorOpen: [true, false], editorSaved: true });
+
   const r3 = await page.evaluate(async () => {
     const M = "lucd20-automations";
     const settle = (ms = 120) => new Promise(res => setTimeout(res, ms));

@@ -21,7 +21,15 @@ const assert = require("assert");
     window.fromUuidSync = u => registry[u];
     game.users = Object.assign([{ id: "u1", isGM: true }, { id: "p1", isGM: false }], { get(id) { return this.find(u => u.id === id); } });
     let mid = 0;
-    const flagged = o => Object.assign(o, { getFlag(ns, k) { return this.flags?.[ns]?.[k]; }, async setFlag(ns, k, v) { ((this.flags ??= {})[ns] ??= {})[k] = v; } });
+    const expand = v => {
+      // As Foundry: keys with dots become nested objects (PLAN §26.6).
+      if (Array.isArray(v)) return v.map(expand);
+      if (!v || typeof v !== "object") return v;
+      const o = {};
+      for (const [k, x] of Object.entries(v)) foundry.utils.setProperty(o, k, expand(x));
+      return o;
+    };
+    const flagged = o => Object.assign(o, { getFlag(ns, k) { return this.flags?.[ns]?.[k]; }, async setFlag(ns, k, v) { ((this.flags ??= {})[ns] ??= {})[k] = expand(v); } });
     game.messages = Object.assign([], { get(id) { return this.find(m => m.id === id); } });
     window.ChatMessage = { getSpeaker: () => ({}), create: async d => { const m = flagged({ id: `m${++mid}`, author: { id: "u1" }, flags: {}, whisper: [], ...d }); game.messages.push(m); return m; } };
     window.__dice = [];
@@ -157,7 +165,7 @@ const assert = require("assert");
   assert.strictEqual(r.freeMove, true);
   assert.ok(/Fighter moves to Cleric/.test(r.confused[0]), r.confused[0]);
   assert.ok(/Ogre has no ally nearby/.test(r.confused[1]), r.confused[1]);
-  assert.deepStrictEqual(r.invisibleFlag, { "Scene.s.Token.ghost": { roll: 37, missed: true } });
+  assert.deepStrictEqual(r.invisibleFlag, [{ target: "Scene.s.Token.ghost", roll: 37, missed: true }]);
   assert.deepStrictEqual(r.invisibleResult, [["invisible", 0, "invisible: misses outright (d100 37)"]]);
   assert.deepStrictEqual(r.friendlyFire, [14, 20]);
   assert.ok(/Fighter hit by a friend .*6 damage .*shooting into melee at Ogre/.test(r.summary), r.summary);

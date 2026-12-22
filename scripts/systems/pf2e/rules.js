@@ -74,7 +74,9 @@ function movedForward(prior, current) {
  * Turns ending and starting, worked out from the encounter's own updates (v0.41.1: the
  * `combatTurnChange` hook did not arrive in the owner's world, so nothing here depends on it).
  * The last known position of every encounter is remembered; when its round or turn changes and it
- * moved forward, the listeners hear which combatant's turn ended and whose began.
+ * moved forward, the listeners hear which combatant's turn ended and whose began. Each turn starts and ends
+ * once per round: stepping back and forward again, or a combatant added above the current one (the same
+ * creature, a new place in the order), repeats nothing.
  * onTurns(feature, { end(combatant), start(combatant) }): active GM's client only.
  */
 const positions = new Map(); // combat id → { round, turn, combatantId }
@@ -84,28 +86,55 @@ export function onTurns(feature, { end, start }) {
   for (const combat of game.combats ?? []) if (!positions.has(combat.id)) positions.set(combat.id, positionOf(combat));
   const key = `turns-${feature.id}`;
   const seen = new Map(); // combat id → last position this feature acted on
+  const done = new Map(); // combat id → Set of "start|end:round:combatant id" already told
+  // Switched on (or the page loaded) in the middle of a round: the turns up to now have been.
+  for (const combat of game.combats ?? []) {
+    const { round, turn } = positionOf(combat);
+    if (round < 1) continue;
+    const told = new Set();
+    for (const [i, c] of (combat.turns ?? []).entries()) {
+      if (i <= turn) told.add(`start:${round}:${c.id}`);
+      if (i < turn) told.add(`end:${round}:${c.id}`);
+    }
+    done.set(combat.id, told);
+  }
   feature.on("updateCombat", (combat, change) => {
     if (!("turn" in (change ?? {})) && !("round" in (change ?? {}))) return;
     const current = positionOf(combat);
-    const prior = seen.get(combat.id) ?? positions.get(combat.id) ?? combat.previous ?? null;
+    let prior = seen.get(combat.id) ?? positions.get(combat.id) ?? combat.previous ?? null;
+    // The order may have changed since: where the prior combatant stands now.
+    const index = prior?.combatantId ? (combat.turns ?? []).findIndex(c => c.id === prior.combatantId) : -1;
+    if (index >= 0) prior = { ...prior, turn: index };
     seen.set(combat.id, current);
     // The shared memory moves on after every listener of this update has read it.
     queueMicrotask(() => positions.set(combat.id, current));
+    if (!done.has(combat.id) || (current.round ?? 0) < 1) done.set(combat.id, new Set());
+    const told = done.get(combat.id);
+    // Remembered on every client, so a GM taking over as the active one doesn't repeat a turn either.
+    const once = (what, round, id) => {
+      const key = `${what}:${round}:${id}`;
+      if (told.has(key)) return false;
+      told.add(key);
+      return true;
+    };
     // CONFIG.debug.lucd20Rules = true in the console logs what each encounter update is taken to be.
     if (CONFIG.debug?.lucd20Rules) console.log(`${MODULE_ID} | ${key}`, { change, prior, current, activeGM: game.user.isActiveGM, started: combat.started });
-    if (!game.user.isActiveGM || !combat.started) return;
+    if (!combat.started) return;
     const first = !prior || (prior.round ?? 0) < 1; // the encounter has just begun: a turn starts, none ends
-    if (!first && !movedForward(prior, current)) return;
-    const run = (handler, id, what) => {
-      const combatant = id ? combat.combatants.get(id) : null;
+    const same = !first && prior.combatantId === current.combatantId && (prior.round ?? 0) === (current.round ?? 0);
+    if (same || (!first && !movedForward(prior, current))) return;
+    const run = (handler, id, what, round) => {
+      if (!id || !once(what, round, id) || !game.user.isActiveGM) return;
+      const combatant = combat.combatants.get(id);
       if (handler && combatant?.actor) Promise.resolve(handler(combatant)).catch(err => error(`${key}: ${what} failed.`, err));
     };
-    if (!first && prior.combatantId !== current.combatantId) run(end, prior.combatantId, "turn end");
-    run(start, current.combatantId, "turn start");
+    if (!first && prior.combatantId !== current.combatantId) run(end, prior.combatantId, "turn end", prior.round ?? 0);
+    run(start, current.combatantId, "turn start", current.round ?? 0);
   });
   feature.on("deleteCombat", combat => {
     positions.delete(combat.id);
     seen.delete(combat.id);
+    done.delete(combat.id);
   });
 }
 

@@ -363,7 +363,8 @@ defineFeature({
       feature.wrap(ActorClass.prototype, "rollDisengage", function (original, ...args) {
         if (state.feature?.get("disengageHint")) {
           const token = this.getActiveTokens?.()?.[0];
-          const count = token ? engagedWith(token).length : 0;
+          // Players hear only of enemies they can see.
+          const count = token ? engagedWith(token).filter(t => game.user.isGM || (!t.document.hidden && t.visible !== false)).length : 0;
           if (count > 0) ui.notifications.info(L("DisengageHint", { count, penalty: Math.max(0, count - 1) }));
         }
         return original(...args);

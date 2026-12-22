@@ -1,6 +1,6 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
-import { levelOf } from "./card.js";
+import { levelOf, rowLabel } from "./card.js";
 
 /**
  * 13th Age: HP-Threshold Targeting (PLAN §33.3 item 12, §33.14). Many control spells only work on a target
@@ -18,10 +18,28 @@ const hp = actor => Number(actor?.system?.attributes?.hp?.value) || 0;
 const FLAG = "amThreshold";
 let active = null;
 
+const sysLabel = (key, fallback) => (game.i18n.has(key) ? game.i18n.localize(key) : fallback).toLowerCase();
+
+/**
+ * The card's text that says who can be targeted: { target: the Target row, rest: the other rows that may say it
+ * (a trigger, a monster's attack line, a spell-level row), all: the whole card }. Hit, Miss and natural-roll rows
+ * are left out of `rest`: "10 hp or fewer after the damage" there is a rider on the hit, not a limit on the targets.
+ */
 function cardText(message) {
   const div = document.createElement("div");
   div.innerHTML = String(message?.content ?? "").replace(/</g, " <"); // rows would run together
-  return (div.textContent ?? "").replace(/\s+/g, " ");
+  const text = row => (row.textContent ?? "").replace(/\s+/g, " ").trim();
+  const target = sysLabel("ARCHMAGE.CHAT.target", "Target");
+  const outcomes = ["hit", "miss"].map(k => sysLabel(`ARCHMAGE.CHAT.${k}`, k));
+  const rows = [...div.querySelectorAll(".card-prop")];
+  return {
+    target: rows.filter(r => rowLabel(r) === target).map(text).join(" "),
+    rest: rows.filter(r => {
+      const label = rowLabel(r);
+      return label !== target && !outcomes.some(o => ` ${label} `.includes(` ${o} `)) && !/natural|\beven\b|\bodd\b|crit|escalation/.test(label);
+    }).map(text).join(" "),
+    all: text(div)
+  };
 }
 
 /** The bard's control threshold for a level, from the setting ("10, 20, 30, ..."; level 1 first). */
@@ -34,15 +52,24 @@ export function tableThreshold(level) {
 /** What the card's attack needs of its targets: { kind: "number", max } | { kind: "self", max } | null. */
 export function thresholdFor(message) {
   if (!active || !message?.flags?.archmage?.targets?.length) return null;
-  const text = cardText(message);
-  const n = text.match(/\b(\d+)\s*(?:hp|hit points)\s+or\s+(?:fewer|less)\b/i);
-  if (n && Number(n[1]) > 0) return { kind: "number", max: Number(n[1]) };
+  const { target, rest, all } = cardText(message);
+  const text = `${target} ${rest}`;
   const attacker = message.flags.archmage.actor ? fromUuidSync(message.flags.archmage.actor) : null;
+  const casterLevel = levelOf(attacker);
+  const n = target.match(/\b(\d+)(\*?)\s*(?:hp|hit points)\s+or\s+(?:fewer|less)\b/i)
+    ?? rest.match(/\b(?:targets?|enemy|enemies|creatures?|foes?) with (\d+)(\*?)\s*(?:hp|hit points)\s+or\s+(?:fewer|less)\b/i);
+  // "34* hp": the star stands for the bard's table at the caster's level; the number is the first level's.
+  if (n?.[2]) {
+    const max = tableThreshold(casterLevel) ?? (casterLevel <= 1 ? Number(n[1]) : 0);
+    return max ? { kind: "table", max } : null;
+  }
+  if (n && Number(n[1]) > 0) return { kind: "number", max: Number(n[1]) };
   if (/\b(?:fewer|less) (?:hp|hit points) than (?:you|the caster|your)\b/i.test(text) && attacker) {
     return { kind: "self", max: hp(attacker) - 1 };
   }
-  if (/\b(?:control|hp|hit point) threshold\b/i.test(text)) {
-    const max = tableThreshold(levelOf(attacker));
+  // A feat may name "the spell's hit point threshold"; one that names the threshold of an effect is about a rider.
+  if (/\b(?:control|hp|hit point) thresholds?\b/i.test(text) || /\bspell['’]s (?:control|hp|hit point) threshold\b/i.test(all)) {
+    const max = tableThreshold(casterLevel);
     if (max) return { kind: "table", max };
   }
   return null;

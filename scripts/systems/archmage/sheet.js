@@ -287,6 +287,70 @@ function sheetClass() {
       return this.document?.name ?? super.title;
     }
 
+    /* A redraw replaces every field: while one is being typed in, or a text editor is open, it waits.          */
+    /* (Taking a half-typed field off the page makes the browser report it as changed, and "3" of "35" is saved.) */
+    _typing = null;          // the field with typed text that is not saved yet
+    _savedEditor = null;     // the text editor whose text was just saved (its own redraw may go ahead)
+    _waiting = null;         // timer of the redraw put off
+
+    /** Our own buttons redraw at once: a click outside a field has already saved it. */
+    _redraw() {
+      this._typing = null;
+      this._now = true;
+      return this.render();
+    }
+
+    get _busy() {
+      if (!this.element) return false;
+      if (this._typing?.isConnected && this.element.contains(this._typing)) return true;
+      return [...this.element.querySelectorAll('.ProseMirror[contenteditable="true"]')]
+        .some(view => (view.closest("prose-mirror") ?? view) !== this._savedEditor);
+    }
+
+    async render(...args) {
+      const now = this._now;
+      this._now = false;
+      if (now || !this.rendered || !this._busy) {
+        clearTimeout(this._waiting);
+        this._waiting = null;
+        return super.render(...args);
+      }
+      const force = args[0] === true || args[0]?.force;
+      if (force) this.bringToFront?.();
+      this.#wait();
+      return this;
+    }
+
+    #wait() {
+      if (this._waiting) return;
+      this._waiting = setTimeout(() => {
+        this._waiting = null;
+        if (!this.rendered || !this.element) return;
+        if (this._busy) this.#wait();
+        else this.render();
+      }, 200);
+    }
+
+    #watchTyping() {
+      if (this._watched === this.element) return;
+      this._watched = this.element;
+      const editorOf = target => target?.closest?.("prose-mirror") ?? null;
+      this.element.addEventListener("input", event => {
+        if (editorOf(event.target)) this._savedEditor = null;
+        else if (event.target.matches?.("input:not([type=checkbox], [type=radio]), textarea")) this._typing = event.target;
+      }, true);
+      const settled = event => {
+        const editor = editorOf(event.target);
+        if (editor) {
+          if (event.type !== "focusout") this._savedEditor = editor;
+        } else if (event.target === this._typing) {
+          // Switching to another window also sends focusout, with the field still the active one and nothing saved.
+          if (event.type !== "focusout" || document.activeElement !== event.target) this._typing = null;
+        }
+      };
+      for (const type of ["change", "save", "focusout"]) this.element.addEventListener(type, settled, true);
+    }
+
     /** Calls one of the system sheet's own methods on this sheet (they use `this.actor` only). */
     _sys(name, ...args) {
       const fn = game.archmage?.ActorArchmageSheetV2?.prototype?.[name];
@@ -828,6 +892,7 @@ function sheetClass() {
       const el = this.element;
       if (!el) return;
       el.classList.add("lucd20-13a-sheet");
+      this.#watchTyping();
       // Long text: over two lines it is cut to two and fades; a click opens it.
       for (const fx of el.querySelectorAll(".l13a-fx")) {
         const inner = fx.firstElementChild;
@@ -858,6 +923,8 @@ function sheetClass() {
     /** Re-render after closing, so a re-opened sheet starts on its saved state. */
     async _onClose(options) {
       this._bound = false;
+      clearTimeout(this._waiting);
+      this._waiting = this._typing = this._savedEditor = null;
       return super._onClose?.(options);
     }
 
@@ -889,8 +956,8 @@ function sheetClass() {
     /*  Actions                                  */
     /* ---------------------------------------- */
 
-    static #onTab(event, target) { this._tab = target.dataset.tab; this.render(); }
-    static #onToggleEdit() { this._edit = !this._edit; this.render(); }
+    static #onTab(event, target) { this._tab = target.dataset.tab; this._redraw(); }
+    static #onToggleEdit() { this._edit = !this._edit; this._redraw(); }
     static #onEditPortrait() {
       if (!this._edit || !this.isEditable) return;
       const FP = foundry.applications.apps?.FilePicker?.implementation;
@@ -901,14 +968,14 @@ function sheetClass() {
       const item = this.#itemOf(target);
       if (!item) return;
       if (this._open.has(item.id)) this._open.delete(item.id); else this._open.add(item.id);
-      this.render();
+      this._redraw();
     }
     static #onToggleGroup(event, target) {
       const k = target.dataset.group;
       if (this._closed.has(k)) this._closed.delete(k); else this._closed.add(k);
-      this.render();
+      this._redraw();
     }
-    static #onFilter(event, target) { this._filter = target.dataset.filter; this.render(); }
+    static #onFilter(event, target) { this._filter = target.dataset.filter; this._redraw(); }
     static #onToggleFx(event, target) {
       if (!target.classList.contains("long") || event.target.closest("a, button, input")) return;
       const open = target.classList.toggle("clip") === false;

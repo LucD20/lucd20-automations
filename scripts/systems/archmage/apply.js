@@ -3,10 +3,11 @@ import { defineFeature, getFeature } from "../../core/registry.js";
 import { executeAsGM, onGMRequest } from "../../core/socket.js";
 import { waitForDice } from "../../core/dice.js";
 import {
-  readAttackCard, triggerFires, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e
+  readAttackCard, triggerFires, invisibleResult, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e
 } from "./card.js";
 import { engagedWith, areEnemies, isRanged } from "./engagement.js";
 import { eligible } from "./threshold.js";
+import { mobOf, settleMooks } from "./mooks.js";
 
 /**
  * 13th Age: Apply Attack Results (PLAN §33.3 item 1). The system marks each target as hit, crit or missed
@@ -61,7 +62,7 @@ export function resolveAttack(message, options = {}) {
     else if (defense === null) outcome = "unknown";
     else outcome = roll.total >= defense ? "hit" : "miss";
     // An invisible target (Conditions): the 50% flat miss rolled when the card appeared.
-    const invisible = message.getFlag?.(MODULE_ID, "amInvisible")?.[roll.targetUuid];
+    const invisible = invisibleResult(message, roll.targetUuid);
     if (invisible?.missed && outcome !== "unknown") outcome = "invisible";
     // HP-threshold spells (HP-Threshold Targeting): a target over the line is not affected at all.
     const valid = options.threshold === false ? null : eligible(message, actor);
@@ -163,21 +164,50 @@ export function amountFor(damage, mode = "full") {
 }
 
 /**
+ * Applying and undoing run one after the other on the active GM's client, each reading what the one before
+ * stored: two requests at once (the GM and the player, a row and "Apply all") can't both apply a target.
+ */
+let queue = Promise.resolve();
+function serial(fn) {
+  const run = queue.then(fn);
+  queue = run.catch(() => {});
+  return run;
+}
+
+const pools = actor => ({ hp: Number(actor.system?.attributes?.hp?.value) || 0, temp: Number(actor.system?.attributes?.hp?.temp) || 0 });
+
+/**
+ * GM side: set an actor's HP and return what really changed, as differences: { actorUuid, dhp, dtemp, effects: [],
+ * others: [{ actorUuid, dhp, dtemp }] }. The others are the mooks of its mob that took the overflow, waited for
+ * here so the next target of the same attack is read after it.
+ */
+async function writeHP(actor, value) {
+  const mob = actor.isToken && actor.token ? mobOf(actor.token).map(t => t.actor).filter(a => a && a !== actor) : [];
+  const before = [actor, ...mob].map(a => [a, pools(a)]);
+  await actor.update({ "system.attributes.hp.value": value });
+  await settleMooks();
+  const [own, ...others] = before.map(([a, was]) => {
+    const now = pools(a);
+    const change = { actorUuid: a.uuid, dhp: now.hp - was.hp, dtemp: now.temp - was.temp };
+    if (was.hp > (Number(a.system.attributes.hp.max) || 0)) change.over = true; // Undo may go above the maximum
+    return change;
+  });
+  return { ...own, effects: [], others: others.filter(o => o.dhp || o.dtemp) };
+}
+
+/**
  * GM side: write one resolved result (damage or healing, then its effects). Returns the undo record
- * { actorUuid, hp, temp, effects: [created ids] }; `r.applied` gets the created effects' names.
+ * (`writeHP`, with the created effects' ids); `r.applied` gets the created effects' names.
  * mode: "full" | "half" | "double" | "heal"; effects: indices into r.effects to apply (null = all).
  */
 export async function applyEntry(feature, r, { mode = "full", effects = null } = {}) {
   const actor = fromUuidSync(r.actorUuid);
   if (!actor) return null;
-  const hp = actor.system.attributes.hp;
-  const record = { actorUuid: actor.uuid, hp: Number(hp.value) || 0, temp: Number(hp.temp) || 0, effects: [] };
+  const { hp } = pools(actor);
   const amount = amountFor(r.damage, mode);
-  if (mode === "heal") {
-    if (amount > 0) await actor.update({ "system.attributes.hp.value": Math.max(0, Number(hp.value) || 0) + amount });
-    return record;
-  }
-  if (amount > 0) await actor.update({ "system.attributes.hp.value": (Number(actor.system.attributes.hp.value) || 0) - amount });
+  const record = amount > 0 ? await writeHP(actor, mode === "heal" ? Math.max(0, hp) + amount : hp - amount)
+    : { actorUuid: actor.uuid, dhp: 0, dtemp: 0, effects: [], others: [] };
+  if (mode === "heal") return record;
   const links = effects ? (r.effects ?? []).filter((_, i) => effects.includes(i)) : (r.effects ?? []);
   if (feature.get("effects") && links.length) {
     const datas = links.map(link => effectData(link, { crit: r.crit, resisted: r.resisted, critOngoing: feature.get("critOngoing") && is2e() })).filter(Boolean);
@@ -194,14 +224,32 @@ export async function applyEntry(feature, r, { mode = "full", effects = null } =
   return record;
 }
 
-/** GM side: put HP, temp HP and created effects back, newest first. */
+/** Take one HP difference back from what the actor has now: damage and healing since then stay. */
+async function takeBack({ actorUuid, dhp, dtemp, over }) {
+  const actor = fromUuidSync(actorUuid);
+  if (!actor || (!dhp && !dtemp)) return;
+  const now = pools(actor);
+  const max = Number(actor.system.attributes.hp.max) || 0;
+  let hp = now.hp - (dhp || 0);
+  if (dhp < 0 && max > 0 && !over) hp = Math.max(now.hp, Math.min(hp, max)); // healed since: not above the maximum
+  // Temp HP is always written with it: the system would otherwise take a lowered HP out of the temp HP.
+  await actor.update({ "system.attributes.hp.value": hp, "system.attributes.hp.temp": Math.max(0, now.temp - (dtemp || 0)) });
+}
+
+/** GM side: take back the HP and temp HP changes (the mob's overflow too) and the created effects, newest first. */
 export async function undoRecords(records) {
   for (const u of [...(records ?? [])].reverse()) {
     const actor = u ? fromUuidSync(u.actorUuid) : null;
-    if (!actor) continue;
-    const ids = (u.effects ?? []).filter(id => actor.effects.get(id));
+    if (!u) continue;
+    const ids = actor ? (u.effects ?? []).filter(id => actor.effects.get(id)) : [];
     if (ids.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
-    await actor.update({ "system.attributes.hp.value": u.hp, "system.attributes.hp.temp": u.temp });
+    if (!("dhp" in u)) {
+      // Applied before v1.5.2: the HP itself was stored.
+      if (actor) await actor.update({ "system.attributes.hp.value": u.hp, "system.attributes.hp.temp": u.temp });
+      continue;
+    }
+    for (const other of u.others ?? []) await takeBack(other);
+    await takeBack(u);
   }
 }
 
@@ -253,9 +301,7 @@ async function applyMessage(feature, messageId, userId) {
       const victim = allies[Math.floor(Math.random() * allies.length)];
       const damage = Math.ceil(hitDamage / 2);
       const actor = victim.actor;
-      const hp = actor.system.attributes.hp;
-      undo.push({ actorUuid: actor.uuid, hp: Number(hp.value) || 0, temp: Number(hp.temp) || 0, effects: [] });
-      await actor.update({ "system.attributes.hp.value": (Number(actor.system.attributes.hp.value) || 0) - damage });
+      undo.push(await writeHP(actor, pools(actor).hp - damage));
       resolved.results.push({ name: victim.name, hidden: !!victim.document.hidden, natural: r.natural, outcome: "intoMelee", damage,
         notes: [L("NoteIntoMelee", { target: r.name })], effects: [] });
     }
@@ -307,8 +353,17 @@ export async function applyTargets(feature, messageId, userId, entries) {
   return { ok: true };
 }
 
-/** GM side: undo one target applied with Chat Cards' control. */
-export async function undoTarget(messageId, index) {
+/** A GM: undo one target applied with Chat Cards' control. */
+export const undoTarget = (messageId, index) => executeAsGM("archmageUndo", { messageId, index });
+
+/** Active GM side: undo one target of an attack message, or (no index) a summary card. */
+async function undo({ messageId, index }, userId) {
+  if (userId && userId !== game.user.id && !game.users.get(userId)?.isGM) return;
+  if (index === undefined || index === null) await undoSummary(messageId);
+  else await undoIndex(messageId, index);
+}
+
+async function undoIndex(messageId, index) {
   const message = game.messages.get(messageId);
   const entry = appliedTargets(message)[index];
   if (!entry) return;
@@ -358,7 +413,7 @@ function decorateCard(feature, message, html) {
     button.addEventListener("click", async event => {
       event.preventDefault();
       button.disabled = true;
-      await undoSummary(message.id).catch(err => error("archmageApply: undo failed.", err));
+      await executeAsGM("archmageUndo", { messageId: message.id }).catch(err => error("archmageApply: undo failed.", err));
     });
     return;
   }
@@ -410,12 +465,13 @@ defineFeature({
   init(feature) {
     onGMRequest("archmageApply", ({ messageId }, senderId) => {
       if (!feature.active) return { ok: false, reason: "off" };
-      return applyMessage(feature, messageId, senderId);
+      return serial(() => applyMessage(feature, messageId, senderId));
     });
     onGMRequest("archmageApplyTargets", ({ messageId, entries }, senderId) => {
       if (!feature.active) return { ok: false, reason: "off" };
-      return applyTargets(feature, messageId, senderId, entries);
+      return serial(() => applyTargets(feature, messageId, senderId, entries));
     });
+    onGMRequest("archmageUndo", (payload, senderId) => serial(() => undo(payload, senderId)));
   },
 
   enable(feature) {
@@ -434,9 +490,9 @@ defineFeature({
       if (!resolved?.results.length || resolved.results.some(r => r.pending)) return;
       handled.add(message.id);
       await waitForDice(message.id);
-      const run = getFeature("archmageCards")?.active
+      const run = serial(() => (getFeature("archmageCards")?.active
         ? applyTargets(feature, message.id, null, resolved.results.map(r => ({ index: r.index })))
-        : applyMessage(feature, message.id, null);
+        : applyMessage(feature, message.id, null)));
       await run.catch(err => error("archmageApply: auto failed.", err));
     };
     feature.on("createChatMessage", auto);

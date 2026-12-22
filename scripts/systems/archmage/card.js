@@ -10,6 +10,8 @@
  * out again here the same way the system does (total ≥ defense, crit always hits, natural 1 always misses).
  */
 
+import { MODULE_ID } from "../../core/constants.js";
+
 export const DAMAGE_TYPES = ["acid", "cold", "fire", "force", "holy", "lightning", "necro", "negative energy", "poison", "psychic", "thunder"];
 
 const sysL = (key, fallback) => (game.i18n.has(key) ? game.i18n.localize(key) : fallback);
@@ -229,6 +231,12 @@ export function resistanceFor(actor, type) {
     ?? (energy ? list.find(r => r.type === "energy") : null)
     ?? (!type ? list.find(r => r.type === "weapons" || r.type === "weapon") : null)
     ?? null;
+}
+
+/** Conditions' 50% check for an invisible target: { roll, missed }, or null. A list: uuids can't be flag keys. */
+export function invisibleResult(message, targetUuid) {
+  const list = message?.getFlag?.(MODULE_ID, "amInvisible");
+  return Array.isArray(list) ? list.find(x => x.target === targetUuid) ?? null : null;
 }
 
 /** Mooks and weaklings add only their level for vulnerability (2e). */

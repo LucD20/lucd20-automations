@@ -781,8 +781,18 @@
       },
       "combatTrackerWindow": {
         "Name": "Combat Tracker Window",
-        "Hint": "When an encounter is created, the combat tracker pops out at the bottom right, next to the sidebar. Players only get it once they can see a combatant.",
+        "Hint": "While an encounter has combatants, a compact combat tracker sits at the bottom right, next to the sidebar, in any system. Full or collapsed (the current combatant and the next ones); drag it by the round, double-click the round to put it back. Players only get it once they can see a combatant.",
         "Setting": {
+          "style": {
+            "Name": "Style",
+            "Hint": "Docked: our compact tracker. Foundry's pop-out: Foundry's own tracker, popped out when the encounter is created.",
+            "Docked": "Docked tracker",
+            "Popout": "Foundry's pop-out"
+          },
+          "collapsedNext": {
+            "Name": "Next combatants when collapsed",
+            "Hint": "How many combatants after the current one the collapsed tracker shows."
+          },
           "closeOnEnd": {
             "Name": "Close when the combat ends",
             "Hint": "Only if it was opened automatically."
@@ -1789,6 +1799,37 @@
     "HudCombatLock": {
       "Blocked": "Remove combatants from the combat tracker.",
       "BlockedGM": "Remove combatants from the combat tracker, or Shift+click to remove anyway."
+    },
+    "Tracker": {
+      "Round": "Round {round}",
+      "NotStarted": "Not started",
+      "Begin": "Begin Encounter",
+      "End": "End Encounter",
+      "PrevRound": "Previous round",
+      "PrevTurn": "Previous turn",
+      "NextTurn": "Next turn",
+      "NextRound": "Next round",
+      "RollAll": "Roll all",
+      "RollNPC": "Roll NPCs",
+      "Reset": "Reset initiative",
+      "RollMine": "Roll initiative",
+      "Roll": "Roll initiative",
+      "EndTurn": "End turn",
+      "Collapse": "Collapse: current and next only",
+      "Expand": "Show every combatant",
+      "Hide": "Hide from players",
+      "Show": "Show to players",
+      "Defeat": "Mark defeated",
+      "Undefeat": "Unmark defeated",
+      "Target": "Target (Shift: add)",
+      "Ping": "Ping",
+      "Initiative": "Initiative",
+      "HP": "HP",
+      "Temp": "temp",
+      "Unknown": "Unknown",
+      "Escalation": "Escalation die",
+      "NotVisible": "That token can't be seen on this scene.",
+      "DragHint": "Drag to move; double-click to put it back"
     },
     "CombatMovement": {
       "NotYourTurn": "Not your turn",

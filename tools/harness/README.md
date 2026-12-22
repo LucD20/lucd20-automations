@@ -52,7 +52,7 @@ sets `game.system.id`.
 | `test12.js`, `card.js` | PF2e Search Automation, Hazard Detection (11) |
 | `test13.js` | Planned catalog entries, Turn Announcer new rounds, Lock Combat Toggle (12) |
 | `test14.js` | Hidden Until Started, Defeat at 0 HP (13) |
-| `test15.js` | Combat Tracker Window, free-spot placement (14) |
+| `test15.js` | Combat Tracker Window (Foundry's pop-out style), free-spot placement (14) |
 | `test16.js` | Combat Movement, Paused Movement Notice (15) |
 | `test17.js` | Active Effect Highlight, Scene Navigation, Scene Palette (16) |
 | `test18.js` | Hidden Track Names (17) |
@@ -133,6 +133,7 @@ sets `game.system.id`.
 | `test104.js` | 13th Age, the audit's first batch (PLAN §33.22): document writes that land late, several mooks of a mob hit at once, two Apply requests at once, Undo by difference and with the overflow, hidden mooks, "N hp or fewer after the damage", turns stepped back and forward (v1.5.2) |
 | `test105.js` | 13th Age, the audit's medium batch (PLAN §33.23): crit ×2, vulnerability and half damage on a miss, hit or miss kept as rolled, automatic mode waiting for the roller's client, hidden and deleted bodies of a mob, Encounter Report sources (v1.5.3; also in tests 72, 102, 103) |
 | `test106.js` | 13th Age, the audit's last batch (PLAN §33.24): resistance lists, half-failed applies, hidden names and GM-only notes on our cards, opportunity attacks called off, no-trigger without Engagement, disengaging while grabbed, Retarget onto invisible targets, removed current combatant, several encounters, dice in power cards (v1.5.4; also in tests 102, 103) |
+| `test107.js` | Combat Tracker Window, docked style: full / collapsed, GM / player (hidden combatants, HP only when observable), buttons, place by the sidebar and above the 4e HUD, drag and reset, PF2e HUD yield, 13th Age escalation die, 4e pips, pop-out style still works; screenshots `test107-*.png` (107) |
 
 `lint-13a-css.js` (plain `node`, no server): every selector of the 13th Age sheet / card stylesheets is scoped
 to its own root, and no window uses an action name Foundry handles itself (`close`, `tab`, `toggleControls`).

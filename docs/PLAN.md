@@ -183,6 +183,48 @@ default** (owner's decision, Q6); can be locked with Force Client Settings.
   work. The pop-out waits ~150 ms after the encounter is created so Foundry
   finishes re-drawing the tracker first (that fixed v0.16.0 showing nothing;
   owner confirmed). The temporary console logging was removed in v0.20.1.
+- **v1.6.0 — docked tracker (owner 2026-12-16: "the encounter detach needs
+  some work … a normal version and a collapsed version (current and 1-2 next),
+  more condensed buttons. The pf2e hud does a good job, make it work with
+  other systems; a default version that can be adapted to any hud we make").**
+  New option **Style**: *Docked tracker* (default) or *Foundry's pop-out* (the
+  behaviour above, kept). The docked tracker (`features/combat-tracker-window/`
+  `hud.js`) is modelled on PF2e HUD's tracker (reonZ/pf2e-hud,
+  `src/hud/tracker.ts`: a panel in Foundry's right column, `#ui-right-column-1`,
+  at the bottom, 17em wide, collapsed = current + next):
+  - Not a window: a panel in `#interface` at the bottom right against the
+    sidebar's left edge, above the 4e HUD band (or any `[data-lucd20-band]`).
+    Shown while the viewed combat has combatants (players: one they can see),
+    gone when it ends. Dragged by the round label; double-click puts it back
+    (place and size remembered per browser, localStorage).
+  - **Full**: every combatant, scrolls to keep the current one in view.
+    **Collapsed**: the current combatant + the next 1–3 (option, default 2),
+    defeated skipped, a dashed line where the next round starts; for a
+    player whose current combatant is hidden, it starts from the next one
+    they see.
+  - Row: token image ringed in its disposition colour (party colour for PCs),
+    name, initiative (or a d20 to roll your own), HP (+temp) coloured by
+    health; other users' targets as dots. Second line: system extras; on hover
+    the row's buttons replace it (GM: hide, defeated; all: target, ping).
+    Click = select (own) and pan; double-click = sheet (observer).
+  - GM header: previous round / turn, End, next turn / round (Begin before the
+    start); footer: roll all, roll NPCs, reset, round, size. Collapsed: only
+    previous / next turn. Players: roll their own initiative, End Turn on
+    their turn. Combat Movement's icon sits in the footer.
+  - Never leaks: players get no hidden combatants and HP only for actors they
+    can observe.
+  - **Adapters** (`core/tracker-adapters.js`): what only a system knows.
+    PF2e: steps aside while PF2e HUD's tracker (`#pf2e-hud-tracker`) shows;
+    "Unknown" for unrevealed names (system's name-visibility setting). 4e:
+    the Action Tracker pips under each name (click to toggle). 13th Age: the
+    escalation die beside the round (`game.archmage.ArchmageUtility.getEscalation`,
+    else round − 1 + `edOffset`). A future system HUD registers its own.
+  - (verify) in V14: the panel above the canvas and under windows (z-index 31),
+    chat notifications pushed above it (`padding-bottom` on `#chat-notifications`),
+    token hover from the rows (`_onHoverIn`), `canvas.ping`, defeated status
+    toggle, the 13th Age escalation helper path. Harness: `test107.js`
+    (was `test104.js` on its own branch).
+  - Merged into the 13th Age audit line in v1.7.0 (owner 2026-12-22: "Merge tracker window").
 
 #### Combat Movement — `combatMovement`
 *Replaces part of Monk's TokenBar.* ✅ v0.17.0 · GM only, no options.
@@ -868,7 +910,7 @@ For each phase: agree on details → build → owner tests in Foundry → next.
 | 11 | PF2e Search + Hazard Detection | ✅ v0.13.0 |
 | 12 | Next-pass prep: catalog entries + Scenes & Sound category, Turn Announcer rounds, Lock Combat Toggle | ✅ v0.14.0 |
 | 13 | Defeat at 0 HP, Hidden Until Started | ✅ v0.15.0 |
-| 14 | Combat Tracker Window | ✅ v0.16.0 |
+| 14 | Combat Tracker Window | ✅ v0.16.0; docked tracker v1.6.0 |
 | 15 | Combat Movement, Paused Movement Notice (shared movement block) | ✅ v0.17.0 |
 | 16 | Active Effect Highlight, Scene Navigation, Scene Palette | ✅ v0.18.0 |
 | 17 | Hidden Track Names | ✅ v0.19.0 |
@@ -5346,4 +5388,4 @@ skull gained by dropping to 0 HP; the Recharge/Desperate button on the sheet.
   more than Charmed loses only that part. Retarget: the new targets lose it too; the old ones don't get it back, nor
   does Undo restore it (the attack was made).
 - Damage without an attack roll (ongoing, HP typed in) ends nothing.
-- Numbered 1.5.6 because v1.6.0 (2026-12-16) is the Combat Tracker Window from another branch, not merged here.
+- Numbered 1.5.6 because v1.6.0 (2026-12-16) is the Combat Tracker Window from another branch; merged in v1.7.0.

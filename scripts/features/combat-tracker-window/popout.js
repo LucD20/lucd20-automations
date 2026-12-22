@@ -1,8 +1,8 @@
-import { MODULE_ID } from "../core/constants.js";
-import { defineFeature } from "../core/registry.js";
+import { MODULE_ID } from "../../core/constants.js";
 
 /**
- * Combat Tracker Window (replaces part of Monk's Combat Details).
+ * Combat Tracker Window, "Foundry's pop-out" style (the feature's first
+ * version, kept as an option; the default is the docked tracker in hud.js).
  *
  * - When an encounter is created, the combat tracker pops out at the bottom
  *   right, against the left edge of the sidebar. It stays anchored there as
@@ -116,44 +116,33 @@ function onDeleteCombat(combat) {
   if (state.feature.get("closeOnEnd") && isOpen()) app.close?.();
 }
 
-defineFeature({
-  id: "combatTrackerWindow",
-  category: "combat",
-  scope: "client",
-  defaultEnabled: true,
-  settings: {
-    closeOnEnd: { kind: "boolean", default: true }
-  },
+/** Called by the feature (index.js) while this style is chosen. */
+export function startPopout(feature) {
+  state.feature = feature;
+  // Combats that already exist when this starts are not popped out (except,
+  // for players, one whose first visible combatant appears later).
+  for (const combat of game.combats ?? []) if (hasVisibleCombatant(combat)) state.handled.add(combat.id);
 
-  enable(feature) {
-    state.feature = feature;
-    // Combats that already exist when this starts are not popped out (except,
-    // for players, one whose first visible combatant appears later).
-    for (const combat of game.combats ?? []) if (hasVisibleCombatant(combat)) state.handled.add(combat.id);
+  feature.on("createCombat", combat => popOut(combat));
+  // Players: the first combatant they can see.
+  const recheck = doc => {
+    const combat = doc?.parent ?? doc?.combat ?? null;
+    if (combat && !game.user.isGM) popOut(combat);
+  };
+  feature.on("createCombatant", recheck);
+  feature.on("updateCombatant", recheck);
+  feature.on("deleteCombat", onDeleteCombat);
 
-    feature.on("createCombat", combat => popOut(combat));
-    // Players: the first combatant they can see.
-    const recheck = doc => {
-      const combat = doc?.parent ?? doc?.combat ?? null;
-      if (combat && !game.user.isGM) popOut(combat);
-    };
-    feature.on("createCombatant", recheck);
-    feature.on("updateCombatant", recheck);
-    feature.on("deleteCombat", onDeleteCombat);
-
-    // Keep it anchored to the bottom while rows are added or removed.
-    // V14 calls the tracker EncounterTracker; older versions CombatTracker.
-    for (const hook of ["renderEncounterTracker", "renderCombatTracker"]) {
-      feature.on(hook, app => {
-        if (state.opened && app === popoutApp()) schedulePlace();
-      });
-    }
-    for (const hook of ["createCombatant", "deleteCombatant"]) feature.on(hook, () => state.opened && schedulePlace());
-    feature.onCleanup(() => {
-      clearTimeout(state.timer);
-      state.opened = null;
+  // Keep it anchored to the bottom while rows are added or removed.
+  // V14 calls the tracker EncounterTracker; older versions CombatTracker.
+  for (const hook of ["renderEncounterTracker", "renderCombatTracker"]) {
+    feature.on(hook, app => {
+      if (state.opened && app === popoutApp()) schedulePlace();
     });
-  },
-
-  onSettingChange() {} // read when needed
-});
+  }
+  for (const hook of ["createCombatant", "deleteCombatant"]) feature.on(hook, () => state.opened && schedulePlace());
+  feature.onCleanup(() => {
+    clearTimeout(state.timer);
+    state.opened = null;
+  });
+}

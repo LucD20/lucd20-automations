@@ -2263,7 +2263,8 @@ Statistics with its MIT notice, credited in the README; `test60.js`):
   below, the level and above (HP and Strike damage as the book's ranges).
 - A "Scale" switch with a colour legend before the Elite button turns it on
   and off for this GM (client setting `show`), re-drawing open NPC sheets.
-- Not included (Q274): the ⚠️ creature-building warnings, the PF2e HUD
+- Not included (Q274): the ⚠️ creature-building warnings (since 2026-12-22 in
+  `creature-warnings.js`, for the converter's review only: §25.4b), the PF2e HUD
   integration, borders for colour-blindness.
 - Switch off pF2e See Simple Scale Statistics.
 - (verify) in PF2e 8.7: the NPC sheet still fires `renderActorSheetPF2e` with
@@ -3451,6 +3452,18 @@ usable; every gap they reported was turned into a rule (condition ids,
 percentages, bonus types, Seek vs Perception, Recall Knowledge vs a check,
 basic saves, action costs, 1e conditions, chases, haunts). So a new
 session (or agent per book) can do the writing step from the guide.
+
+### 25.4b Monsters (owner, 2026-12-22: "Build first version")
+
+A Claude skill, `convert-monster`, in the private `lucd20-personal` (its
+examples come from the books): read the source and lore, plan (the owner
+corrects it), build, review with the creature-building warnings, learn from
+corrections. Here in this repository only the review:
+`scripts/systems/pf2e/creature-warnings.js` (the ⚠️ checks of pF2e See Simple
+Scale Statistics, MIT, every Strike judged) and
+`tools/convert/check_creature.mjs` (prints ratings, warnings, and the DCs and
+area damage in abilities). Not on the NPC sheet; it can be added to Creature
+Scale (Q274) if the owner wants it. Replaces step 4 below.
 
 ### 25.5 Left to build, in order (proposal)
 

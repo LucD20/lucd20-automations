@@ -5245,15 +5245,9 @@ Fixed:
   Target row by position, not by looking for the names ("Goblin (1)", renamed, deleted).
 
 Found, checked, not fixed yet (medium first):
-- ×2 on a crit deals ×4 (should be ×3). No vulnerability bonus on a miss without miss damage (owner: also for
-  attacks that deal no damage?). Hit / miss worked out again when a defense changes later (freeze it per roll).
-- No "Roll damage" button when every target is missed and the Miss row has no dice ("Half damage").
-- Automatic mode can apply before the invisible / no-trigger flags are stored.
-- Deleting dead mooks un-staggers the mob; Defeat at 0 HP hides them from the count.
-- Encounter Report has no 13th Age source: all damage is "missed". Dice Stats sees no power card rolls.
-- Dark theme: totals, formulas and run-in labels on a lit trigger row are unreadable (`archmage-cards.css:103, 124, 128`).
-- Sheet: clicking an ability score in Edit mode also rolls it; `hp.max` is in the form twice (automatic HP off,
-  Features tab); effects written with `type: "add"` get no ▲/▼; attack bonus too low for `max()` / pools.
+- (The medium ones were fixed in v1.5.3, §33.23.)
+- Dice Stats sees no power card rolls. Sheet: effects written with `type: "add"` get no ▲/▼; attack bonus too low
+  for `max()` / pools.
 - Cancelling an opportunity attack uses up its card and marks the next attack no-trigger; with Engagement off a
   hindered creature's basic attack keeps its riders; charmed / confused enemies are offered opportunity attacks.
 - Lower: Resistance lists ("fire and cold 16+", "damage 14+"); retarget onto an invisible target skips the check;
@@ -5270,3 +5264,33 @@ the next use past the limit asks; deleting the current combatant (the next creat
 turn); a mook below 0 from the token HUD or the system's damage menu spills over (is HP clamped at 0?); an
 Observer can switch sheet tabs; a long chat log keeps its order after a reload with Chat Cards on; a text
 editor on the sheet saves and closes; recharge on Recharge/Desperate powers.
+
+### 33.23 Audit, medium batch (v1.5.3, owner 2026-12-22: "Fix the medium batch")
+
+- **×2 on a crit** is triple damage, not quadruple; the vulnerability bonus is added once whatever the multiple.
+- **Vulnerability on a miss:** added although the miss deals nothing else, when the attack deals damage on a hit. An
+  attack that deals no damage at all gets no bonus (our reading of "bonus damage"; the owner may decide otherwise).
+- **"Miss: Half damage"** is applied (half of the Hit row's damage, rounded up). It was not automated before.
+- **Hit or miss is settled when the card appears** (message flag `archmageOutcome`, a list per attack roll: target,
+  hit, under the HP threshold; never a defense, players can read flags); after Retarget, the changed rolls again. When the defense
+  has changed since, the GM's row leaves it out. Vulnerability and resistance are still read when applied.
+- **Roll damage** shows while a target needs a formula: a half-damage miss, or a row no roll decides ("Always").
+- **Automatic mode** waits for the roller's client (flag `archmageReady`, after its invisible roll and no-trigger
+  mark; `addCheck` in card.js), at most 4 seconds.
+- **Mobs:** bodies hidden by Defeat at 0 HP count, and so do dead mooks deleted during a started combat (combat flag
+  `amMookGone`). Overflow still carries on when the struck mook is hidden first.
+- **Encounter Report:** a 13th Age adapter (`archmage/encounter-report.js`): Apply, Chat Cards, the mob's overflow and
+  ongoing damage name their source. NPC HP is counted down to 0 only. The system's own damage menu gives no source:
+  still "missed". Undo shows as healing without a source; the damage stays counted.
+- **Encounter Report, every system:** attacks, saves, natural 20s and moves were added up as damage without an amount,
+  which made that creature's numbers NaN.
+- **Dark theme:** totals, formulas and labels on a lit row in dark ink. **Sheet, Edit mode:** a click in an ability
+  score no longer rolls it; one field for the HP maximum (in the rail).
+
+To check in Foundry: automatic mode with an invisible target; "Miss: Half damage" cards; the ability circles in Edit
+mode; the Encounter Report's 13th Age names after a fight with an unlinked monster; deleting dead mooks in a fight
+(does the mob keep its count?).
+
+Known limits: new mooks of the same actor dropped into the same fight count with its deleted bodies; a body deleted
+while the GM views another combat is not kept; an attack that misses by the invisible roll is a hit in the report's
+attack count; an Apply that takes over 2 seconds to write can end up as "missed" damage.

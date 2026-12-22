@@ -31,7 +31,9 @@ const assert = require("assert");
         { round: 1, turn: "A.amiri", target: "A.kyra", amount: 4, kind: "damage", source: "A.amiri" },  // splash on Kyra
         { round: 2, turn: "A.kyra", target: "A.kyra", amount: 6, kind: "heal", source: "A.kyra" },
         { round: 2, turn: "A.wolf", target: "A.ogre", amount: 8, kind: "damage", source: "A.wolf" },
-        { round: 2, turn: "A.kyra", target: "A.ogre", amount: 5, kind: "damage", source: null }        // missed
+        { round: 2, turn: "A.kyra", target: "A.ogre", amount: 5, kind: "damage", source: null },       // missed
+        { round: 2, turn: "A.kyra", target: "A.ogre", kind: "attack", source: "A.kyra", outcome: "success" }, // no amount
+        { round: 2, turn: "A.kyra", kind: "nat20", source: "A.amiri" }
       ]
     };
     const rep = er.buildReport(data);

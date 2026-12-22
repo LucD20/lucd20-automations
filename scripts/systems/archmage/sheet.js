@@ -832,7 +832,7 @@ function sheetClass() {
         n("system.attributes.critMod.atk.value", L("BuildF.critAtk"), at.critMod?.atk?.value),
         t("system.attributes.weapon.melee.dice", L("BuildF.melee"), at.weapon?.melee?.dice), t("system.attributes.weapon.ranged.dice", L("BuildF.ranged"), at.weapon?.ranged?.dice)
       ];
-      if (!at.hp?.automatic) fields.splice(3, 0, n("system.attributes.hp.max", L("BuildF.hpMax"), at.hp?.max));
+      // The HP maximum (automatic HP off) is in the rail: twice in one form would be saved as two values.
       if (!at.recoveries?.automatic) fields.splice(6, 0, n("system.attributes.recoveries.max", L("BuildF.recMax"), at.recoveries?.max));
       const custom = Object.entries(src.resources?.spendable ?? {}).filter(([k]) => /^custom\d+$/.test(k)).map(([k, v]) => ({
         key: k, enabled: !!v?.enabled, label: v?.label ?? "", max: v?.max ?? 0,
@@ -1058,7 +1058,7 @@ function sheetClass() {
     }
     static #onDisengage() { if (this.canAct) this.actor.rollDisengage(); }
     static #onInitiative() { if (this.canAct) this._sys("_onInitRoll"); }
-    static #onAbility(event, target) { if (this.canAct) this.actor.rollAbility(target.dataset.ability); }
+    static #onAbility(event, target) { if (this.canAct && !event.target.closest?.("input")) this.actor.rollAbility(target.dataset.ability); }
     static #onBackground(event, target) { if (this.canAct) this.actor.rollAbility(null, target.dataset.name); }
     static #onIconRoll(event, target) { if (this.canAct) this._sys("_onIconRoll", target.dataset.key); }
     static async #onIconDie(event, target) {

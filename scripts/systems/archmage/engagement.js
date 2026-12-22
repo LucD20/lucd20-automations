@@ -2,7 +2,7 @@ import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { executeAsGM, onGMRequest } from "../../core/socket.js";
 import { shing } from "../../core/sound.js";
-import { markNoTrigger, takeNoTrigger } from "./card.js";
+import { addCheck, markNoTrigger, takeNoTrigger } from "./card.js";
 
 /**
  * 13th Age: Engagement and Opportunity Attacks (PLAN §33.3 item 6). On a square grid, hostile tokens
@@ -326,7 +326,7 @@ defineFeature({
     feature.on("createChatMessage", message => {
       // The roller's client marks a no-trigger attack (rolled from an opportunity card) on its card.
       if (message.isAuthor && message.flags?.archmage?.actor && takeNoTrigger(message.flags.archmage.actor)) {
-        message.setFlag(MODULE_ID, "noTrigger", true).catch(() => {});
+        addCheck(message, message.setFlag(MODULE_ID, "noTrigger", true).catch(() => {}));
       }
       onMessage(message).catch(err => error("archmageEngagement failed.", err));
     });

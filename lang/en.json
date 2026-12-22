@@ -125,7 +125,7 @@
     "Feature": {
       "archmageApply": {
         "Name": "Apply Attack Results",
-        "Hint": "An \"Apply to targets\" button on every attack card that had targets (GM and the attacker). For each target: the Hit damage (doubled on a crit), the Miss damage, nothing on a natural 1; 2e vulnerability adds 2 × the attacker's level (3 × on a crit, the level once for mooks and weaklings); resistance in the monster's Resistance field (\"fire 16+\") halves the damage when the natural roll is lower. Conditions and ongoing damage from the Hit or Miss line and from trigger lines the system lit up go to the right targets with their duration. A summary card with Undo for the GM.",
+        "Hint": "An \"Apply to targets\" button on every attack card that had targets (GM and the attacker). For each target: the Hit damage (doubled on a crit), the Miss damage (\"Half damage\" too), nothing on a natural 1; 2e vulnerability adds 2 × the attacker's level, also on a miss (3 × on a crit, the level once for mooks and weaklings); resistance in the monster's Resistance field (\"fire 16+\") halves the damage when the natural roll is lower. Conditions and ongoing damage from the Hit or Miss line and from trigger lines the system lit up go to the right targets with their duration. A summary card with Undo for the GM.",
         "Setting": {
           "mode": {
             "Name": "When",
@@ -2542,7 +2542,7 @@
         "IncrementalAdvances": "Incremental advances",
         "Build": "Build",
         "BuildF": {
-          "hpBase": "HP base", "hpExtra": "HP extra", "hpAuto": "HP automatic", "hpMax": "HP max", "recBase": "Recoveries", "recDice": "Recovery die",
+          "hpBase": "HP base", "hpExtra": "HP extra", "hpAuto": "HP automatic", "recBase": "Recoveries", "recDice": "Recovery die",
           "recAuto": "Recoveries automatic", "recMax": "Recoveries max", "acBase": "AC base", "pdBase": "PD base", "mdBase": "MD base",
           "init": "Initiative bonus", "attackMod": "Attack bonus", "critAtk": "Crit range bonus", "melee": "Melee weapon die", "ranged": "Ranged weapon die"
         }

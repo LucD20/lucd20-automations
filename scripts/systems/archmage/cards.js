@@ -396,7 +396,11 @@ function decoratePower(feature, message, li, card) {
 
   // Roll damage: something still held back that a target needs (or no targets at all).
   const held = box.querySelectorAll(HELD_SELECTOR).length;
-  const needs = results.length ? results.some(r => r.pending && r.outcome !== "fumble" && r.outcome !== "unknown") : held > 0;
+  // (a formula held in a row that no roll decides, "Always" for one, counts unless all fumbled).
+  const loose = rows.some(({ row, key, label }) => !/^(?:hit|miss|crit|spellLevel)/.test(key ?? "")
+    && !/natural|even|odd|crit|hit|miss|escalation/.test(label) && row.querySelector(HELD_SELECTOR));
+  const live = results.filter(r => ["hit", "miss", "crit"].includes(r.outcome));
+  const needs = results.length ? live.some(r => r.pending || loose) : held > 0;
   if (held && needs && mayControl(message)) {
     const button = document.createElement("button");
     button.type = "button";
@@ -621,8 +625,8 @@ function buildTargets(feature, applyFeature, message, attackRow, anchors, resolv
           ? `<span class="l13a-hp l13a-gm" data-tooltip="${esc(L("HPPreview"))}">${esc(hp.value)} → <b>${esc((Number(hp.value) || 0) - Math.max(0, r.damage - (Number(hp.temp) || 0)))}</b></span>` : "";
         const amount = r.damage > 0 && showAmount ? ` ${r.damage}` : "";
         ap.innerHTML = `<span class="l13a-seg"><button type="button" class="l13a-b" data-mode="full">${esc(L("Apply"))}${esc(amount)}</button>${
-          r.damage > 0 ? `<button type="button" data-mode="half" data-tooltip="${esc(showAmount ? L("ApplyN", { n: amountFor(r.damage, "half") }) : L("Half"))}">½</button>`
-            + `<button type="button" data-mode="double" data-tooltip="${esc(showAmount ? L("ApplyN", { n: amountFor(r.damage, "double") }) : L("Double"))}">×2</button>`
+          r.damage > 0 ? `<button type="button" data-mode="half" data-tooltip="${esc(showAmount ? L("ApplyN", { n: amountFor(r, "half") }) : L("Half"))}">½</button>`
+            + (r.doubled > r.damage ? `<button type="button" data-mode="double" data-tooltip="${esc(showAmount ? L("ApplyN", { n: amountFor(r, "double") }) : L("Double"))}">×2</button>` : "")
             + `<button type="button" class="l13a-h" data-mode="heal" data-tooltip="${esc(showAmount ? L("HealN", { n: r.damage }) : L("Heal"))}">${esc(L("Heal"))}</button>` : ""}</span>${preview}`;
         ap.addEventListener("click", event => {
           const b = event.target.closest("button[data-mode]");

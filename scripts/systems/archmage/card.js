@@ -98,7 +98,7 @@ export function rowEffects(row) {
 /**
  * Everything needed to apply an attack card, or null when the card has no attack against targets.
  * { attackerUuid, itemUuid, rolls: [{ targetUuid, natural, total, crit, fumble, defense, hit }],
- *   hit: { damage, type, effects }, miss: { damage, type, effects }, triggers: [{ label, effects, active }] }
+ *   hit: { damage, type, effects }, miss: { damage, type, effects, half }, triggers: [{ label, effects, active }] }
  */
 export function readAttackCard(message) {
   const flags = message?.flags?.archmage;
@@ -140,6 +140,9 @@ export function readAttackCard(message) {
   const hit = side(hitRow);
   const miss = side(missRow);
   if (!miss.type) miss.type = hit.type;
+  // "Miss: Half damage": half of the Hit row's damage.
+  const missText = (missRow?.textContent ?? "").slice((missRow?.querySelector("strong")?.textContent ?? "").length);
+  miss.half = /^[\s:]*half (?:the )?damage\b/i.test(missText);
 
   // Trigger rows ("Natural even hit:", "Natural 16+:", "Miss:"-style riders) with conditions / ongoing damage.
   // The system lights a row up for the card as a whole; each is checked again per attack roll (triggerFires).
@@ -237,6 +240,33 @@ export function resistanceFor(actor, type) {
 export function invisibleResult(message, targetUuid) {
   const list = message?.getFlag?.(MODULE_ID, "amInvisible");
   return Array.isArray(list) ? list.find(x => x.target === targetUuid) ?? null : null;
+}
+
+/** The attacking actor: the speaker's token's (an unlinked monster has its own), else the one the system stored. */
+export function attackerActor(message) {
+  const stored = message?.flags?.archmage?.actor ? fromUuidSync(message.flags.archmage.actor) : null;
+  const sp = message?.speaker ?? {};
+  const actor = sp.scene && sp.token ? game.scenes?.get?.(sp.scene)?.tokens?.get?.(sp.token)?.actor : null;
+  return actor && (!stored || actor.id === stored.id) ? actor : stored;
+}
+
+/*
+ * Checks the roller's client makes when its card appears (invisible targets, no-trigger attacks), each writing a
+ * flag. Automatic mode waits for them.
+ */
+const checks = new Map(); // message id → promises
+export function addCheck(message, promise) {
+  const open = checks.get(message.id) ?? new Set();
+  checks.set(message.id, open.add(promise));
+  promise.finally(() => {
+    open.delete(promise);
+    if (!open.size) checks.delete(message.id);
+  });
+  return promise;
+}
+export async function settleChecks(message) {
+  await Promise.resolve(); // every feature's createChatMessage handler has run by then
+  await Promise.allSettled(checks.get(message.id) ?? []);
 }
 
 /** Mooks and weaklings add only their level for vulnerability (2e). */

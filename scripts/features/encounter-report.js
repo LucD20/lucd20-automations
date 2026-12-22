@@ -51,6 +51,11 @@ const adapters = [];
 export function registerEncounterReportAdapter(adapter) {
   adapters.push(adapter);
 }
+/** An actor's HP, as the system's adapter counts it (`hp(actor, hp)`, optional). */
+const hpNow = actor => {
+  const hp = readHP(actor);
+  return hp ? activeAdapters().reduce((v, a) => a.hp?.(actor, v) ?? v, hp) : hp;
+};
 const activeAdapters = () => adapters.filter(a => !a.system || systemMatches(a.system));
 
 /**
@@ -124,7 +129,7 @@ async function startRecording(combat) {
   for (const c of combat.combatants) {
     const actor = c.actor;
     if (!actor || participants.some(x => x.uuid === actor.uuid)) continue;
-    const hp = readHP(actor);
+    const hp = hpNow(actor);
     const master = activeAdapters().map(a => a.masterOf?.(actor)).find(Boolean) ?? null;
     const nameHidden = c.token?.playersCanSeeName === false;
     const art = nameHidden ? { src: PLACEHOLDER_PORTRAIT, scale: 1 } : tokenArt(c.token ?? actor.prototypeToken, actor);
@@ -150,7 +155,7 @@ function onUpdateActor(actor) {
   if (!game.user.isActiveGM) return;
   const combat = game.combat;
   const before = state.cache.get(actor.uuid);
-  const after = readHP(actor);
+  const after = hpNow(actor);
   if (after) state.cache.set(actor.uuid, after);
   const delta = before && after ? (before.value + before.temp) - (after.value + after.temp) : 0;
   if (delta) dbg("HP change", actor.name, -delta, { combat: combat?.id ?? null, started: !!combat?.started, recording: recording(combat) });
@@ -279,6 +284,7 @@ export function buildReport(data) {
       if (ev.source && p[ev.source]) row(ev.source).healed += ev.amount;
       continue;
     }
+    if (ev.kind !== "damage") continue; // attacks, saves, natural 20s, moves: for the Combat Cards, no amount
     if (p[ev.target]) row(ev.target).taken += ev.amount;
     if (!ev.source || !p[ev.source]) {
       missed += ev.amount;
@@ -506,11 +512,11 @@ defineFeature({
       onClick: () => ReportWindow.open()
     }));
     feature.onCleanup(() => foundry.applications.instances?.get(ReportWindow.DEFAULT_OPTIONS.id)?.close());
-    for (const a of game.actors ?? []) { const hp = readHP(a); if (hp) state.cache.set(a.uuid, hp); }
-    for (const tok of canvas?.tokens?.placeables ?? []) { const hp = tok.actor && readHP(tok.actor); if (hp) state.cache.set(tok.actor.uuid, hp); }
+    for (const a of game.actors ?? []) { const hp = hpNow(a); if (hp) state.cache.set(a.uuid, hp); }
+    for (const tok of canvas?.tokens?.placeables ?? []) { const hp = tok.actor && hpNow(tok.actor); if (hp) state.cache.set(tok.actor.uuid, hp); }
     feature.on("combatStart", combat => startRecording(combat));
     feature.on("updateCombat", combat => { if (combat.started) startRecording(combat); });
-    feature.on("createToken", doc => { if (doc?.id) state.pos.set(doc.id, { x: doc.x, y: doc.y }); const hp = doc.actor && readHP(doc.actor); if (hp) state.cache.set(doc.actor.uuid, hp); });
+    feature.on("createToken", doc => { if (doc?.id) state.pos.set(doc.id, { x: doc.x, y: doc.y }); const hp = doc.actor && hpNow(doc.actor); if (hp) state.cache.set(doc.actor.uuid, hp); });
     feature.on("updateActor", onUpdateActor);
     // Unlinked tokens (as the Damage Log): the token's own actor; the cache makes a second call a no-op.
     feature.on("updateToken", (doc, change) => { if (!doc?.actorLink && doc?.actor) onUpdateActor(doc.actor); onTokenMoved(doc, change); });

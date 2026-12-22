@@ -10,6 +10,7 @@ import { watchDOM } from "../../core/dom-watch.js";
  * Attack Results, the system's damage menu, the token HUD).
  * - The mob is staggered when half its mooks are down: every living mook gets Staggered then, and none
  *   before (the system would mark a single hurt mook staggered by its own HP).
+ *   Bodies count although Defeat at 0 HP hid them, or (in a started combat, kept on it) their token was deleted.
  * - A card names the mooks that fell to the overflow.
  * - The combat tracker shows "living / all" next to each mook of a mob of two or more.
  * Mooks take no ongoing damage: that part is in Turn Automation.
@@ -33,6 +34,20 @@ export function mobOf(tokenDoc) {
   const scene = tokenDoc?.parent;
   if (!scene || tokenDoc.actorLink || !isMook(tokenDoc.actor)) return [];
   return [...(scene.tokens ?? [])].filter(t => t.actorId === tokenDoc.actorId && !t.actorLink && !t.hidden && t.actor && isMook(t.actor));
+}
+
+const FLAG_GONE = "amMookGone"; // on the combat: [{ id, scene, actor }], dead mooks whose token was deleted
+
+/** The size of a token's mob: { alive, total }, bodies hidden by Defeat at 0 HP or deleted in this combat included. */
+function countOf(tokenDoc) {
+  const scene = tokenDoc?.parent;
+  if (!scene || tokenDoc.actorLink || !isMook(tokenDoc.actor)) return { alive: 0, total: 0 };
+  const mob = mobOf(tokenDoc);
+  const all = [...(scene.tokens ?? [])];
+  const hidden = all.filter(t => t.hidden && t.actorId === tokenDoc.actorId && !t.actorLink && t.flags?.[MODULE_ID]?.hiddenAtZero && isDown(t));
+  const gone = (game.combat?.getFlag?.(MODULE_ID, FLAG_GONE) ?? [])
+    .filter(g => g.scene === scene.id && g.actor === tokenDoc.actorId && !all.some(t => t.id === g.id));
+  return { alive: mob.filter(t => !isDown(t)).length, total: mob.length + hidden.length + gone.length };
 }
 
 function prime(scene) {
@@ -64,11 +79,12 @@ async function setHP(doc, value) {
 }
 
 /** Staggered for the whole mob once half its mooks are down; never for a single mook before that. */
-async function syncStaggered(mob) {
-  if (!active?.get("staggered") || mob.length < 2) return;
-  const down = mob.filter(isDown).length;
-  const want = down * 2 >= mob.length;
-  for (const doc of mob) {
+async function syncStaggered(member) {
+  if (!active?.get("staggered")) return;
+  const { alive, total } = countOf(member);
+  if (total < 2) return;
+  const want = (total - alive) * 2 >= total;
+  for (const doc of mobOf(member)) {
     if (isDown(doc)) continue;
     if (hasStatus(doc.actor, "staggered") === want) continue;
     try {
@@ -114,16 +130,16 @@ export function onHP(doc) {
   }
   // A hidden mook is in no mob: its damage stays its own, and no card names it.
   const spills = before !== undefined && hp < before && hp < 0 && !doc.hidden;
-  return later(() => (spills ? spill(doc) : syncStaggered(mobOf(doc))));
+  return later(() => (spills ? spill(doc) : syncStaggered(doc)));
 }
 
 /** Damage beyond what killed a mook carries on to the rest of its mob. */
 async function spill(doc) {
   if (!active || !doc.actor) return;
-  const mob = mobOf(doc);
+  const mob = mobOf(doc); // without the struck mook once Defeat at 0 HP has hidden it
   let overflow = -hpOf(doc.actor);
-  if (overflow <= 0 || mob.length < 2) {
-    await syncStaggered(mob);
+  if (overflow <= 0 || !mob.some(t => t.uuid !== doc.uuid)) {
+    await syncStaggered(doc);
     return;
   }
   await setHP(doc, 0);
@@ -141,15 +157,27 @@ async function spill(doc) {
     if (left <= 0) fallen.push(next.name);
     if (left < 0) later(() => spill(next)); // a hit of its own landed meanwhile: its rest carries on too
   }
-  await syncStaggered(mobOf(doc));
+  await syncStaggered(doc);
   if (fallen.length && active?.get("card")) {
-    const alive = mobOf(doc).filter(t => !isDown(t)).length;
+    const { alive, total } = countOf(doc);
     await ChatMessage.create({
       speaker: { alias: doc.name },
-      content: `<div class="lucd20-am-turn"><header>${esc(L("Title"))}</header><ul><li class="lucd20-am-dmg">${esc(L("Fell", { names: fallen.join(", "), count: fallen.length }))}</li><li>${esc(L("Left", { alive, total: mob.length }))}</li></ul></div>`,
+      content: `<div class="lucd20-am-turn"><header>${esc(L("Title"))}</header><ul><li class="lucd20-am-dmg">${esc(L("Fell", { names: fallen.join(", "), count: fallen.length }))}</li><li>${esc(L("Left", { alive, total }))}</li></ul></div>`,
       flags: { [MODULE_ID]: { archmageMooks: true } }
     });
   }
+}
+
+/** A mook's token was deleted (active GM): a body still counts for its mob until the combat ends. */
+async function onDeleted(doc) {
+  const { id, actorId, parent: scene } = doc;
+  const combat = game.combat;
+  if (isDown(doc) && combat?.started) {
+    const list = combat.getFlag(MODULE_ID, FLAG_GONE) ?? [];
+    if (!list.some(g => g.id === id)) await combat.setFlag(MODULE_ID, FLAG_GONE, [...list, { id, scene: scene.id, actor: actorId }]);
+  }
+  const left = [...(scene.tokens ?? [])].find(t => t.id !== id && t.actorId === actorId && !t.actorLink && !t.hidden);
+  if (left) await syncStaggered(left);
 }
 
 /** "living / all" next to each mook of a mob in the combat tracker. */
@@ -159,9 +187,9 @@ function markTracker() {
     const combatant = combat?.combatants?.get?.(li.dataset.combatantId);
     let mark = li.querySelector(".lucd20-am-mob");
     const doc = combatant?.token;
-    const mob = active && active.get("tracker") && doc ? mobOf(doc) : [];
-    if (mob.length < 2) { mark?.remove(); continue; }
-    const text = `${mob.filter(t => !isDown(t)).length}/${mob.length}`;
+    const { alive, total } = active && active.get("tracker") && doc ? countOf(doc) : { alive: 0, total: 0 };
+    if (total < 2) { mark?.remove(); continue; }
+    const text = `${alive}/${total}`;
     if (mark?.textContent === text) continue;
     if (!mark) {
       mark = document.createElement("span");
@@ -191,6 +219,11 @@ defineFeature({
     prime(canvas?.scene);
     feature.on("canvasReady", () => prime(canvas.scene));
     feature.on("createToken", doc => { if (doc.actor && isMook(doc.actor)) cache.set(doc.uuid, hpOf(doc.actor)); });
+    feature.on("deleteToken", doc => {
+      if (!game.user.isActiveGM || doc.actorLink || !doc.parent || !isMook(doc.actor)) return;
+      cache.delete(doc.uuid);
+      later(() => onDeleted(doc));
+    });
     const changed = change => foundry.utils.getProperty(change, "system.attributes.hp.value") !== undefined
       || foundry.utils.getProperty(change, "delta.system.attributes.hp.value") !== undefined;
     feature.on("updateActor", (actor, change) => {

@@ -75,9 +75,9 @@
 
       <div class="l13a-st">{{L.Abilities}}</div>
       <div class="l13a-abil">
-        {{#each rail.abil.top}}<button type="button" class="l13a-ab" data-action="ability" data-ability="{{key}}" {{#unless @root.canAct}}disabled{{/unless}}><span class="l13a-md">{{{svg}}}<b>{{mod}}</b>{{#if @root.edit}}<input class="l13a-sc" type="number" name="system.abilities.{{key}}.value" value="{{srcScore}}">{{else}}<span class="l13a-sc">{{score}}</span>{{/if}}</span><span class="l13a-k">{{label}}</span></button>{{/each}}
+        {{#each rail.abil.top}}{{#if @root.edit}}<div class="l13a-ab" data-action="ability" data-ability="{{key}}">{{else}}<button type="button" class="l13a-ab" data-action="ability" data-ability="{{key}}" {{#unless @root.canAct}}disabled{{/unless}}>{{/if}}<span class="l13a-md">{{{svg}}}<b>{{mod}}</b>{{#if @root.edit}}<input class="l13a-sc" type="number" name="system.abilities.{{key}}.value" value="{{srcScore}}">{{else}}<span class="l13a-sc">{{score}}</span>{{/if}}</span><span class="l13a-k">{{label}}</span>{{#if @root.edit}}</div>{{else}}</button>{{/if}}{{/each}}
         <div class="l13a-brk"><span>PD</span><i style="{{rail.abil.pdDot}}"></i></div>
-        {{#each rail.abil.bottom}}<button type="button" class="l13a-ab" data-action="ability" data-ability="{{key}}" {{#unless @root.canAct}}disabled{{/unless}}><span class="l13a-md">{{{svg}}}<b>{{mod}}</b>{{#if @root.edit}}<input class="l13a-sc" type="number" name="system.abilities.{{key}}.value" value="{{srcScore}}">{{else}}<span class="l13a-sc">{{score}}</span>{{/if}}</span><span class="l13a-k">{{label}}</span></button>{{/each}}
+        {{#each rail.abil.bottom}}{{#if @root.edit}}<div class="l13a-ab" data-action="ability" data-ability="{{key}}">{{else}}<button type="button" class="l13a-ab" data-action="ability" data-ability="{{key}}" {{#unless @root.canAct}}disabled{{/unless}}>{{/if}}<span class="l13a-md">{{{svg}}}<b>{{mod}}</b>{{#if @root.edit}}<input class="l13a-sc" type="number" name="system.abilities.{{key}}.value" value="{{srcScore}}">{{else}}<span class="l13a-sc">{{score}}</span>{{/if}}</span><span class="l13a-k">{{label}}</span>{{#if @root.edit}}</div>{{else}}</button>{{/if}}{{/each}}
         <div class="l13a-brk"><span>MD</span><i style="{{rail.abil.mdDot}}"></i></div>
       </div>
 

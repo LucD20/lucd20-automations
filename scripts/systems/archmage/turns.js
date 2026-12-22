@@ -4,6 +4,7 @@ import { onTurns } from "../pf2e/rules.js";
 import { is2e } from "./card.js";
 import { d20For } from "./conditions.js";
 import { takeAssist } from "./rally.js";
+import { noteOngoing } from "./encounter-report.js";
 
 /**
  * 13th Age: Turn Automation (PLAN §33.3 item 2). On the active GM's client:
@@ -72,6 +73,7 @@ async function endOfTurn(feature, combatant) {
       const hp = Number(actor.system.attributes.hp.value) || 0;
       if (value >= 0) await actor.update({ "system.attributes.hp.value": hp - value });
       else await actor.update({ "system.attributes.hp.value": Math.max(0, hp) - value });
+      noteOngoing(actor, effect, value);
       if (mult > 1) await effect.update({ "flags.archmage.ongoingDamageMultiplier": 1 });
       const type = effect.flags.archmage.ongoingDamageType ?? "";
       lines.push({ cls: "lucd20-am-dmg", html: esc(value >= 0 ? L("Ongoing", { name: effect.name, value, type }) : L("OngoingHeal", { name: effect.name, value: -value })) });

@@ -3,18 +3,23 @@ import { defineFeature, getFeature } from "../../core/registry.js";
 import { executeAsGM, onGMRequest } from "../../core/socket.js";
 import { waitForDice } from "../../core/dice.js";
 import {
-  readAttackCard, triggerFires, invisibleResult, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e
+  readAttackCard, triggerFires, invisibleResult, defenseOf, vulnerabilitiesOf, resistanceFor, isMookOrWeakling, levelOf, is2e, settleChecks
 } from "./card.js";
 import { engagedWith, areEnemies, isRanged } from "./engagement.js";
 import { eligible } from "./threshold.js";
 import { mobOf, settleMooks } from "./mooks.js";
+import { noteRecord } from "./encounter-report.js";
 
 /**
  * 13th Age: Apply Attack Results (PLAN §33.3 item 1). The system marks each target as hit, crit or missed
  * on the power card but changes nobody's HP. This adds "Apply to targets" to every attack card that had
  * targets; the active GM's client then, per attack roll:
  * - hit: the Hit row's damage, doubled on a crit; miss: the Miss row's damage; natural 1: nothing (2e);
- * - 2e vulnerability: + 2 × attacker level on a hit or miss, 3 × on a crit; mooks and weaklings add their
+ * - "Miss: Half damage": half of the Hit row's damage, rounded up;
+ * - hit or miss is settled when the card appears (`archmageOutcome`): a defense or HP changed later (by this very
+ *   attack, too) doesn't change it;
+ * - 2e vulnerability: + 2 × attacker level on a hit or miss (a miss that deals nothing else too, when the attack
+ *   deals damage), 3 × on a crit; mooks and weaklings add their
  *   level once; only when the target is vulnerable to that damage type or has the plain Vulnerable condition;
  * - resistance ("fire 16+" in the monster's Resistance field): halved when the natural roll is below N,
  *   and remembered on the attack's ongoing damage;
@@ -40,6 +45,12 @@ export const FLAG_TARGETS = "archmageTargets";
 /** Set by Chat Cards on an attack message: { ed, held, rolled }. */
 export const FLAG_CARD = "archmageCard";
 const handled = new Set();
+/** Hit or miss as rolled: [{ target, hit, valid }] per attack roll. No defenses: players can read flags. */
+const FLAG_OUTCOME = "archmageOutcome";
+/** Automatic mode: the roller's client has made its checks (invisible, no-trigger). */
+const FLAG_READY = "archmageReady";
+const waiting = new Set(); // cards automatic mode holds back until then
+const WAIT_MS = 4000; // the roller's client is gone: apply without it
 
 /** Work out what happens to each target. Pure: reads the card and the actors, changes nothing. */
 export function resolveAttack(message, options = {}) {
@@ -49,27 +60,32 @@ export function resolveAttack(message, options = {}) {
   const level = levelOf(attacker);
   const twoE = options.is2e ?? is2e();
   const results = [];
+  const kept = options.live ? null : message.getFlag?.(MODULE_ID, FLAG_OUTCOME);
   for (const [index, roll] of card.rolls.entries()) {
     const token = fromUuidSync(roll.targetUuid);
     const actor = token?.actor ?? null;
     if (!actor) continue;
-    const defense = defenseOf(actor, card.defenses);
+    let defense = defenseOf(actor, card.defenses);
+    const was = Array.isArray(kept) && kept[index]?.target === roll.targetUuid ? kept[index] : null; // not after Retarget
     const twoWeapon = twoE && roll.twoWeaponTwo;
     let outcome;
     if (roll.fumble) outcome = "fumble";
     else if (roll.crit) outcome = "crit";
     else if (twoWeapon) outcome = "hit";
-    else if (defense === null) outcome = "unknown";
+    else if (typeof was?.hit === "boolean") {
+      outcome = was.hit ? "hit" : "miss";
+      if (defense !== null && (roll.total >= defense) !== was.hit) defense = null; // changed since: not shown
+    } else if (defense === null) outcome = "unknown";
     else outcome = roll.total >= defense ? "hit" : "miss";
     // An invisible target (Conditions): the 50% flat miss rolled when the card appeared.
     const invisible = invisibleResult(message, roll.targetUuid);
     if (invisible?.missed && outcome !== "unknown") outcome = "invisible";
     // HP-threshold spells (HP-Threshold Targeting): a target over the line is not affected at all.
-    const valid = options.threshold === false ? null : eligible(message, actor);
+    const valid = options.threshold === false ? null : was?.valid ?? eligible(message, actor);
     if (valid === false && outcome !== "unknown") outcome = "ineligible";
 
     const entry = { index, tokenUuid: roll.targetUuid, actorUuid: actor.uuid, name: token.name ?? actor.name, hidden: !!token.hidden,
-      natural: roll.natural, total: roll.total, defense, outcome, damage: 0, notes: [], effects: [], crit: outcome === "crit" };
+      natural: roll.natural, total: roll.total, defense, outcome, valid, damage: 0, doubled: 0, notes: [], effects: [], crit: outcome === "crit" };
     results.push(entry);
     if (invisible) entry.notes.push(L(invisible.missed ? "NoteInvisibleMiss" : "NoteInvisibleHit", { roll: invisible.roll }));
     if (outcome === "ineligible") entry.notes.push(L("NoteIneligible"));
@@ -81,32 +97,39 @@ export function resolveAttack(message, options = {}) {
     entry.effects = [...side.effects, ...fired.flatMap(t => t.effects)];
     if (noTrigger) entry.notes.push(L("NoteNoTrigger"));
     // Damage held back by Chat Cards' damage step and not rolled yet.
-    entry.pending = !!side.pending || fired.some(t => t.pending);
-    if (side.pending) continue;
-    if (side.damage === null || side.damage === undefined) continue;
-    let damage = side.damage * (outcome === "crit" ? 2 : 1);
+    const half = outcome === "miss" && card.miss.half;
+    const from = half ? card.hit : side;
+    entry.pending = !!from.pending || !!side.pending || fired.some(t => t.pending);
+    if (from.pending || side.pending) continue;
+    const base = Number(from.damage) || 0;
+    // An attack that deals damage deals the vulnerability bonus on a miss too, even one without miss damage.
+    const bonusOnly = !base && outcome === "miss" && (card.hit.pending || card.hit.damage > 0);
+    if (!base && !bonusOnly) continue;
     if (outcome === "crit") entry.notes.push(L("NoteCrit"));
     if (twoWeapon) entry.notes.push(L("NoteTwoWeapon"));
 
-    if (twoE && options.vulnerability !== false && damage > 0) {
+    let bonus = 0;
+    if (twoE && options.vulnerability !== false) {
       const vulns = vulnerabilitiesOf(actor);
       if (vulns.includes("vulnerable") || (side.type && vulns.includes(side.type))) {
-        const bonus = isMookOrWeakling(attacker) ? level : level * (outcome === "crit" ? 3 : 2);
-        if (bonus > 0) {
-          damage += bonus;
-          entry.notes.push(L("NoteVulnerable", { bonus }));
-        }
+        bonus = isMookOrWeakling(attacker) ? level : level * (outcome === "crit" ? 3 : 2);
+        if (bonus > 0) entry.notes.push(L("NoteVulnerable", { bonus }));
       }
     }
-    if (options.resistance !== false) {
+    if (options.resistance !== false && (base || bonus)) {
       const resist = resistanceFor(actor, side.type);
       if (resist && roll.natural < resist.min) {
-        damage = Math.floor(damage / 2);
         entry.resisted = true;
         entry.notes.push(L("NoteResisted", { type: resist.type, min: resist.min }));
       }
     }
-    entry.damage = Math.max(0, damage);
+    const total = times => {
+      const damage = (half ? Math.ceil((base * times) / 2) : base * times) + bonus;
+      return Math.max(0, entry.resisted ? Math.floor(damage / 2) : damage);
+    };
+    const times = outcome === "crit" ? 2 : 1;
+    entry.damage = total(times);
+    entry.doubled = total(times + 1); // ×2: a doubled crit is triple damage; the vulnerability bonus is added once
   }
   return { card, attacker, results };
 }
@@ -155,11 +178,11 @@ function effectData(link, { crit, resisted, critOngoing }) {
   return data;
 }
 
-/** The amount for an Apply control's mode: ½ rounds up (2e: the greater absolute value). */
-export function amountFor(damage, mode = "full") {
-  const d = Number(damage) || 0;
+/** A result's amount for an Apply control's mode: ½ rounds up (2e: the greater absolute value); ×2 on a crit is ×3. */
+export function amountFor(result, mode = "full") {
+  const d = Number(result.damage) || 0;
   if (mode === "half") return Math.ceil(d / 2);
-  if (mode === "double") return d * 2;
+  if (mode === "double") return result.doubled ?? d * 2;
   return d;
 }
 
@@ -204,7 +227,7 @@ export async function applyEntry(feature, r, { mode = "full", effects = null } =
   const actor = fromUuidSync(r.actorUuid);
   if (!actor) return null;
   const { hp } = pools(actor);
-  const amount = amountFor(r.damage, mode);
+  const amount = amountFor(r, mode);
   const record = amount > 0 ? await writeHP(actor, mode === "heal" ? Math.max(0, hp) + amount : hp - amount)
     : { actorUuid: actor.uuid, dhp: 0, dtemp: 0, effects: [], others: [] };
   if (mode === "heal") return record;
@@ -283,6 +306,7 @@ async function applyMessage(feature, messageId, userId) {
   const undo = [];
   for (const r of resolved.results) {
     const record = await applyEntry(feature, r);
+    noteRecord(message, record);
     if (record) undo.push(record);
   }
   // Shooting into melee: a natural 1 with a ranged or close-quarters attack at an enemy that is engaged
@@ -302,6 +326,7 @@ async function applyMessage(feature, messageId, userId) {
       const damage = Math.ceil(hitDamage / 2);
       const actor = victim.actor;
       undo.push(await writeHP(actor, pools(actor).hp - damage));
+      noteRecord(message, undo.at(-1));
       resolved.results.push({ name: victim.name, hidden: !!victim.document.hidden, natural: r.natural, outcome: "intoMelee", damage,
         notes: [L("NoteIntoMelee", { target: r.name })], effects: [] });
     }
@@ -341,8 +366,9 @@ export async function applyTargets(feature, messageId, userId, entries) {
     const picked = Array.isArray(effects) ? effects.map(Number) : null;
     const record = await applyEntry(feature, r, { mode: safeMode, effects: picked });
     if (!record) continue;
+    noteRecord(message, record);
     updates[`flags.${MODULE_ID}.${FLAG_TARGETS}.${r.index}`] = {
-      mode: safeMode, amount: amountFor(r.damage, safeMode), effects: r.applied ?? [],
+      mode: safeMode, amount: amountFor(r, safeMode), effects: r.applied ?? [],
       // Which of the card's effect links went on (for the "✓ −32 · dazed" line).
       fx: record.effects.length ? (picked ?? r.effects.map((_, i) => i)).filter(i => i < r.effects.length) : [],
       undo: record
@@ -351,6 +377,20 @@ export async function applyTargets(feature, messageId, userId, entries) {
   if (!Object.keys(updates).length) return { ok: false, reason: "done" };
   await message.update(updates);
   return { ok: true };
+}
+
+/** Active GM side: settle hit or miss (and an HP threshold) as the card stands now. Queued, so before any Apply. */
+function keepOutcome(message) {
+  if (!game.user.isActiveGM || !message.flags?.archmage?.targets?.length) return null;
+  const resolved = resolveAttack(message, { live: true });
+  if (!resolved?.results.length) return null;
+  const kept = message.getFlag(MODULE_ID, FLAG_OUTCOME);
+  const list = resolved.card.rolls.map((roll, i) => {
+    if (kept?.[i]?.target === roll.targetUuid) return kept[i]; // Retarget: only the changed rolls are settled anew
+    const r = resolved.results.find(x => x.index === i);
+    return { target: roll.targetUuid, hit: r && r.defense !== null ? roll.total >= r.defense : null, valid: r?.hidden ? null : r?.valid ?? null };
+  });
+  return serial(() => message.setFlag(MODULE_ID, FLAG_OUTCOME, list)).catch(err => error("archmageApply: outcome not kept.", err));
 }
 
 /** A GM: undo one target applied with Chat Cards' control. */
@@ -484,8 +524,8 @@ defineFeature({
     });
     // Automatic mode: as soon as the card appears, or (Chat Cards' damage step) once its damage is rolled.
     const auto = async message => {
-      if (feature.get("mode") !== "auto" || !game.user.isActiveGM) return;
-      if (handled.has(message.id) || !message.flags?.archmage?.targets?.length) return;
+      if (!feature.active || feature.get("mode") !== "auto" || !game.user.isActiveGM) return;
+      if (handled.has(message.id) || waiting.has(message.id) || !message.flags?.archmage?.targets?.length) return;
       const resolved = resolveAttack(message, { vulnerability: feature.get("vulnerability"), resistance: feature.get("resistance") });
       if (!resolved?.results.length || resolved.results.some(r => r.pending)) return;
       handled.add(message.id);
@@ -495,8 +535,21 @@ defineFeature({
         : applyMessage(feature, message.id, null)));
       await run.catch(err => error("archmageApply: auto failed.", err));
     };
-    feature.on("createChatMessage", auto);
+    const go = message => { if (waiting.delete(message.id)) auto(message); };
+    feature.on("createChatMessage", message => {
+      if (!message.flags?.archmage?.targets?.length) return;
+      keepOutcome(message);
+      if (feature.get("mode") !== "auto") return;
+      // The invisible roll and the no-trigger mark are written by the roller's client a moment after the card.
+      if (game.user.isGM) { // every GM: another one may be the active GM by then
+        waiting.add(message.id);
+        setTimeout(() => go(message), WAIT_MS);
+      }
+      if (message.isAuthor) settleChecks(message).then(() => message.setFlag(MODULE_ID, FLAG_READY, true)).catch(err => error("archmageApply: ready failed.", err));
+    });
     feature.on("updateChatMessage", (message, changes) => {
+      if (foundry.utils.getProperty(changes, "flags.archmage.targets")) keepOutcome(message);
+      if (foundry.utils.getProperty(changes, `flags.${MODULE_ID}.${FLAG_READY}`)) go(message);
       if (foundry.utils.getProperty(changes, `flags.${MODULE_ID}.${FLAG_CARD}.rolled`)) auto(message);
     });
   }

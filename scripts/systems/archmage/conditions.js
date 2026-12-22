@@ -2,7 +2,7 @@ import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { addMoveRule } from "../../core/movement-block.js";
 import { onTurns } from "../pf2e/rules.js";
-import { markNoTrigger } from "./card.js";
+import { addCheck, markNoTrigger } from "./card.js";
 import { opportunityItem, areEnemies } from "./engagement.js";
 
 /**
@@ -148,7 +148,7 @@ defineFeature({
     });
     feature.on("createChatMessage", message => {
       if (!feature.get("invisible")) return;
-      invisibleCheck(message).catch(err => error("archmageConditions: invisible failed.", err));
+      addCheck(message, invisibleCheck(message).catch(err => error("archmageConditions: invisible failed.", err)));
     });
     feature.onCleanup(() => { active = null; });
   }

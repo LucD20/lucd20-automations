@@ -219,7 +219,7 @@ const path = require("path");
     class ItemArchmage {
       async _rollRender(_iu, _au, itemToRender, rollData) {
         const s = itemToRender.system;
-        const label = { target: "Target", attack: "Attack", hit: "Hit", hitEven: "Even Hit", hitOdd: "Odd Hit", miss: "Miss", missOdd: "Odd Miss" };
+        const label = { always: "Always", target: "Target", attack: "Attack", hit: "Hit", hitEven: "Even Hit", hitOdd: "Odd Hit", miss: "Miss", missOdd: "Odd Miss" };
         const props = Object.keys(label).filter(k => s[k]?.value).map(k => `<div class="card-prop"><strong>${label[k]}:</strong> ${s[k].value}</div>`).join("");
         const effects = [["special", "Special"], ["breathWeapon", "Breath Weapon"]].filter(([k]) => s[k]?.value)
           .map(([k, l]) => `<div class="card-row"><div class="card-prop"><strong class="card-label">${l}:</strong> ${s[k].value}</div></div>`).join("");
@@ -433,6 +433,38 @@ const path = require("path");
     await settle(200);
     out.stepTexts = steps.map(m => txt(li(m).querySelector(".l13a-t")));
     window.__shot1 = true;
+    // ======== Roll damage on a miss, and a lit row's colours in the dark theme (PLAN §33.23) ========
+    {
+      const wall = makeActor("wall", "Wall", "npc", { ac: 30, hp: 100 });
+      const attack = async (d20, sys) => {
+        window.__d20 = [d20];
+        const m = await use({ ...thump, system: { target: { value: "One enemy" }, attack: { value: "[[d20+12]] vs. AC" }, hit: { value: "[[3d6]] fire damage" }, ...sys } }, rollData, [wall]);
+        show(m);
+        return m;
+      };
+      const button = m => !!li(m).querySelector('[data-l13a-act="roll"]');
+      const half = await attack(5, { miss: { value: "Half damage." } });
+      const first = button(half);
+      window.__dmg = [11];
+      li(half).querySelector('[data-l13a-act="roll"]').click();
+      await settle(150);
+      out.missButtons = { half: first, offered: txt(li(half).querySelector('.l13a-seg [data-mode="full"]')), after: button(half),
+        plain: button(await attack(5, { miss: { value: "\u2014" } })), always: button(await attack(5, { always: { value: "[[2d6]] damage to you" }, miss: { value: "\u2014" } })),
+        fumble: button(await attack(1, { miss: { value: "Half damage." } })) };
+      const lit = await attack(18, { hitEven: { value: "[[2d6]] more damage" } });
+      window.__dmg = [11, 7];
+      li(lit).querySelector('[data-l13a-act="roll"]').click();
+      await settle(150);
+      const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => x / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      out.litContrast = [];
+      for (const row of document.querySelectorAll(`.theme-dark [data-message-id="${lit.id}"] .l13a-lit`)) {
+        const bg = lum(getComputedStyle(row.querySelector(".l13a-dd")).backgroundColor);
+        for (const x of row.querySelectorAll(".l13a-n, .l13a-dice, .l13a-dt")) {
+          const fg = lum(getComputedStyle(x).color);
+          out.litContrast.push(Math.round((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)));
+        }
+      }
+    }
     return out;
   });
   await page.waitForTimeout(300);
@@ -654,6 +686,8 @@ const path = require("path");
   assert.ok(r.closedAgain);
   // Roll damage fills the formula in the same message.
   assert.deepStrictEqual(r.afterRoll, ["5d8 + 9 32 damage", "5d8 + 9", true, 1, 0]);
+  assert.deepStrictEqual(r.missButtons, { half: true, offered: "Apply 6", after: false, plain: false, always: true, fumble: false });
+  assert.ok(r.litContrast.length >= 3 && r.litContrast.every(c => c >= 5), r.litContrast);
   assert.deepStrictEqual(r.control, ["Apply 32½×2Heal", "60 → 28", "Dazed · until the end of your next turn"]);
   // Apply, undo, the modes, an unticked effect.
   assert.strictEqual(r.applied[0], 28);

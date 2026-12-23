@@ -30,6 +30,29 @@ if (file === "--level") {
   process.exit(0);
 }
 
+// Rules text that should be a code (docs/conversion-guide.md) but was written in words.
+const CONDITIONS = "blinded|broken|clumsy|concealed|confused|controlled|dazzled|deafened|doomed|drained|dying|encumbered|enfeebled|fascinated|fatigued|fleeing|frightened|grabbed|hidden|immobilized|invisible|off-guard|paralyzed|petrified|prone|quickened|restrained|sickened|slowed|stunned|stupefied|unconscious|undetected|wounded";
+const OLD_WORDS = "flat-footed|negative energy|standard action|swift action|full-round|move action|immediate action|Reflex half|Fortitude negates|spell resistance|caster level|nauseated|staggered|shaken|dazed";
+function auditText(html) {
+  const text = html.replace(/<[^>]+>/g, " ");
+  const codes = [...text.matchAll(/@\w+\[[^\]]*(?:\[[^\]]*\][^\]]*)*\](\{[^}]*\})?|\[\[\/[^\]]*\]\](\{[^}]*\})?/g)].map(m => m[0]);
+  const plain = text.replace(/@\w+\[[^\]]*(?:\[[^\]]*\][^\]]*)*\](\{[^}]*\})?|\[\[\/[^\]]*\]\](\{[^}]*\})?/g, " CODE ");
+  const out = [];
+  const say = (re, what) => { for (const m of plain.matchAll(re)) out.push(`${what}: "${m[0]}"`); };
+  say(/\bEscape DC \d+/g, "Escape in words, use [[/act escape dc=N]]");
+  say(/\bDC \d+(?! CODE)/g, "a DC in words, use @Check or [[/act … dc=N]]");
+  say(/\b\d+d\d+(\+\d+)? (\w+ )?damage/g, "damage in words, use @Damage");
+  say(/\b\d+-foot (cone|emanation|burst|line)\b/g, "an area in words, use @Template");
+  say(/\b1d[46] rounds\b/g, "a recharge in words, use [[/gmr 1d4 #Recharge Name]]{1d4 rounds}");
+  say(/\bregains? \d+d\d+/g, "healing in words, use @Damage[XdY[healing]]");
+  say(new RegExp(`\\b(${OLD_WORDS})\\b`, "gi"), "a 1e term");
+  for (const m of plain.matchAll(new RegExp(`(?<![\\w-])(${CONDITIONS})( \\d)?\\b`, "gi"))) {
+    const name = m[1].toLowerCase();
+    if (!codes.some(c => c.toLowerCase().includes(`conditionitems`) && c.toLowerCase().includes(`{${name}`))) out.push(`the condition "${m[0]}" is never linked (@UUID[Compendium.pf2e.conditionitems.Item.<id>]{${m[1]}})`);
+  }
+  return [...new Set(out)];
+}
+
 const all = [JSON.parse(fs.readFileSync(file, "utf8"))].flat().filter(c => !arg || c.name === arg);
 if (!all.length) { console.error(`no creature called ${arg}`); process.exit(1); }
 for (const c of all) {
@@ -57,6 +80,7 @@ for (const c of all) {
     if (parts.length) console.log(`  ability   ${a.name}: ${[...new Set(parts)].join(", ")}`);
   }
   for (const n of notes) console.log(`  ! ${n}`);
+  for (const a of c.actions ?? []) for (const t of auditText(a.text ?? "")) console.log(`  ! ${a.name}: ${t}`);
   const w = warnings(c);
   if (!w.length && !notes.length) console.log("  no warnings");
   for (const { text, share } of w) console.log(`  ! ${text} (${share < 10 ? "only " : ""}${share} % of published creatures do this)`);

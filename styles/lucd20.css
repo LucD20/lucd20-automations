@@ -3252,3 +3252,65 @@ blockquote.lucd20-chron-table { margin: 0.4rem 0; padding: 0.2rem 0.75rem; borde
 .lucd20-am-oa-passed, .lucd20-am-oa-used { opacity: 0.6; }
 .lucd20-drag-hint .lucd20-drag-hint-note { color: #f0b46a; }
 .lucd20-drag-hint.is-stuck { border-color: #d9534f; }
+
+/* PF2e effect areas: height while placing (v1.6.0) ---------------------- */
+/* A bar over the hotbar, the side view to its right. No clicks but the two buttons'. A result is never a color alone:
+   each has its mark and its word. */
+.lucd20-areaheight {
+  color: #ece6da;
+  font: 400 13px/18px var(--font-primary, "Signika", sans-serif);
+  pointer-events: none;
+}
+.lucd20-areaheight .ah-bar,
+.lucd20-areaheight .ah-side { position: fixed; z-index: 95; box-sizing: border-box; background: rgba(20, 18, 24, 0.93); border: 1px solid #57503f; border-radius: 5px; }
+.lucd20-areaheight .ah-bar { display: flex; align-items: center; gap: 12px; padding: 5px 10px; white-space: nowrap; }
+.lucd20-areaheight .ah-title { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.lucd20-areaheight .ah-ctl { display: flex; align-items: center; gap: 6px; }
+.lucd20-areaheight .ah-lbl,
+.lucd20-areaheight .ah-count { color: #b8b0a2; }
+.lucd20-areaheight .ah-z { min-width: 74px; font-weight: 700; text-align: center; }
+.lucd20-areaheight .ah-count { min-width: 60px; }
+.lucd20-areaheight button {
+  width: auto;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 7px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid #6d6551;
+  border-radius: 3px;
+  font: 700 12px/20px var(--font-primary, "Signika", sans-serif);
+  pointer-events: auto;
+}
+.lucd20-areaheight button:hover:not(:disabled) { background: rgba(255, 193, 7, 0.22); border-color: #ffc107; }
+.lucd20-areaheight button:disabled { opacity: 0.4; }
+.lucd20-areaheight .ah-side { width: 268px; padding: 7px 10px; }
+.lucd20-areaheight .ah-side[hidden] { display: none; }
+.lucd20-areaheight .ah-side.faint { opacity: 0.25; }
+.lucd20-areaheight .ah-head { display: flex; justify-content: space-between; gap: 8px; }
+.lucd20-areaheight .ah-head span,
+.lucd20-areaheight .ah-row .at,
+.lucd20-areaheight .ah-note { color: #b8b0a2; font-size: 12px; }
+.lucd20-areaheight .ah-note.warn { color: #ff8a75; }
+.lucd20-areaheight .ah-pic { display: block; max-width: 100%; margin: 0 auto 2px; }
+.lucd20-areaheight .ah-row { display: flex; align-items: center; gap: 6px; min-height: 18px; }
+.lucd20-areaheight .ah-row > i { flex: none; box-sizing: border-box; width: 17px; height: 15px; border: 1px solid #8d8576; font: 700 11px/13px var(--font-primary, "Signika", sans-serif); text-align: center; }
+.lucd20-areaheight .ah-row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lucd20-areaheight .ah-row .at { flex: none; }
+.lucd20-areaheight .ah-row .st { flex: none; margin-left: auto; color: #b8b0a2; font-weight: 600; }
+.lucd20-areaheight .ah-row .st svg { margin-right: 4px; fill: currentColor; }
+.lucd20-areaheight .ah-row.hit > i { border-color: #ffc107; color: #ffc107; }
+.lucd20-areaheight .ah-row.hit .st { color: #ffc107; }
+.lucd20-areaheight .ah-lv { stroke: rgba(236, 230, 218, 0.16); fill: none; }
+.lucd20-areaheight .ah-ax { fill: #b8b0a2; font-size: 11px; }
+.lucd20-areaheight .ah-area { fill: #ffc107; fill-opacity: 0.26; }
+.lucd20-areaheight .ah-edge { stroke: #ffc107; fill: none; }
+.lucd20-areaheight .ah-gr { stroke: #ece6da; stroke-width: 2; fill: none; }
+.lucd20-areaheight .ah-fly { stroke: #b8b0a2; stroke-dasharray: 2 2; fill: none; }
+.lucd20-areaheight .ah-box { fill: #141218; stroke: #b8b0a2; stroke-dasharray: 3 2; }
+.lucd20-areaheight .ah-box.hit { stroke: #ffc107; stroke-width: 2; stroke-dasharray: none; }
+.lucd20-areaheight .ah-num { fill: #ece6da; font-weight: 700; }
+.lucd20-areaheight .ah-num.hit { fill: #ffc107; }
+.lucd20-areaheight .ah-org { fill: #ece6da; stroke: #141218; }
+.lucd20-areaheight .ah-src { fill: none; stroke: #ece6da; stroke-width: 2; }

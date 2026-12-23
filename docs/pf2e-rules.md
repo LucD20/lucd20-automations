@@ -1235,6 +1235,25 @@ Archives of Nethys didn't load for the tools). Settings: a new PF2e page
   one is raised. For spells later: `setAreaEffect(region, config)`.
   Test 82.
 
+### 20c. Height of effect areas (PLAN §34; v1.6.0)
+- Owner (2026-12-23): take 2d12's height placement and adapt it for PF2e.
+- PF2e has no full rules for areas in three dimensions; these are the readings used. Heights are counted in 5-ft
+  layers; a creature takes as many as its space is wide (PF2e leaves a Huge token's `depth` at 1), more if its
+  depth says so. One layer of one of its squares in the area is enough.
+  - **Burst**: from a corner, the same count up and down as sideways. On the ground a 20-ft burst reaches 20 ft up;
+    raised, it covers less ground.
+  - **Emanation**: from the creature's whole space, up and down too. At the height of the creature it is on.
+  - **Cone**: from the caster's height, 45° up and down as it is 45° to each side.
+  - **Line**: as tall as it is wide (5 ft), from the caster's height.
+  - A cone or line can be **aimed** up or down; its length counts the height, so it reaches less far across.
+  - **Cylinder**: from its base up, as tall as the spell's text says ("40-foot-tall"); no number, no limit.
+  - **Cube**: from its base up, as tall as wide. A flat square or a ring: no height, as before.
+- An area placed with Foundry's Regions tool, or before v1.6.0, has no height: every creature in its squares counts.
+- Kept on the region: `flags.lucd20-automations.height` `{ z, tall, slope }` (layers; slope in layers per square).
+  The area window's targets, the hover lines and lasting effects (20b: flying up out of an area leaves it) use it.
+  PF2e's and Foundry's own membership (`region.tokens`) doesn't.
+- Test 104.
+
 ### 33. Albatross Curse (spell 2)
 - Rules (PF2e data): +1 circumstance to attacks against the target by you
   and allies within 30 ft (PF2e's spell effect, predicate target:enemy and

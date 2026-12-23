@@ -5220,3 +5220,33 @@ chat column has `id="chat-log"`. With the stand-ins the sheet renders pixel-iden
 except the harness's own window frame.
 Not done: delegated chat listeners (the card's listeners are per render; the owner's DOM showed the click works);
 whether V14 loads module CSS in a cascade layer or still has `#chat-log` is not known here (both handled).
+
+## 34. PF2e: height while an area is placed (v1.6.0, owner 2026-12-23: "2d12 did an amazing 'area height placement', you should get from it, and adapt for 2e")
+
+Taken from the owner's `2d12` repository (its v0.0.931: `areaplace.mjs`, `areageom.mjs`, mockup
+`foundry/mockups/area-height-live`, side view A) and built as part of **Effect Areas** (`pf2eAreas`, option
+"Height", on, GM). Rules and details: ledger §20c; code `systems/pf2e/area-height.js` (pure geometry, the side
+view) and `area-place.js` (placing); test 104.
+
+Kept from 2d12: Q lowers and E raises; the filled squares are the ground covered at that height, a dashed edge the
+widest reach; a small bar with the height; the side view with who is hit, above or below and the distance; around a
+creature the area is at that creature's height; unseen creatures are never shown; only creatures the height reaches
+are targeted.
+
+Changed for PF2e:
+| 2d12 | Here | Why |
+|---|---|---|
+| Its own placement and squares | Foundry's `placeRegion` and PF2e's own squares; height only takes squares away | On its own level an area is exactly what PF2e draws (tested for bursts and emanations of 5–60 ft, cones in 8 directions, lines) |
+| Round bursts, 1-2-1 diagonals | PF2e's 5-10-5 count in three directions (a diagonal in all three 1.75, as PF2e's own helper) | One count for the map, the targets and the range |
+| Burst, Emanation, Line | Also cones, cylinders (as tall as the spell's text says, else no limit) and cubes | PF2e's shapes |
+| A Line stays level | Q / E aim a cone or line up or down; pointed at a creature you see it aims at that creature by itself | Flying casters and breath weapons |
+| Heights in squares | Feet | |
+| "Too far" can't be placed | The distance turns red, still placeable | PF2e doesn't stop it; feats change ranges |
+| The bar in its HUD, the side view over it | The bar over the hotbar, the side view to its right, faint under the pointer | Off the middle of the map |
+
+Not taken over: Line of Effect to the origin (2d12 refuses the spot), ties of a Line, "You too" (the area window
+already has "Include me").
+
+To check in Foundry **(verify)**: PF2e's blue fill shrinking while Q / E are pressed and staying so once placed
+(`_getCoveredGridSpaceOffsets` + `refreshGeometry`); Q / E not doing anything else while placing; the bar's place
+over the V14 hotbar; an emanation snapping to its caster (its base's x / y = the token's).

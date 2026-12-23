@@ -1,7 +1,8 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
-import { areaPoint, coverFromPoint, inShape, LEVELS } from "./cover.js";
+import { areaPoint, coverFromPoint, inShape, LEVELS, refreshRegions } from "./cover.js";
 import { sysId } from "./sys.js";
+import { enableAreaHeight, groundSquares, heightVerdict, offsetsOf, outline, stateOf } from "./area-place.js";
 import { conditionList, enableAreaEffects, initAreaEffects, setAreaEffect, VALUED } from "./area-effects.js";
 
 /**
@@ -12,6 +13,7 @@ import { conditionList, enableAreaEffects, initAreaEffects, setAreaEffect, VALUE
  *   widens) are targeted and set as the spell message's targets (Toolbelt's save rows read them).
  *   Toolbelt's own template targeting should be off.
  * - Hovering an area: a line from its origin to each creature in it you can see, with the cover it gets.
+ * - Height (rule 20c, area-place.js): placing an area with Q / E, a side view; creatures its height misses aren't in it.
  * - The exact reach: a light overlay of the area's shape with what walls cut off removed.
  */
 
@@ -24,21 +26,13 @@ const isArea = (doc) => !!doc?.flags?.[sysId()]?.areaShape && (doc.shapes?.lengt
 const remembered = () => { try { return JSON.parse(localStorage.getItem(STORE) ?? "{}"); } catch { return {}; } };
 const remember = (v) => { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch { /* private mode */ } };
 
-/** The grid squares a token occupies. */
-function offsetsOf(doc) {
-	const size = canvas.grid.size, out = [];
-	for (let i = 0; i < Math.max(1, Math.round(doc.width ?? 1)); i++) for (let j = 0; j < Math.max(1, Math.round(doc.height ?? 1)); j++) {
-		out.push(canvas.grid.getOffset({ x: doc.x + (i + 0.5) * size, y: doc.y + (j + 0.5) * size }));
-	}
-	return out;
-}
-
-/** Token documents in the area: by its (widened) squares; else Foundry's own membership. */
+/** Token documents in the area: by its (widened) squares, else Foundry's own membership; then by its height (rule 20c). */
 export function tokensInArea(region) {
 	const coverage = region.getCoverage?.();
 	const all = (canvas.tokens?.placeables ?? []).map((t) => t.document ?? t);
-	if (coverage) return all.filter((d) => offsetsOf(d).some((o) => coverage.covers(o)));
-	return [...(region.tokens ?? [])];
+	const flat = coverage ? all.filter((d) => offsetsOf(d).some((o) => coverage.covers(o))) : [...(region.tokens ?? [])];
+	const st = stateOf(region);
+	return st ? flat.filter((d) => heightVerdict(region, d, st).status === "hit") : flat;
 }
 
 /** Who the choice targets. */
@@ -213,7 +207,17 @@ function drawHover(region, hovered) {
 	const reach = new PIXI.Graphics();
 	let poly = null;
 	try { poly = reachPolygon(region); } catch { poly = null; }
-	if (poly?.points?.length) {
+	const low = airborne(region);
+	if (low) {
+		// In the air, or aimed up or down: the ground it covers, and its widest reach dashed.
+		const { covered } = region.getCoverage();
+		for (const o of low) {
+			const { x, y } = canvas.grid.getTopLeftPoint(o);
+			reach.beginFill(0xffe082, 0.07).drawRect(x, y, canvas.grid.size, canvas.grid.size).endFill();
+		}
+		outline(reach, low, { width: 2, alpha: 0.6 });
+		outline(reach, covered, { width: 2, alpha: 0.6, dashed: true });
+	} else if (poly?.points?.length) {
 		reach.beginFill(0xffe082, 0.07).lineStyle(2, 0xffc107, 0.6).drawPolygon(poly.points).endFill(); // v0.90.1: softer (owner: "light up too much")
 	} else {
 		const coverage = region.getCoverage?.();
@@ -235,6 +239,14 @@ function drawHover(region, hovered) {
 	}
 }
 
+/** The ground squares of an area whose height leaves some of its squares out; null when it covers all of them. */
+function airborne(region) {
+	const covered = region.getCoverage?.()?.covered;
+	if (!covered?.length || !stateOf(region)) return null;
+	const low = groundSquares(region, covered);
+	return low.length < covered.length ? low : null;
+}
+
 /** The area's shape with what walls cut off removed (Foundry's movement sweep from the origin, clipped). */
 export function reachPolygon(region) {
 	const origin = areaPoint(region);
@@ -251,7 +263,7 @@ function drawReach() {
 	reachLayer = ensure(reachLayer, canvas.regions?._highlights ?? canvas.interface);
 	for (const r of canvas.regions?.placeables ?? []) {
 		const doc = r.document ?? r;
-		if (!isArea(doc) || r.visible === false) continue;
+		if (!isArea(doc) || r.visible === false || airborne(doc)) continue;
 		let poly = null;
 		try { poly = reachPolygon(doc); } catch { poly = null; }
 		if (!poly?.points?.length) continue;
@@ -295,7 +307,8 @@ defineFeature({
 	settings: {
 		targeting: { kind: "boolean", default: true, scope: "world" },
 		hover: { kind: "boolean", default: true, scope: "client" },
-		reach: { kind: "boolean", default: true, scope: "client" }
+		reach: { kind: "boolean", default: true, scope: "client" },
+		height: { kind: "boolean", default: true, scope: "world" }
 	},
 
 	init(feature) {
@@ -303,6 +316,7 @@ defineFeature({
 	},
 
 	enable(feature) {
+		enableAreaHeight(feature);
 		enableAreaEffects(feature, (region, filter) => chooseTargets(region, filter, { hidden: true }));
 		feature.on("createRegion", (region, options, userId) => onCreateRegion(feature, region, options, userId).catch((err) => error("Area targeting failed.", err)));
 		feature.on("hoverRegion", (region, over) => { if (feature.get("hover")) { hovered = over ? (region.document ?? region) : null; drawHover(hovered, over); } });
@@ -329,10 +343,12 @@ defineFeature({
 			feature.on(hook, () => (feature.get("reach") ? redraw() : clear(reachLayer)));
 		}
 		redraw();
-		feature.onCleanup(() => { clear(hoverLayer); clear(reachLayer); });
+		refreshRegions();
+		feature.onCleanup(() => { clear(hoverLayer); clear(reachLayer); refreshRegions(); });
 	},
 
-	onSettingChange() {
+	onSettingChange(feature, key) {
+		if (key === "height") refreshRegions();
 		redraw();
 	}
 });

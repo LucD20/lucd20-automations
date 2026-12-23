@@ -160,7 +160,7 @@ export function enableAreaEffects(feature, pick) {
 	let timer = null;
 	const later = () => { clearTimeout(timer); timer = setTimeout(() => refresh().catch((err) => error("Area effects failed.", err)), 120); };
 	for (const hook of ["moveToken", "createToken", "deleteToken", "updateRegion"]) feature.on(hook, later);
-	feature.on("updateToken", (doc, change) => { if ("x" in (change ?? {}) || "y" in (change ?? {}) || "hidden" in (change ?? {})) later(); });
+	feature.on("updateToken", (doc, change) => { if ("x" in (change ?? {}) || "y" in (change ?? {}) || "elevation" in (change ?? {}) || "hidden" in (change ?? {})) later(); });
 	feature.on("preDeleteRegion", (region) => {
 		const e = game.user.isActiveGM ? effectOf(region) : null;
 		if (e?.leave) for (const u of Object.keys(e.applied ?? {})) unapply({ ...region, flags: region.flags, setFlag: null }, u).catch(() => {});

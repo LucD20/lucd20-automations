@@ -1380,11 +1380,12 @@
       },
       "pf2eAreas": {
         "Name": "Effect Areas",
-        "Hint": "Placing an area opens a small window: Enemies / Allies / All / None, include me, include neutral, remove the area after; the creatures in the area (counting squares partly behind wall ends, see Cover) are targeted and set on the spell's message for Toolbelt's save rows. Hovering an area shows the cover toward each creature in it; a light overlay shows exactly what the area reaches. \"Lasting effect\" (folded) keeps the area for a number of rounds and puts conditions on creatures inside: when placed, on entering, at the start or end of their turns, and optionally removes them on leaving. Replaces Toolbelt's template targeting (switch that option off).",
+        "Hint": "Placing an area opens a small window: Enemies / Allies / All / None, include me, include neutral, remove the area after; the creatures in the area (counting squares partly behind wall ends, see Cover) are targeted and set on the spell's message for Toolbelt's save rows. Hovering an area shows the cover toward each creature in it; a light overlay shows exactly what the area reaches. \"Lasting effect\" (folded) keeps the area for a number of rounds and puts conditions on creatures inside: when placed, on entering, at the start or end of their turns, and optionally removes them on leaving. While placing, Q and E lower and raise the area (or aim a cone or line down or up), with a side view when anything is off the ground; creatures above or below it aren't in it. Replaces Toolbelt's template targeting (switch that option off).",
         "Setting": {
           "targeting": { "Name": "Target window", "Hint": "Ask whom to target when an area is placed." },
           "hover": { "Name": "Cover on hover", "Hint": "While hovering an area, lines to the creatures in it with their cover (only you see them)." },
-          "reach": { "Name": "Exact reach", "Hint": "A light overlay of the area's shape with what walls cut off removed." }
+          "reach": { "Name": "Exact reach", "Hint": "A light overlay of the area's shape with what walls cut off removed." },
+          "height": { "Name": "Height", "Hint": "Q and E change an area's height while it is placed, and only creatures that height reaches are in it. Off: areas ignore elevation, as PF2e does." }
         }
       },
       "pf2ePunishingShove": {
@@ -2788,7 +2789,34 @@
         "Targets": { "enemies": "Enemies", "allies": "Allies", "both": "Both", "all": "All", "none": "None" },
         "Target": "Target",
         "Cancel": "Cancel",
-        "Choice": { "self": "Include me", "neutral": "Include neutral", "dismiss": "Remove the area after" }
+        "Choice": { "self": "Include me", "neutral": "Include neutral", "dismiss": "Remove the area after" },
+        "Height": {
+          "Height": "Height",
+          "Aim": "Aim at",
+          "Raise": "Raise (E)",
+          "Lower": "Lower (Q)",
+          "Ground": "ground",
+          "Up": "{n} {units} up",
+          "Down": "{n} {units} down",
+          "Of": "{name}: {height}",
+          "In": "{n} in it",
+          "CountAbove": "{n} above",
+          "CountBelow": "{n} below",
+          "NoGround": "no ground covered",
+          "SideView": "Side view",
+          "Origin": "Origin: {height}",
+          "From": "From: {height}",
+          "Hit": "In it",
+          "Above": "Above",
+          "Below": "Below",
+          "More": "and {n} more",
+          "Distance": "Distance {n} {units} ({parts})",
+          "DistanceOf": "Distance {n} of {range} {units} ({parts})",
+          "Across": "{n} across",
+          "PartUp": "{n} up",
+          "PartDown": "{n} down",
+          "ACreature": "A creature"
+        }
       },
       "Cover": {
         "Level": { "none": "No cover", "lesser": "Lesser cover", "standard": "Standard cover", "greater": "Greater cover" },

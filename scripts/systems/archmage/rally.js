@@ -3,6 +3,7 @@ import { defineFeature } from "../../core/registry.js";
 import { executeAsGM, onGMRequest } from "../../core/socket.js";
 import { addChatControl, refreshChatControls } from "../../core/chat-controls.js";
 import { d20For } from "./conditions.js";
+import { combatFor, mayActFor } from "./card.js";
 
 /**
  * 13th Age: Rally, Combat Assist, Fight in Spirit (PLAN §33.3 item 6). Three entries in the chat's
@@ -96,12 +97,13 @@ async function spendAssistOn(message) {
 /*  GM side                                     */
 /* -------------------------------------------- */
 
-async function rally({ tokenUuid }) {
-  const combat = game.combat;
+async function rally({ tokenUuid }, senderId) {
   const token = fromUuidSync(tokenUuid);
   const actor = token?.actor;
+  const combat = combatFor(actor);
   const combatant = combatantOf(combat, token);
   if (!combat?.started || !combatant) return { warn: "NotInCombat" };
+  if (!mayActFor(senderId, actor)) return { warn: "NotYours", name: token.name };
   if (has(actor, "dead") || hp(actor) <= 0) return { warn: "CannotRally", name: token.name };
   const data = combatant.getFlag(MODULE_ID, "amRally") ?? { count: 0 };
   if (data.failRound === combat.round) return { warn: "TryNextRound", name: token.name };
@@ -126,26 +128,28 @@ async function rally({ tokenUuid }) {
   return { ok: true, rallied: true };
 }
 
-async function assist({ fromUuid, toUuid }) {
+async function assist({ fromUuid, toUuid }, senderId) {
   const from = fromUuidSync(fromUuid);
   const to = fromUuidSync(toUuid);
-  if (!game.combat?.started || !from || !to?.actor) return { warn: "NotInCombat" };
+  const combat = combatFor(from?.actor);
+  if (!combat?.started || !from || !to?.actor) return { warn: "NotInCombat" };
+  if (!mayActFor(senderId, from.actor)) return { warn: "NotYours", name: from.name };
   if (assistEffects(to.actor).length) return { warn: "AlreadyAssisted", name: to.name };
   await to.actor.createEmbeddedDocuments("ActiveEffect", [{
     name: L("AssistEffect", { name: from.name }),
     img: "icons/svg/upgrade.svg",
     changes: [{ key: STATS.attack, type: "add", value: "2" }],
-    flags: { archmage: { duration: "Unknown" }, [MODULE_ID]: { amAssist: { from: from.name, combat: game.combat.id } } }
+    flags: { archmage: { duration: "Unknown" }, [MODULE_ID]: { amAssist: { from: from.name, combat: combat.id } } }
   }]);
   await post(from, L("AssistTitle", { name: from.name }), [{ cls: "lucd20-am-ok", text: L("AssistLine", { name: from.name, ally: to.name }) }]);
   return { ok: true };
 }
 
-async function spirit({ userId, toUuid, stat }, senderId) {
-  const combat = game.combat;
+async function spirit({ toUuid, stat }, senderId) {
   const to = fromUuidSync(toUuid);
-  const user = game.users.get(senderId) ?? game.users.get(userId);
-  if (!combat?.started || !to?.actor || !STATS[stat]) return { warn: "NotInCombat" };
+  const combat = combatFor(to?.actor);
+  const user = game.users.get(senderId);
+  if (!combat?.started || !user || !to?.actor || !STATS[stat]) return { warn: "NotInCombat" };
   const data = combat.getFlag(MODULE_ID, "amSpirit") ?? { used: false, rounds: {} };
   if (data.rounds?.[user.id] === combat.round) return { warn: "SpiritOncePerRound" };
   const value = data.used ? 1 : 2;
@@ -215,7 +219,7 @@ async function onAssist() {
 /* -------------------------------------------- */
 
 /** The encounter's combatant for this actor (its token's, for an unlinked token). */
-function combatantFor(actor, combat = game.combat) {
+function combatantFor(actor, combat = combatFor(actor)) {
   if (!actor || !combat) return null;
   return combat.combatants?.find(c => c.actor === actor) ?? combat.combatants?.find(c => c.actor?.uuid === actor.uuid) ?? null;
 }
@@ -225,7 +229,7 @@ function combatantFor(actor, combat = game.combat) {
  * null when Rally is off or the actor is not in a running encounter; else { count, free, failedThisRound }.
  */
 export function rallyState(actor) {
-  const combat = game.combat;
+  const combat = combatFor(actor);
   if (!active?.get("rally") || !combat?.started) return null;
   const combatant = combatantFor(actor, combat);
   if (!combatant) return null;
@@ -264,7 +268,7 @@ async function onSpirit() {
     rejectClose: false
   });
   if (!STATS[stat]) return;
-  return ask("archmageRally", { op: "spirit", userId: game.user.id, toUuid: target.document.uuid, stat });
+  return ask("archmageRally", { op: "spirit", toUuid: target.document.uuid, stat });
 }
 
 defineFeature({

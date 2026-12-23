@@ -2,15 +2,16 @@ import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { executeAsGM, onGMRequest } from "../../core/socket.js";
 import { shing } from "../../core/sound.js";
-import { markNoTrigger, takeNoTrigger } from "./card.js";
+import { markNoTrigger, takeNoTrigger, mountNoTrigger, cardTookMark, mayActFor, publicName, textWithNames, mountNames } from "./card.js";
 
 /**
  * 13th Age: Engagement and Opportunity Attacks (PLAN §33.3 item 6). On a square grid, hostile tokens
- * next to each other are engaged. In combat:
+ * next to each other are engaged; elevation counts like the map distance (one square up or down is still next to
+ * it, two aren't; a creature is as tall as it is wide). In combat:
  * - Moving away (a step that leaves the squares next to an engaged enemy) provokes an opportunity attack
  *   from that enemy, unless the mover teleports or disengaged from it this turn.
  * - A ranged attack or ranged spell (not close-quarters) provokes from every engaged enemy (2e).
- * - An enemy can't take one while stunned, helpless, unconscious, grabbed or dead, on its own turn, or
+ * - An enemy can't take one while stunned, helpless, unconscious, grabbed, charmed, confused or dead, on its own turn, or
  *   twice against the same creature in one turn.
  * - While a token is dragged, the enemies the planned move would provoke get a "!" and an arrow (as the
  *   D&D 4e warning; players only see marks for enemies they can see).
@@ -25,7 +26,7 @@ const L = (key, data) => localize(`LUCD20.Archmage.Engagement.${key}`, data);
 const esc = v => Handlebars.escapeExpression(String(v ?? ""));
 const COLOR = 0xff5a3d;
 const SAFE_ACTIONS = ["blink", "teleport", "displace"];
-const NO_OA = ["dead", "unconscious", "helpless", "stunned", "grabbed"];
+const NO_OA = ["dead", "unconscious", "helpless", "stunned", "grabbed", "charmed", "confused"];
 const FLAG_CARD = "amOpportunity";
 const state = { feature: null, layer: null, serial: 0, marked: new Set() };
 
@@ -33,17 +34,24 @@ const state = { feature: null, layer: null, serial: 0, marked: new Set() };
 /*  Geometry                                    */
 /* -------------------------------------------- */
 
-function footprintAt(x, y, width, height) {
+/** An elevation in grid squares. */
+const levelOf = elevation => (Number(elevation) || 0) / (Number(canvas.grid.distance) || 1);
+/** The squares a token fills, and the levels: it is taken to be as tall as it is wide. */
+function footprintAt(x, y, width, height, elevation) {
   const size = canvas.grid.size;
+  const z0 = Math.round(levelOf(elevation));
   const x0 = Math.round(x / size), y0 = Math.round(y / size);
-  return { x0, y0, x1: x0 + Math.max(1, Math.round(width)) - 1, y1: y0 + Math.max(1, Math.round(height)) - 1 };
+  return { x0, y0, x1: x0 + Math.max(1, Math.round(width)) - 1, y1: y0 + Math.max(1, Math.round(height)) - 1,
+    z0, z1: z0 + Math.max(1, Math.round(width), Math.round(height)) - 1 };
 }
-const fpOf = doc => footprintAt(doc.x, doc.y, doc.width, doc.height);
+const fpOf = doc => footprintAt(doc.x, doc.y, doc.width, doc.height, doc.elevation);
 function adjacent(a, b) {
   const dx = Math.max(0, b.x0 - a.x1, a.x0 - b.x1);
   const dy = Math.max(0, b.y0 - a.y1, a.y0 - b.y1);
-  return Math.max(dx, dy) === 1;
+  const dz = Math.max(0, b.z0 - a.z1, a.z0 - b.z1);
+  return Math.max(dx, dy, dz) <= 1; // in the same square too
 }
+/** The path square by square. A waypoint without an elevation keeps the one before. */
 function gridSteps(origin, waypoints) {
   const size = canvas.grid.size;
   const steps = [];
@@ -51,9 +59,11 @@ function gridSteps(origin, waypoints) {
   for (const wp of waypoints) {
     const ax = Math.round(prev.x / size), ay = Math.round(prev.y / size);
     const bx = Math.round(wp.x / size), by = Math.round(wp.y / size);
-    const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-    for (let i = 1; i <= n; i++) steps.push({ x: (ax + Math.round(((bx - ax) * i) / n)) * size, y: (ay + Math.round(((by - ay) * i) / n)) * size, action: wp.action });
-    prev = wp;
+    const from = Number(prev.elevation) || 0, to = Number(wp.elevation ?? from) || 0;
+    const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), Math.ceil(Math.abs(levelOf(to - from))));
+    for (let i = 1; i <= n; i++) steps.push({ x: (ax + Math.round(((bx - ax) * i) / n)) * size, y: (ay + Math.round(((by - ay) * i) / n)) * size,
+      elevation: from + ((to - from) * i) / n, action: wp.action });
+    prev = { x: wp.x, y: wp.y, elevation: to };
   }
   return steps;
 }
@@ -79,6 +89,9 @@ function disengagedFrom(mover) {
   const data = combatantOf(mover)?.getFlag?.(MODULE_ID, "amDisengaged");
   return data?.turn === turnKey() ? new Set(data.from ?? []) : new Set();
 }
+
+/** Did this creature disengage from someone this turn? */
+export const hasDisengaged = token => disengagedFrom(token).size > 0;
 
 export function canTakeOpportunity(threat, mover) {
   const actor = threat?.actor;
@@ -110,9 +123,9 @@ export function provokedAlong(mover, origin, waypoints, { visibleOnly = false } 
   const threats = canvas.tokens.placeables.filter(t => t !== mover && areEnemies(mover, t) && !free.has(t.id)
     && canTakeOpportunity(t, mover) && (!visibleOnly || t.visible));
   if (!threats.length) return provoked;
-  let from = origin;
-  for (const step of gridSteps(origin, waypoints)) {
-    const fpFrom = footprintAt(from.x, from.y, w, h), fpTo = footprintAt(step.x, step.y, w, h);
+  let from = { x: origin.x, y: origin.y, elevation: origin.elevation ?? mover.document.elevation };
+  for (const step of gridSteps(from, waypoints)) {
+    const fpFrom = footprintAt(from.x, from.y, w, h, from.elevation), fpTo = footprintAt(step.x, step.y, w, h, step.elevation);
     if (!SAFE_ACTIONS.includes(step.action)) {
       for (const t of threats) {
         if (provoked.has(t)) continue;
@@ -133,6 +146,8 @@ export function isRanged(item) {
   if (range.includes("ranged")) return true;
   return item.type === "action" && /^R:\s/.test(item.name ?? "");
 }
+/** A close-quarters attack, by its range or a monster's "CQ:" / "C:" name. */
+const isClose = item => /close|cq\b/i.test(String(item?.system?.range?.value ?? "")) || /^CQ?:\s/.test(item?.name ?? "");
 
 /* -------------------------------------------- */
 /*  Warning while dragging                      */
@@ -218,44 +233,59 @@ async function postCard(threat, mover, reason) {
   if (pairs.has(pair)) return;
   pairs.add(pair);
   await game.combat?.setFlag?.(MODULE_ID, "amOA", { turn: turnKey(), pairs: [...pairs] });
-  // The enemy's players see the card, unless the mover is a hidden token (then the GM only).
+  // The enemy's players see the card, unless the mover is a hidden token (then the GM only); names as Chat Cards.
   const whisper = mover.document.hidden ? game.users.filter(u => u.isGM).map(u => u.id) : ownersOf(threat.actor);
   await ChatMessage.create({
-    speaker: { alias: threat.name },
+    speaker: { alias: publicName(threat.document) },
     whisper,
     content: `<div class="lucd20-am-turn lucd20-am-oa"><header><i class="fa-solid fa-triangle-exclamation"></i> ${esc(L("Title"))}</header>
-      <p>${esc(L(reason === "ranged" ? "Ranged" : "Moved", { threat: threat.name, mover: mover.name }))}</p>
+      <p>${textWithNames(marks => L(reason === "ranged" ? "Ranged" : "Moved", marks), { threat: threat.document, mover: mover.document })}</p>
       <div class="lucd20-am-oa-buttons"><button type="button" data-lucd20-oa="attack"><i class="fa-solid fa-sword"></i> ${esc(L("Attack"))}</button>
       <button type="button" data-lucd20-oa="pass">${esc(L("Pass"))}</button></div></div>`,
     flags: { [MODULE_ID]: { [FLAG_CARD]: { threat: threat.document.uuid, mover: mover.document.uuid, done: false } } }
   });
 }
 
-/** The melee attack an opportunity attack uses: a monster's first melee action, a PC's basic melee attack. */
+/**
+ * The melee attack an opportunity attack uses: a monster's first melee action (else its first close-quarters one),
+ * a PC's basic melee attack (else an at-will melee power: limited-use ones can't be used).
+ */
 export function opportunityItem(actor) {
   const items = [...(actor?.items ?? [])];
   if (actor?.type === "npc") {
-    return items.find(i => i.type === "action" && !/^[RC]:\s/.test(i.name ?? "") && !isRanged(i)) ?? null;
+    const actions = items.filter(i => i.type === "action" && !isRanged(i));
+    return actions.find(i => !isClose(i)) ?? actions[0] ?? null;
   }
   const powers = items.filter(i => i.type === "power");
   return powers.find(i => /melee/i.test(i.name) && /basic/i.test(i.name))
-    ?? powers.find(i => /melee/i.test(String(i.system?.range?.value ?? "")) && !isRanged(i))
+    ?? powers.find(i => /melee/i.test(String(i.system?.range?.value ?? "")) && !isRanged(i) && ["", "at-will"].includes(i.system?.powerUsage?.value ?? ""))
     ?? null;
 }
 
+/** false when nothing came of it (no attack, or the attack was called off): the card stays open. */
 async function onCardButton(message, action) {
   const data = message.getFlag(MODULE_ID, FLAG_CARD);
-  if (!data || data.done) return;
+  if (!data || data.done) return true;
   if (action === "attack") {
     const threat = fromUuidSync(data.threat);
     const mover = fromUuidSync(data.mover);
     const item = opportunityItem(threat?.actor);
-    if (!item) return ui.notifications.warn(L("NoAttack", { name: threat?.name ?? "" }));
+    if (!item) {
+      ui.notifications.warn(L("NoAttack", { name: threat?.name ?? "" }));
+      return false;
+    }
     mover?.object?.setTarget?.(true, { releaseOthers: true, groupSelection: false });
     markNoTrigger(threat.actor);
-    await item.roll();
+    try {
+      await item.roll();
+    } catch (err) {
+      takeNoTrigger(threat.actor.uuid);
+      throw err;
+    }
+    if (!(await cardTookMark(threat.actor))) return false;
   }
   await executeAsGM("archmageOADone", { id: message.id, used: action === "attack" });
+  return true;
 }
 
 /* -------------------------------------------- */
@@ -311,10 +341,10 @@ defineFeature({
   },
 
   init() {
-    onGMRequest("archmageOADone", async ({ id, used }) => {
+    onGMRequest("archmageOADone", async ({ id, used }, senderId) => {
       const message = game.messages.get(id);
       const data = message?.getFlag(MODULE_ID, FLAG_CARD);
-      if (!data || data.done) return false;
+      if (!data || data.done || !mayActFor(senderId, fromUuidSync(data.threat)?.actor)) return false;
       await message.setFlag(MODULE_ID, FLAG_CARD, { ...data, done: true, used });
       return true;
     });
@@ -323,11 +353,9 @@ defineFeature({
   enable(feature) {
     state.feature = feature;
     feature.on("moveToken", onMoveToken);
+    mountNoTrigger(feature);
+    mountNames(feature);
     feature.on("createChatMessage", message => {
-      // The roller's client marks a no-trigger attack (rolled from an opportunity card) on its card.
-      if (message.isAuthor && message.flags?.archmage?.actor && takeNoTrigger(message.flags.archmage.actor)) {
-        message.setFlag(MODULE_ID, "noTrigger", true).catch(() => {});
-      }
       onMessage(message).catch(err => error("archmageEngagement failed.", err));
     });
     feature.on("renderChatMessageHTML", (message, html) => {
@@ -342,7 +370,10 @@ defineFeature({
         button.addEventListener("click", event => {
           event.preventDefault();
           button.disabled = true;
-          onCardButton(message, button.dataset.lucd20Oa).catch(err => error("archmageEngagement: card failed.", err));
+          onCardButton(message, button.dataset.lucd20Oa).then(done => { if (!done) button.disabled = false; }).catch(err => {
+            button.disabled = false;
+            error("archmageEngagement: card failed.", err);
+          });
         });
       }
       if (data.done) root?.querySelector(".lucd20-am-oa")?.classList.add(data.used ? "lucd20-am-oa-used" : "lucd20-am-oa-passed");
@@ -363,7 +394,8 @@ defineFeature({
       feature.wrap(ActorClass.prototype, "rollDisengage", function (original, ...args) {
         if (state.feature?.get("disengageHint")) {
           const token = this.getActiveTokens?.()?.[0];
-          const count = token ? engagedWith(token).length : 0;
+          // Players hear only of enemies they can see.
+          const count = token ? engagedWith(token).filter(t => game.user.isGM || (!t.document.hidden && t.visible !== false)).length : 0;
           if (count > 0) ui.notifications.info(L("DisengageHint", { count, penalty: Math.max(0, count - 1) }));
         }
         return original(...args);
@@ -384,4 +416,4 @@ defineFeature({
   }
 });
 
-export const _test = { onPath, onMoveToken, onMessage, state, clear };
+export const _test = { onPath, onMoveToken, onMessage, onCardButton, state, clear };

@@ -15,7 +15,15 @@ const assert = require("assert");
     const out = {};
     CONFIG.ARCHMAGE = { is2e: true };
     game.user.isActiveGM = true;
-    const flagged = o => Object.assign(o, { getFlag(ns, k) { return this.flags?.[ns]?.[k]; }, async setFlag(ns, k, v) { ((this.flags ??= {})[ns] ??= {})[k] = v; } });
+    const expand = v => {
+      // As Foundry: keys with dots become nested objects (PLAN §26.6).
+      if (Array.isArray(v)) return v.map(expand);
+      if (!v || typeof v !== "object") return v;
+      const o = {};
+      for (const [k, x] of Object.entries(v)) foundry.utils.setProperty(o, k, expand(x));
+      return o;
+    };
+    const flagged = o => Object.assign(o, { getFlag(ns, k) { return this.flags?.[ns]?.[k]; }, async setFlag(ns, k, v) { ((this.flags ??= {})[ns] ??= {})[k] = expand(v); } });
     class ItemArchmage {
       constructor(d) { Object.assign(this, d); }
       async resolveMaxQuantity() { return this.system?.maxQuantity?.value ?? null; }
@@ -45,7 +53,7 @@ const assert = require("assert");
     for (const item of [missiles, missiles, breath, breath, breath, bite, bite, smite, smite, strike, strike]) await item.roll();
     out.rolled = [...window.__rolled];
     out.asked = [...window.__asked];
-    out.uses = { ...game.combat.flags[M].amUses };
+    out.uses = Object.fromEntries(game.combat.flags[M].amUses.map(u => [u.item, u.count]));
     window.__confirm = true;
     window.__rolled = [];
     await missiles.roll();

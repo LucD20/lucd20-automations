@@ -82,19 +82,21 @@ async function setupMocks(page) {
   // Re-render keeps one control
   await page.evaluate(() => __rerenderTracker());
   await page.waitForTimeout(60);
-  assert.strictEqual(await page.$$eval(".lucd20-move-mode", e => e.length), 1, "control survives a re-draw");
+  assert.strictEqual(await page.$$eval("#combat .lucd20-move-mode", e => e.length), 1, "control survives a re-draw");
+  // The docked tracker (Combat Tracker Window) gets the control in its footer too.
+  assert.strictEqual(await page.$$eval("#lucd20-tracker .encounter-controls .lucd20-move-mode", e => e.length), 1, "control in the docked tracker");
   // Toggle → free
-  await page.click(".lucd20-move-mode");
+  await page.click("#combat .lucd20-move-mode");
   await page.waitForTimeout(80);
   assert.ok(await page.evaluate(() => __combat.getFlag("lucd20-automations", "freeMovement")), "toggled to free");
-  assert.strictEqual(await page.$eval(".lucd20-move-mode", e => e.dataset.state), "free");
+  assert.strictEqual(await page.$eval("#combat .lucd20-move-mode", e => e.dataset.state), "free");
   await page.screenshot({ path: `${out}/p15-tracker-free.png`, clip: { x: 690, y: 0, width: 310, height: 120 } });
-  await page.click(".lucd20-move-mode");
+  await page.click("#combat .lucd20-move-mode");
   await page.waitForTimeout(80);
   await set(page, "pauseNotifier_enabled", true);
   await set(page, "combatMovement_enabled", false);
   await page.waitForTimeout(60);
-  assert.strictEqual(await page.$$eval(".lucd20-move-mode", e => e.length), 0, "control removed when off");
+  assert.strictEqual(await page.$$eval("#combat .lucd20-move-mode", e => e.length), 0, "control removed when off");
 
   // ---------- Player ----------
   page = await open("gm=0");

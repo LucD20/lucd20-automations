@@ -14,3 +14,6 @@ import "./triggers.js";
 import "./threshold.js";
 import "./cards.js";
 import "./sheet.js";
+import "./encounter-report.js";
+import "./message-rolls.js";
+import "./tracker.js";

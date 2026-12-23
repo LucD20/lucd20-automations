@@ -183,6 +183,48 @@ default** (owner's decision, Q6); can be locked with Force Client Settings.
   work. The pop-out waits ~150 ms after the encounter is created so Foundry
   finishes re-drawing the tracker first (that fixed v0.16.0 showing nothing;
   owner confirmed). The temporary console logging was removed in v0.20.1.
+- **v1.6.0 — docked tracker (owner 2026-12-16: "the encounter detach needs
+  some work … a normal version and a collapsed version (current and 1-2 next),
+  more condensed buttons. The pf2e hud does a good job, make it work with
+  other systems; a default version that can be adapted to any hud we make").**
+  New option **Style**: *Docked tracker* (default) or *Foundry's pop-out* (the
+  behaviour above, kept). The docked tracker (`features/combat-tracker-window/`
+  `hud.js`) is modelled on PF2e HUD's tracker (reonZ/pf2e-hud,
+  `src/hud/tracker.ts`: a panel in Foundry's right column, `#ui-right-column-1`,
+  at the bottom, 17em wide, collapsed = current + next):
+  - Not a window: a panel in `#interface` at the bottom right against the
+    sidebar's left edge, above the 4e HUD band (or any `[data-lucd20-band]`).
+    Shown while the viewed combat has combatants (players: one they can see),
+    gone when it ends. Dragged by the round label; double-click puts it back
+    (place and size remembered per browser, localStorage).
+  - **Full**: every combatant, scrolls to keep the current one in view.
+    **Collapsed**: the current combatant + the next 1–3 (option, default 2),
+    defeated skipped, a dashed line where the next round starts; for a
+    player whose current combatant is hidden, it starts from the next one
+    they see.
+  - Row: token image ringed in its disposition colour (party colour for PCs),
+    name, initiative (or a d20 to roll your own), HP (+temp) coloured by
+    health; other users' targets as dots. Second line: system extras; on hover
+    the row's buttons replace it (GM: hide, defeated; all: target, ping).
+    Click = select (own) and pan; double-click = sheet (observer).
+  - GM header: previous round / turn, End, next turn / round (Begin before the
+    start); footer: roll all, roll NPCs, reset, round, size. Collapsed: only
+    previous / next turn. Players: roll their own initiative, End Turn on
+    their turn. Combat Movement's icon sits in the footer.
+  - Never leaks: players get no hidden combatants and HP only for actors they
+    can observe.
+  - **Adapters** (`core/tracker-adapters.js`): what only a system knows.
+    PF2e: steps aside while PF2e HUD's tracker (`#pf2e-hud-tracker`) shows;
+    "Unknown" for unrevealed names (system's name-visibility setting). 4e:
+    the Action Tracker pips under each name (click to toggle). 13th Age: the
+    escalation die beside the round (`game.archmage.ArchmageUtility.getEscalation`,
+    else round − 1 + `edOffset`). A future system HUD registers its own.
+  - (verify) in V14: the panel above the canvas and under windows (z-index 31),
+    chat notifications pushed above it (`padding-bottom` on `#chat-notifications`),
+    token hover from the rows (`_onHoverIn`), `canvas.ping`, defeated status
+    toggle, the 13th Age escalation helper path. Harness: `test107.js`
+    (was `test104.js` on its own branch).
+  - Merged into the 13th Age audit line in v1.7.0 (owner 2026-12-22: "Merge tracker window").
 
 #### Combat Movement — `combatMovement`
 *Replaces part of Monk's TokenBar.* ✅ v0.17.0 · GM only, no options.
@@ -868,7 +910,7 @@ For each phase: agree on details → build → owner tests in Foundry → next.
 | 11 | PF2e Search + Hazard Detection | ✅ v0.13.0 |
 | 12 | Next-pass prep: catalog entries + Scenes & Sound category, Turn Announcer rounds, Lock Combat Toggle | ✅ v0.14.0 |
 | 13 | Defeat at 0 HP, Hidden Until Started | ✅ v0.15.0 |
-| 14 | Combat Tracker Window | ✅ v0.16.0 |
+| 14 | Combat Tracker Window | ✅ v0.16.0; docked tracker v1.6.0 |
 | 15 | Combat Movement, Paused Movement Notice (shared movement block) | ✅ v0.17.0 |
 | 16 | Active Effect Highlight, Scene Navigation, Scene Palette | ✅ v0.18.0 |
 | 17 | Hidden Track Names | ✅ v0.19.0 |
@@ -4915,7 +4957,7 @@ in spirit, end of battle and the arc, usage rules, monster triggers, HP-threshol
   d20s). The saves Turn Automation rolls use 2d20kl too (`d20For`). Not covered: skill checks, the
   system's own save / recovery buttons.
 - **Hindered, stunned, charmed:** `ItemArchmage#roll` is wrapped. Stunned: anything asks first (a
-  successful start-of-turn save allows one action). Charmed: attacks ask first. Hindered: a basic
+  successful start-of-turn save allows one action). Charmed: attacks ask first (it ends when attacked: §33.25). Hindered: a basic
   attack (name with "basic"; a monster's first melee action) goes through as a no-trigger attack;
   anything else asks first. Asking, not blocking: the GM and players keep the last word.
 - **Stuck, grabbed:** players can't move the token (core `movement-block`; the GM can, for a
@@ -5221,12 +5263,139 @@ except the harness's own window frame.
 Not done: delegated chat listeners (the card's listeners are per render; the owner's DOM showed the click works);
 whether V14 loads module CSS in a cascade layer or still has `#chat-log` is not known here (both handled).
 
-## 34. PF2e: height while an area is placed (v1.6.0, owner 2026-12-23: "2d12 did an amazing 'area height placement', you should get from it, and adapt for 2e")
+### 33.22 Audit, first batch of fixes (v1.5.2, owner 2026-12-22: "Fix the first batch")
+
+The 13th Age code was audited (five auditors, then four independent ones checking every finding against the
+code and the Hero Core book). Not seen in Foundry: "check" marks what the owner has to confirm there.
+
+Fixed:
+- **UUIDs as flag keys** (§26.6 again): `amUses` is now `[{ item, count }]`, `amInvisible` `[{ target, roll,
+  missed }]`. Before, monster N/battle, 2 per arc and the invisible 50% miss most likely never worked. The
+  mocks of tests 96 and 99 now expand dotted keys as Foundry does.
+- **Mooks:** overflow is dealt one step after the other, and a hit landing while our own write is under way is
+  added back; Apply waits for it before the next target. A hidden mook's damage no longer spills into the mob.
+- **Apply / Undo:** one request after the other on the active GM's client (no double damage). Undo takes back
+  differences (`dhp`, `dtemp`, the mob's overflow in `others`), so later damage and healing stay; never above
+  the maximum. Undo goes through the active GM (`archmageUndo`). Cards applied before 1.5.2 undo the old way.
+- **HP thresholds** are read from the Target row, or another row worded "target / enemy / creature with N hp or
+  fewer" (trigger, monster attack line, spell level); never from Hit, Miss or natural-roll rows. "34* hp" is the
+  bard's table at the caster's level: with the table setting empty it is only checked for a level 1 caster.
+- **`onTurns`** (shared with PF2e) tells each turn's start and end once per round: Previous / Next Turn, or a
+  combatant added above the current one, repeats nothing.
+- **Sheet:** a redraw waits while a field is being typed in or a text editor is open (our buttons redraw at once).
+- **Leaks:** the Disengage hint counts only enemies the player can see; the system's target names are cut from the
+  Target row by position, not by looking for the names ("Goblin (1)", renamed, deleted).
+
+The findings left open here were fixed in v1.5.3 (§33.23, medium) and v1.5.4 (§33.24, the rest).
+- "Charmed ends when an enemy attacks you" (§33.3 item 3): built in v1.5.6 (§33.25).
+
+To check in Foundry: `game.combat.getFlag("lucd20-automations", "amUses")` after a monster action is a list and
+the next use past the limit asks; deleting the current combatant (the next creature may get no start and no end of
+turn); a mook below 0 from the token HUD or the system's damage menu spills over (is HP clamped at 0?); an
+Observer can switch sheet tabs; a long chat log keeps its order after a reload with Chat Cards on; a text
+editor on the sheet saves and closes; recharge on Recharge/Desperate powers.
+
+### 33.23 Audit, medium batch (v1.5.3, owner 2026-12-22: "Fix the medium batch")
+
+- **×2 on a crit** is triple damage, not quadruple; the vulnerability bonus is added once whatever the multiple.
+- **Vulnerability on a miss:** added although the miss deals nothing else, when the attack deals damage on a hit. An
+  attack that deals no damage at all gets no bonus (owner, 2026-12-22: "No bonus, keep it").
+- **"Miss: Half damage"** is applied (half of the Hit row's damage, rounded up). It was not automated before.
+- **Hit or miss is settled when the card appears** (message flag `archmageOutcome`, a list per attack roll: target,
+  hit, under the HP threshold; never a defense, players can read flags); after Retarget, the changed rolls again. When the defense
+  has changed since, the GM's row leaves it out. Vulnerability and resistance are still read when applied.
+- **Roll damage** shows while a target needs a formula: a half-damage miss, or a row no roll decides ("Always").
+- **Automatic mode** waits for the roller's client (flag `archmageReady`, after its invisible roll and no-trigger
+  mark; `addCheck` in card.js), at most 4 seconds.
+- **Mobs:** bodies hidden by Defeat at 0 HP count, and so do dead mooks deleted during a started combat (combat flag
+  `amMookGone`). Overflow still carries on when the struck mook is hidden first.
+- **Encounter Report:** a 13th Age adapter (`archmage/encounter-report.js`): Apply, Chat Cards, the mob's overflow and
+  ongoing damage name their source. NPC HP is counted down to 0 only. The system's own damage menu gives no source:
+  still "missed". Undo shows as healing without a source; the damage stays counted.
+- **Encounter Report, every system:** attacks, saves, natural 20s and moves were added up as damage without an amount,
+  which made that creature's numbers NaN.
+- **Dark theme:** totals, formulas and labels on a lit row in dark ink. **Sheet, Edit mode:** a click in an ability
+  score no longer rolls it; one field for the HP maximum (in the rail).
+
+To check in Foundry: automatic mode with an invisible target; "Miss: Half damage" cards; the ability circles in Edit
+mode; the Encounter Report's 13th Age names after a fight with an unlinked monster; deleting dead mooks in a fight
+(does the mob keep its count?).
+
+Known limits: new mooks of the same actor dropped into the same fight count with its deleted bodies; a body deleted
+while the GM views another combat is not kept; an attack that misses by the invisible roll is a hit in the report's
+attack count; an Apply that takes over 2 seconds to write can end up as "missed" damage.
+
+### 33.24 Audit, the rest (v1.5.4, owner 2026-12-22: "Fix the smaller ones")
+
+- **Resistance and vulnerability texts:** lists ("fire and cold 16+", "damage 16+ to fire, holy, and necro"); plain
+  "damage N+" is all damage; "necro" and "negative energy" are one type (`canonType`). A row's damage is the roll the
+  text calls damage, not simply its first.
+- **Apply:** each target is recorded as soon as it is applied, so a failure keeps the others' Undo and leaves the
+  failed row open; targets nothing happens to are not marked applied; a request without a sender is refused.
+- **Names on our other cards** (opportunity attack, threshold, summary, mook overflow) follow Chat Cards: "Unknown
+  creature" is stored when the token's name display hides the name, and the GM's (and owner's) client puts the name back
+  when it draws the card (`nameHTML`, `mountNames` in card.js). What a target resists or is vulnerable to is
+  never in a summary a player gets: the GMs get a card of their own. Turn cards still name combatants, as the combat tracker does.
+- **Chat Cards:** a trigger row lights only for rolls it does something for (not no-trigger, invisible, over the HP
+  threshold; players: not for hidden targets); heroes are always named; Roll damage pressed by two people keeps the first
+  roll; the cards in the log follow Apply being switched on or off; a card applied by the summary button reads "applied";
+  the HP preview follows the creature; one mook at half HP isn't called staggered; the fade is measured when the chat is
+  shown; only messages in the log are drawn again; Retarget rolls for new invisible targets, checks the HP threshold
+  again, and says when there are more rolls than targets.
+- **Opportunity attacks:** called off (or no attack possible), the card stays open and the next attack keeps its riders;
+  charmed and confused creatures get none; stepping into an enemy's square isn't leaving; "CQ:" actions are told
+  apart, and a monster with no melee attack uses its first close-quarters one; a PC without a basic melee attack gets
+  an at-will melee power, never a limited one; only the enemy's player or the GM can close the card.
+- **Conditions:** the no-trigger mark of a hindered creature's basic attack no longer needs Engagement; a grabbed hero can
+  move after a successful disengage that turn; no confused card for the dying or dead.
+- **Turns:** no saves after ongoing damage killed the creature; feats that let a hero die later (two-thirds, 75%) are
+  read from the active feats' text (`deathShare`), on the sheet too. `onTurns` (PF2e as well): when the combatant whose
+  turn it is gets removed, the next one gets its start and end of turn.
+- **Several encounters:** uses, staggered / death triggers, rally and assist go to the encounter the creature is in
+  (`combatFor`). Rally and assist check that the sender owns the character.
+- **Per-battle resources** are reset when a hero joins an encounter that hasn't begun, so bravado from the initiative
+  roll stays; at round 1 only for heroes not reset since their last battle.
+- **Battle card:** after a full heal-up its count buttons change nothing. **Triggers:** two sentences of equal length in
+  one ability both fire.
+- **Dice Stats and the Encounter Report's natural 20s** read the dice inside power cards (`core/message-rolls.js`, a
+  reader per system). A GM's roll against a hidden token goes to the GM-only pool.
+- **Sheet:** ▲/▼ for effects of V14's `type: "add"`; collapsed rows leave out GM secrets for observers and read entities and
+  `@UUID` links; attack bonuses with `max()`, pools and extra dice; an emptied number field goes back (temporary HP: 0);
+  Edit mode shows and saves the stored name, kin, class and level, not what effects make of them; right numbers in the
+  One Unique Thing; tabs wrap in a narrow window; Temp HP tooltip; quick off / on stays registered; observers can use the
+  tabs even if Foundry disables buttons.
+
+To check in Foundry: calling off an opportunity attack (say No to a question) leaves its card open, and a normal one
+closes it; deleting the creature whose turn it is starts the next one's turn once; a hidden-name token's cards read
+"Unknown creature" for players and the name for the GM; a barbarian's or sorcerer's later death is read from the feat.
+
+**Elevation counts for engagement** (v1.5.5, owner 2026-12-22: "Use elevation"): measured in grid squares like the map
+distance. One square up or down is still engaged, two aren't; a creature is as tall as it is wide. Moving up or down out
+of reach provokes as any move away does. Shooting into melee, the ranged-attack provocation and Disengage follow it.
+To check in Foundry: changing the elevation (Token HUD, the elevation keys, dragging) posts the opportunity attack card
+when it takes the token out of an enemy's reach.
+
+Not proven, not changed: the last
+skull gained by dropping to 0 HP; the Recharge/Desperate button on the sheet.
+
+### 33.25 Charmed ends when an enemy attacks (v1.5.6, owner 2026-12-22: "Build 'charmed ends when an enemy attacks'")
+
+- Part of Conditions (option "Charmed ends when attacked", on). When an attack card appears, the active GM's client
+  removes Charmed from every target that got an attack roll from an enemy, hit or miss, and posts a line in the chat
+  (GM only for a hidden token; "Unknown creature" when the name is hidden).
+- Enemy: friendly against hostile, as for engagement. An ally's or a neutral creature's attack ends nothing.
+- A charm the attack itself puts on stays: only the effects there when the card appeared are removed. An effect that is
+  more than Charmed loses only that part. Retarget: the new targets lose it too; the old ones don't get it back, nor
+  does Undo restore it (the attack was made).
+- Damage without an attack roll (ongoing, HP typed in) ends nothing.
+- Numbered 1.5.6 because v1.6.0 (2026-12-16) is the Combat Tracker Window from another branch; merged in v1.7.0.
+
+## 34. PF2e: height while an area is placed (v1.8.0, owner 2026-12-23: "2d12 did an amazing 'area height placement', you should get from it, and adapt for 2e")
 
 Taken from the owner's `2d12` repository (its v0.0.931: `areaplace.mjs`, `areageom.mjs`, mockup
 `foundry/mockups/area-height-live`, side view A) and built as part of **Effect Areas** (`pf2eAreas`, option
 "Height", on, GM). Rules and details: ledger §20c; code `systems/pf2e/area-height.js` (pure geometry, the side
-view) and `area-place.js` (placing); test 104.
+view) and `area-place.js` (placing); test 108.
 
 Kept from 2d12: Q lowers and E raises; the filled squares are the ground covered at that height, a dashed edge the
 widest reach; a small bar with the height; the side view with who is hit, above or below and the distance; around a

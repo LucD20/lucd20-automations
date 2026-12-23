@@ -125,7 +125,7 @@
     "Feature": {
       "archmageApply": {
         "Name": "Apply Attack Results",
-        "Hint": "An \"Apply to targets\" button on every attack card that had targets (GM and the attacker). For each target: the Hit damage (doubled on a crit), the Miss damage, nothing on a natural 1; 2e vulnerability adds 2 × the attacker's level (3 × on a crit, the level once for mooks and weaklings); resistance in the monster's Resistance field (\"fire 16+\") halves the damage when the natural roll is lower. Conditions and ongoing damage from the Hit or Miss line and from trigger lines the system lit up go to the right targets with their duration. A summary card with Undo for the GM.",
+        "Hint": "An \"Apply to targets\" button on every attack card that had targets (GM and the attacker). For each target: the Hit damage (doubled on a crit), the Miss damage (\"Half damage\" too), nothing on a natural 1; 2e vulnerability adds 2 × the attacker's level, also on a miss (3 × on a crit, the level once for mooks and weaklings); resistance in the monster's Resistance field (\"fire 16+\") halves the damage when the natural roll is lower. Conditions and ongoing damage from the Hit or Miss line and from trigger lines the system lit up go to the right targets with their duration. A summary card with Undo for the GM.",
         "Setting": {
           "mode": {
             "Name": "When",
@@ -159,7 +159,7 @@
       },
       "archmageConditions": {
         "Name": "Conditions",
-        "Hint": "The 2e conditions do what they say. Shocked: every d20 is rolled twice, keeping the lower (attacks and the saves Turn Automation rolls). Hindered: only a basic (no-trigger) attack; anything else asks first. Stunned: no actions; charmed: no attacks (both ask first). Stuck or grabbed: players can't move the token. Confused: at the start of its turn a random nearby ally is named as its target. Invisible targets: a 50% chance the attack misses outright, rolled when the card appears and used by Apply Attack Results.",
+        "Hint": "The 2e conditions do what they say. Shocked: every d20 is rolled twice, keeping the lower (attacks and the saves Turn Automation rolls). Hindered: only a basic (no-trigger) attack; anything else asks first. Stunned: no actions; charmed: no attacks (both ask first), and an enemy's attack ends it. Stuck or grabbed: players can't move the token. Confused: at the start of its turn a random nearby ally is named as its target. Invisible targets: a 50% chance the attack misses outright, rolled when the card appears and used by Apply Attack Results.",
         "Setting": {
           "shocked": {
             "Name": "Shocked",
@@ -176,6 +176,10 @@
           "charmed": {
             "Name": "Charmed",
             "Hint": "Ask before a charmed creature attacks."
+          },
+          "charmedEnds": {
+            "Name": "Charmed ends when attacked",
+            "Hint": "Remove Charmed from a creature as soon as an enemy rolls an attack against it, hit or miss, and say so in the chat."
           },
           "stuck": {
             "Name": "Stuck and grabbed",
@@ -287,7 +291,7 @@
       },
       "archmageEngagement": {
         "Name": "Engagement and Opportunity Attacks",
-        "Hint": "On a square grid, hostile tokens next to each other are engaged. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
+        "Hint": "On a square grid, hostile tokens next to each other are engaged. Elevation counts: one square up or down is still next to a creature, two are not. In combat, moving away from an engaged enemy (not by teleport, not after a successful disengage this turn) and making a ranged attack or ranged spell (not close-quarters) provoke an opportunity attack. While a token is dragged, the enemies it would provoke get a \"!\" and an arrow. The GM's client sends a card to the enemy's controllers: Attack rolls its melee attack against the mover as a no-trigger attack (Apply Attack Results skips natural-roll riders), Pass closes it. Stunned, helpless, unconscious, grabbed, charmed, confused or dead enemies take none, nor on their own turn, nor twice against one creature in a turn. The disengage check reminds how many enemies are engaged.",
         "Setting": {
           "ranged": {
             "Name": "Ranged attacks provoke",
@@ -777,8 +781,18 @@
       },
       "combatTrackerWindow": {
         "Name": "Combat Tracker Window",
-        "Hint": "When an encounter is created, the combat tracker pops out at the bottom right, next to the sidebar. Players only get it once they can see a combatant.",
+        "Hint": "While an encounter has combatants, a compact combat tracker sits at the bottom right, next to the sidebar, in any system. Full or collapsed (the current combatant and the next ones); drag it by the round, double-click the round to put it back. Players only get it once they can see a combatant.",
         "Setting": {
+          "style": {
+            "Name": "Style",
+            "Hint": "Docked: our compact tracker. Foundry's pop-out: Foundry's own tracker, popped out when the encounter is created.",
+            "Docked": "Docked tracker",
+            "Popout": "Foundry's pop-out"
+          },
+          "collapsedNext": {
+            "Name": "Next combatants when collapsed",
+            "Hint": "How many combatants after the current one the collapsed tracker shows."
+          },
           "closeOnEnd": {
             "Name": "Close when the combat ends",
             "Hint": "Only if it was opened automatically."
@@ -1787,6 +1801,37 @@
       "Blocked": "Remove combatants from the combat tracker.",
       "BlockedGM": "Remove combatants from the combat tracker, or Shift+click to remove anyway."
     },
+    "Tracker": {
+      "Round": "Round {round}",
+      "NotStarted": "Not started",
+      "Begin": "Begin Encounter",
+      "End": "End Encounter",
+      "PrevRound": "Previous round",
+      "PrevTurn": "Previous turn",
+      "NextTurn": "Next turn",
+      "NextRound": "Next round",
+      "RollAll": "Roll all",
+      "RollNPC": "Roll NPCs",
+      "Reset": "Reset initiative",
+      "RollMine": "Roll initiative",
+      "Roll": "Roll initiative",
+      "EndTurn": "End turn",
+      "Collapse": "Collapse: current and next only",
+      "Expand": "Show every combatant",
+      "Hide": "Hide from players",
+      "Show": "Show to players",
+      "Defeat": "Mark defeated",
+      "Undefeat": "Unmark defeated",
+      "Target": "Target (Shift: add)",
+      "Ping": "Ping",
+      "Initiative": "Initiative",
+      "HP": "HP",
+      "Temp": "temp",
+      "Unknown": "Unknown",
+      "Escalation": "Escalation die",
+      "NotVisible": "That token can't be seen on this scene.",
+      "DragHint": "Drag to move; double-click to put it back"
+    },
     "CombatMovement": {
       "NotYourTurn": "Not your turn",
       "Turn": "Movement: turn order (only the current combatant can move)",
@@ -2331,12 +2376,15 @@
           "fumble": "natural 1: no effect", "invisible": "missed (invisible)", "ineligible": "not a valid target", "intoMelee": "hit by a friend",
           "unknown": "no defense to compare"
         },
+        "GMNotes": "Resistances and vulnerabilities",
         "Reason": {
           "missing": "That card is gone.",
           "notAuthor": "Only the GM or the attacker can apply this card.",
           "done": "Already applied.",
           "nothing": "Nothing to apply: no targets with a defense on this card.",
           "pending": "Roll the damage first.",
+          "partial": "A target could not be applied (see the console). Undo on the summary card takes the others back; then apply again.",
+          "failed": "Something went wrong with a target (see the console): its row is still open.",
           "off": "Apply Attack Results is switched off."
         }
       },
@@ -2377,6 +2425,8 @@
         "Charmed": "{name} is charmed and can't attack. Use {item} anyway?",
         "StuckMove": "Stuck",
         "GrabbedMove": "Grabbed",
+        "CharmedEndsTitle": "Charmed ends",
+        "CharmedEnds": "{name} was attacked by an enemy and is no longer charmed.",
         "ConfusedTitle": "{name} is confused",
         "ConfusedPick": "{name} moves to {ally} and makes a no-trigger attack at half damage (an ally may intercept).",
         "ConfusedNone": "{name} has no ally nearby and does nothing."
@@ -2391,6 +2441,7 @@
         "SaveFailed": "Rally save: {total}, failed. No more tries this round.",
         "Count": "Rallies this battle: {count}.",
         "NotInCombat": "Your character isn't in the encounter.",
+        "NotYours": "{name} isn't your character.",
         "CannotRally": "{name} can't rally now.",
         "TryNextRound": "{name} failed a rally save this round; try again next round.",
         "NoToken": "Select your character's token (or have a character assigned).",
@@ -2426,6 +2477,7 @@
         "Counted": "Battle {n} of {of} in arc {arc}.",
         "CountedTwice": "Counted twice (brutal): {n} of {of} in arc {arc}.",
         "NotCounted": "Not counted: {n} of {of}.",
+        "OldArc": "This battle belongs to an earlier arc: its count no longer matters.",
         "ArcEarned": "The party has earned a full heal-up (Automations menu, outside an encounter).",
         "CountNone": "Don't count",
         "CountOnce": "Count once",
@@ -2543,7 +2595,7 @@
         "IncrementalAdvances": "Incremental advances",
         "Build": "Build",
         "BuildF": {
-          "hpBase": "HP base", "hpExtra": "HP extra", "hpAuto": "HP automatic", "hpMax": "HP max", "recBase": "Recoveries", "recDice": "Recovery die",
+          "hpBase": "HP base", "hpExtra": "HP extra", "hpAuto": "HP automatic", "recBase": "Recoveries", "recDice": "Recovery die",
           "recAuto": "Recoveries automatic", "recMax": "Recoveries max", "acBase": "AC base", "pdBase": "PD base", "mdBase": "MD base",
           "init": "Initiative bonus", "attackMod": "Attack bonus", "critAtk": "Crit range bonus", "melee": "Melee weapon die", "ranged": "Ranged weapon die"
         }
@@ -2553,6 +2605,7 @@
         "Retarget": "Retarget",
         "RetargetHint": "Retarget: this card's targets become your current targets (its attack rolls go to them in order)",
         "RetargetNone": "Target one or more tokens first, then click Retarget.",
+        "RetargetMoreRolls": "This card has {n} attack rolls for {targets} target(s): the extra rolls go to them again, from the first.",
         "RetargetFewerRolls": "This card has {n} attack roll(s): only the first {n} of your targets get one.",
         "Apply": "Apply",
         "ApplyN": "Apply {n}",

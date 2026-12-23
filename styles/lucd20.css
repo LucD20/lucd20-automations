@@ -3253,7 +3253,299 @@ blockquote.lucd20-chron-table { margin: 0.4rem 0; padding: 0.2rem 0.75rem; borde
 .lucd20-drag-hint .lucd20-drag-hint-note { color: #f0b46a; }
 .lucd20-drag-hint.is-stuck { border-color: #d9534f; }
 
-/* PF2e effect areas: height while placing (v1.6.0) ---------------------- */
+/* ------------------------------------------------------------------ */
+/*  Combat Tracker Window — docked tracker (features/combat-tracker-window/hud.js) */
+/*  Modelled on PF2e HUD's tracker. Always dark: it floats on the canvas. */
+/* ------------------------------------------------------------------ */
+
+#lucd20-tracker {
+  --lt-row: 40px;
+  --lt-text: #e8e4dc;
+  --lt-muted: rgba(232, 228, 220, 0.55);
+  --lt-line: rgba(255, 255, 255, 0.08);
+  --lt-shade: rgba(0, 0, 0, 0.35);
+  --lt-accent: var(--color-warm-2, #ee9b3a);
+  position: fixed;
+  z-index: 31; /* above the 4e HUD band (30), under windows (100+) (verify) */
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: all;
+  color: var(--lt-text);
+  font-size: 13px;
+  font-family: var(--font-body, "Signika", sans-serif);
+  background: rgba(14, 14, 18, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+  text-shadow: 1px 1px 3px #000;
+  overflow: hidden;
+}
+
+#lucd20-tracker :is(.lt-btn, .lt-title-btn, .lt-roll) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+#lucd20-tracker .lt-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--lt-muted);
+  font-size: 12px;
+}
+#lucd20-tracker .lt-btn:hover { color: var(--lt-text); background: rgba(255, 255, 255, 0.1); }
+#lucd20-tracker .lt-btn.on { color: var(--lt-accent); }
+#lucd20-tracker .lt-btn.off { opacity: 0.35; pointer-events: none; }
+#lucd20-tracker .lt-btn.end-turn { color: var(--lt-accent); }
+
+/* Header: GM turn controls */
+#lucd20-tracker .lt-head {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--lt-shade);
+  box-shadow: 0 1px 0 var(--lt-line);
+}
+#lucd20-tracker .lt-head:has(.begin) { grid-template-columns: 1fr; }
+#lucd20-tracker .lt-title-btn {
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--lt-muted);
+}
+#lucd20-tracker .lt-title-btn:hover { color: var(--lt-text); background: rgba(255, 255, 255, 0.1); }
+#lucd20-tracker .lt-title-btn.begin { color: var(--lt-accent); }
+
+/* Rows */
+#lucd20-tracker .lt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  min-height: var(--lt-row);
+  flex: 1 1 auto;
+  scrollbar-width: thin;
+}
+#lucd20-tracker .lt-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--lt-row);
+  margin: 0;
+  padding: 0 6px 0 4px;
+  border-top: 1px solid var(--lt-line);
+  border-bottom: 1px solid var(--lt-shade);
+  border-left: 3px solid transparent;
+  cursor: default;
+}
+#lucd20-tracker .lt-row:hover,
+#lucd20-tracker .lt-row.hovered { background: rgba(255, 255, 255, 0.05); }
+#lucd20-tracker .lt-row.active {
+  border-left-color: var(--lt-color);
+  background: color-mix(in srgb, var(--lt-color) 18%, transparent);
+}
+#lucd20-tracker .lt-row.lt-wrap { border-top: 1px dashed rgba(255, 255, 255, 0.35); }
+#lucd20-tracker .lt-row.lt-hidden .lt-avatar img,
+#lucd20-tracker .lt-row.lt-hidden .lt-name,
+#lucd20-tracker .lt-row.lt-hidden .lt-side { opacity: 0.4; }
+#lucd20-tracker .lt-row.defeated .lt-name { color: #e06a5f; text-decoration: line-through; }
+#lucd20-tracker .lt-row.defeated .lt-avatar img { filter: grayscale(1); opacity: 0.5; }
+
+#lucd20-tracker .lt-avatar {
+  position: relative;
+  flex: 0 0 calc(var(--lt-row) - 6px);
+  height: calc(var(--lt-row) - 6px);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--lt-color);
+  background: rgba(0, 0, 0, 0.4);
+}
+#lucd20-tracker .lt-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+  border-radius: 50%;
+}
+#lucd20-tracker .lt-dead {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e06a5f;
+  font-size: 16px;
+}
+#lucd20-tracker .lt-dots {
+  position: absolute;
+  left: -3px;
+  bottom: -3px;
+  display: flex;
+  gap: 1px;
+}
+#lucd20-tracker .lt-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid #d8c384;
+  background: var(--lt-user);
+}
+
+#lucd20-tracker .lt-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+#lucd20-tracker .lt-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+#lucd20-tracker .lt-row.active .lt-name { font-weight: bold; }
+#lucd20-tracker .lt-sub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 16px;
+  min-width: 0;
+}
+#lucd20-tracker .lt-extras {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--lt-muted);
+}
+/* Row buttons only on hover, over the extras: one line, no clutter. */
+#lucd20-tracker .lt-controls {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: none;
+  align-items: center;
+  gap: 0;
+  padding-right: 4px;
+  background: rgba(14, 14, 18, 0.92);
+  border-radius: 4px;
+}
+#lucd20-tracker .lt-controls .lt-btn { width: 18px; height: 16px; font-size: 10px; }
+#lucd20-tracker .lt-row:hover .lt-controls { display: flex; }
+
+#lucd20-tracker .lt-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+  min-width: 30px;
+  font-variant-numeric: tabular-nums;
+}
+#lucd20-tracker .lt-init { font-size: 15px; font-weight: bold; line-height: 1; }
+#lucd20-tracker .lt-hp {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1;
+  color: hsl(var(--lt-hue) 70% 55%);
+}
+#lucd20-tracker .lt-hp i { font-size: 8px; }
+#lucd20-tracker .lt-hp.temp { text-decoration: underline dotted; }
+#lucd20-tracker .lt-roll {
+  width: 22px;
+  height: 22px;
+  background: url("../../../icons/svg/d20.svg") center / 20px no-repeat;
+}
+#lucd20-tracker button.lt-roll:hover { background-image: url("../../../icons/svg/d20-highlight.svg"); }
+#lucd20-tracker .lt-roll-off { opacity: 0.2; }
+
+/* Footer */
+#lucd20-tracker .lt-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-height: 26px;
+  padding: 2px 4px;
+  border-top: 1px solid var(--lt-shade);
+  box-shadow: inset 0 1px 0 var(--lt-line);
+}
+#lucd20-tracker .lt-group { display: flex; align-items: center; gap: 1px; z-index: 1; }
+#lucd20-tracker .lt-round {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--lt-muted);
+  font-size: 12px;
+  cursor: move;
+  user-select: none;
+}
+#lucd20-tracker .lt-ext:empty { display: none; }
+#lucd20-tracker .lt-ext .lucd20-move-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+/* Collapsed: the "next" rows are smaller. */
+#lucd20-tracker.collapsed .lt-row.next { --lt-row: 32px; }
+#lucd20-tracker.collapsed .lt-row.next .lt-name { font-size: 12px; color: var(--lt-muted); }
+#lucd20-tracker.collapsed .lt-row.next .lt-sub { display: none; }
+#lucd20-tracker.collapsed .lt-row.next .lt-init { font-size: 12px; }
+
+/* Chat notifications rise above the tracker. (verify) in V14 */
+#interface.lucd20-tracker-on #chat-notifications { padding-bottom: var(--lucd20-tracker-h, 0); }
+
+/* System bits in the docked tracker */
+#lucd20-tracker .lt-ed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 12px;
+  color: #1b1208;
+  background: #e0a43a;
+  text-shadow: none;
+}
+#lucd20-tracker .lt-ed.zero { opacity: 0.5; }
+#lucd20-tracker .d4ea-tracker-pips { margin: 0; }
+#lucd20-tracker .d4ea-tracker-pips .d4ea-pip { width: 15px; height: 15px; font-size: 8px; border-radius: 3px; }
+
+/* PF2e effect areas: height while placing (v1.8.0) ---------------------- */
 /* A bar over the hotbar, the side view to its right. No clicks but the two buttons'. A result is never a color alone:
    each has its mark and its word. */
 .lucd20-areaheight {

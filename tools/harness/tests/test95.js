@@ -22,6 +22,7 @@ const assert = require("assert");
     game.messages = Object.assign([], { get(id) { return this.find(m => m.id === id); } });
     window.ChatMessage = { create: async d => { const m = { id: `m${++mid}`, ...flagged(), ...d, flags: d.flags ?? {} }; m.getFlag = flagged().getFlag; m.setFlag = flagged().setFlag; game.messages.push(m); return m; } };
     game.users = Object.assign([{ id: "gm", isGM: true }, { id: "p1", isGM: false }], { get(id) { return this.find(u => u.id === id); } });
+    game.user.id = "gm";
     const registry = {};
     window.fromUuidSync = u => registry[u];
 
@@ -31,13 +32,13 @@ const assert = require("assert");
         testUserPermission: u => u.id === owner };
       const c = { id: `c-${id}`, tokenId: id, defeated: false, ...flagged() };
       combatants.push(c);
-      const doc = { id, uuid: `Scene.s.Token.${id}`, actor, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden, combatant: c };
+      const doc = { id, uuid: `Scene.s.Token.${id}`, name, displayName: 50, actor, x: col * 100, y: row * 100, width: 1, height: 1, disposition, hidden, combatant: c };
       const t = { id, name, actor, visible, document: doc, setTarget() { window.__targeted = id; } };
       doc.object = t;
       registry[doc.uuid] = doc;
       return t;
     };
-    const claw = { type: "action", name: "Claw", async roll() { window.__rolled = "Claw"; } };
+    const claw = { type: "action", name: "Claw", async roll() { window.__rolled = "Claw"; Hooks.callAll("createChatMessage", window.__clawCard = { id: "claw", isAuthor: true, flags: { archmage: { actor: "Actor.orc" } }, async setFlag(ns, k, v) { (this.flags[ns] ??= {})[k] = v; } }); } };
     const bow = { type: "action", name: "R: Shortbow", system: { range: { value: "" } } };
     const hero = token("hero", "Hero", 2, 2, 1, { type: "character", owner: "p1" });
     const orc = token("orc", "Orc", 3, 2, -1, { items: [bow, claw] });          // engaged with the hero
@@ -68,6 +69,15 @@ const assert = require("assert");
     out.awayPlayer = await plan([[2, 2], [2, 1], [2, 0]], false);
     out.slide = await plan([[2, 2], [2, 1]]);                // still next to the Orc at (2,1): no provocation from it
     out.teleport = await plan([[2, 2], [2, 0, "blink"]]);
+    // Elevation, 5 ft squares: one up is still next to it, two aren't; up out of reach is a move away.
+    canvas.grid.distance = 5;
+    const at = (doc, el) => { doc.elevation = el; const names = mod.engagedWith(hero).map(t => t.name); doc.elevation = 0; return names.includes("Orc"); };
+    out.height = [0, 5, 10, -10].map(el => at(orc.document, el));
+    orc.document.width = orc.document.height = 2; // two squares tall: reaches down only from its feet, up from its top
+    out.tall = [at(hero.document, 10), at(hero.document, 15), at(orc.document, 10)];
+    orc.document.width = orc.document.height = 1;
+    const fly = (...points) => mod.provokedAlong(hero, { x: 200, y: 200, elevation: points[0][2] }, points.slice(1).map(([c, rr, elevation]) => ({ x: c * 100, y: rr * 100, elevation, action: "fly" }))).has(orc);
+    out.fly = [fly([2, 2, 0], [2, 2, 5]), fly([2, 2, 0], [2, 2, 10]), fly([2, 2, 20], [5, 2, 20], [5, 0, 20]), fly([2, 2, 20], [2, 2, 0], [2, 0, 0]), fly([2, 2, 0], [2, 1, undefined], [2, 0, undefined])];
     out.pastFar = await plan([[2, 2], [2, 1], [5, 1], [5, 0]]); // passes next to the Far Orc and leaves it too
     mod._test.clear();
 
@@ -89,8 +99,7 @@ const assert = require("assert");
     el.querySelector('[data-lucd20-oa="attack"]').click();
     await settle();
     out.attack = [window.__rolled, window.__targeted, card.flags[M].amOpportunity.done];
-    const { takeNoTrigger } = await import("/modules/lucd20-automations/scripts/systems/archmage/card.js");
-    out.noTrigger = takeNoTrigger("Actor.orc");
+    out.noTrigger = !!window.__clawCard.flags[M]?.noTrigger;
 
     // Next turn: the hero shoots while engaged → the Orc may attack (ranged provokes in 2e); a close-quarters spell does not.
     game.combat.turn = 1;
@@ -110,6 +119,21 @@ const assert = require("assert");
     out.afterDisengage = await plan([[2, 2], [2, 1], [2, 0]]);
     mod._test.clear();
 
+    // The hint before the check: a player hears only of the enemies they can see.
+    const said = [];
+    const info = ui.notifications.info;
+    ui.notifications.info = t => said.push(Number(String(t).match(/\d+/)?.[0]));
+    CONFIG.Actor = { documentClass: class { rollDisengage() {} } };
+    await game.settings.set(M, "archmageEngagement_enabled", false);
+    await game.settings.set(M, "archmageEngagement_enabled", true);
+    const roller = Object.assign(new CONFIG.Actor.documentClass(), { getActiveTokens: () => [canvas.tokens.placeables.find(t => t.id === "hero")] });
+    roller.rollDisengage();
+    game.user.isGM = false;
+    roller.rollDisengage();
+    game.user.isGM = true;
+    ui.notifications.info = info;
+    out.hint = said;
+
     // Off: nothing.
     await game.settings.set(M, "archmageEngagement_enabled", false);
     out.off = (Hooks._h.lucd20MovementPath ?? []).length;
@@ -128,6 +152,9 @@ const assert = require("assert");
   assert.deepStrictEqual(orcCard.slice(0, 2), ["Orc", ["gm"]]);
   assert.ok(/Orc may make an opportunity attack against Hero, who moved away/.test(orcCard[2]));
   assert.strictEqual(r.again, 2, "once per pair per turn");
+  assert.deepStrictEqual(r.height, [true, true, false, false]);
+  assert.deepStrictEqual(r.tall, [true, false, false]);
+  assert.deepStrictEqual(r.fly, [false, true, false, true, true]);
   assert.deepStrictEqual(r.attack, ["Claw", "hero", true]);
   assert.strictEqual(r.noTrigger, true);
   assert.strictEqual(r.afterCQ, 2);
@@ -135,6 +162,7 @@ const assert = require("assert");
   assert.strictEqual(r.rangedText, true);
   assert.deepStrictEqual(r.disengaged?.sort(), ["orc", "stun", "unseen"]);
   assert.strictEqual(r.afterDisengage, 0);
+  assert.deepStrictEqual(r.hint, [3, 2], "the hidden one is not counted for the player");
   assert.strictEqual(r.off, 0);
   await browser.close();
   console.log("PHASE 95 CHECKS PASSED");

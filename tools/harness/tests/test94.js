@@ -21,7 +21,7 @@ const assert = require("assert");
 
     const scene = { id: "s", tokens: [] };
     const mkToken = (id, name, actorId, x, { hp = 9, role = "mook", hidden = false, linked = false } = {}) => {
-      const doc = { id, uuid: `Scene.s.Token.${id}`, name, actorId, actorLink: linked, hidden, x, y: 0, parent: scene };
+      const doc = { id, uuid: `Scene.s.Token.${id}`, name, actorId, actorLink: linked, hidden, displayName: 50, x, y: 0, parent: scene };
       const actor = {
         name, isToken: true, token: doc, effects: [],
         system: { attributes: { hp: { value: hp, max: hp } }, details: { role: { value: role } } },

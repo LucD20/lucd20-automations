@@ -1,6 +1,7 @@
 import { MODULE_ID, error, localize } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { onTurns } from "../pf2e/rules.js";
+import { combatFor } from "./card.js";
 
 /**
  * 13th Age: Monster Triggers (PLAN §33.3 item 11, §33.13). GM only. A monster's traits, nastier
@@ -69,6 +70,9 @@ function escalation(combat) {
 const tokenOf = actor => actor?.token ?? canvas.tokens?.placeables?.find(t => t.actor === actor)?.document ?? null;
 const gmIds = () => game.users.filter(u => u.isGM).map(u => u.id);
 
+/** A sentence as a short key: two sentences of one ability are two triggers. */
+const hash = text => { let h = 0; for (const c of text) h = (h * 31 + c.codePointAt(0)) >>> 0; return h.toString(36); };
+
 /** Fire once per battle: true the first time for this key. */
 async function once(combat, key) {
   if (!combat?.setFlag) return true;
@@ -90,7 +94,7 @@ async function post(title, lines) {
 
 /** Staggered / Dead marked by the system. */
 async function onStatus(actor, status) {
-  const combat = game.combat;
+  const combat = combatFor(actor);
   if (!game.user.isActiveGM || !active || !combat?.started) return;
   const event = status === "staggered" ? "staggered" : status === "dead" ? "death" : null;
   if (!event || !active.get(event)) return;
@@ -99,7 +103,7 @@ async function onStatus(actor, status) {
   for (const t of triggersOf(actor)) {
     const wanted = event === "staggered" ? ["staggered", "whileStaggered"] : ["death"];
     if (!wanted.includes(t.event)) continue;
-    if (!(await once(combat, `${token?.id ?? actor.id}|${t.item.id}|${t.event}|${t.sentence.length}`))) continue;
+    if (!(await once(combat, `${token?.id ?? actor.id}|${t.item.id}|${t.event}|${hash(t.sentence)}`))) continue;
     lines.push({ name: token?.name ?? actor.name, item: t.item.name, sentence: t.sentence });
   }
   await post(L(event === "staggered" ? "Staggered" : "Death", { name: token?.name ?? actor.name }), lines);
@@ -115,7 +119,7 @@ async function onRound(combat) {
     if (!actor || actor.statuses?.has?.("dead")) continue;
     for (const t of triggersOf(actor)) {
       if (t.event !== "escalation" || t.threshold > die) continue;
-      if (!(await once(combat, `${c.tokenId ?? actor.id}|${t.item.id}|esc${t.threshold}|${t.sentence.length}`))) continue;
+      if (!(await once(combat, `${c.tokenId ?? actor.id}|${t.item.id}|esc${t.threshold}|${hash(t.sentence)}`))) continue;
       lines.push({ name: c.name ?? actor.name, item: t.item.name, sentence: t.sentence });
     }
   }

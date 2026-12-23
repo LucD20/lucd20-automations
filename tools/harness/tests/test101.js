@@ -26,7 +26,7 @@ const assert = require("assert");
     const roll = (total, natural) => `<a class="inline-result" data-roll="${encodeURIComponent(JSON.stringify({ total, terms: [{ faces: 20, results: [{ result: natural, active: true }] }] }))}">${total}</a>`;
     const mk = (id, name, hp, { hidden = false, type = "npc" } = {}) => {
       const actor = { uuid: `Actor.${id}`, name, type, statuses: new Set(), system: { attributes: { hp: { value: hp, max: 100 }, md: { value: 12 }, level: { value: 3 } }, details: {} } };
-      const doc = { uuid: `Scene.s.Token.${id}`, name, actor, hidden };
+      const doc = { uuid: `Scene.s.Token.${id}`, name, actor, hidden, displayName: 50 };
       registry[doc.uuid] = doc;
       registry[actor.uuid] = actor;
       return doc;

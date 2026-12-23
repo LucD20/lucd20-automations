@@ -382,6 +382,20 @@ const path = require("path");
     q(fl, '[data-action="toggleEdit"]').click();
     await settle(200);
     out.editInputs = ["name", "system.details.race.value", "system.attributes.level.value", "system.abilities.str.value"].map(n => !!q(fl, `input[name="${n}"]`));
+    // a click in an ability's score edits it, beside it rolls; one field for the HP maximum
+    q(fl, 'input[name="system.abilities.str.value"]').click();
+    const quiet = o1.calls.length;
+    q(fl, '[data-ability="str"] .l13a-k').click();
+    await settle();
+    out.editAbility = [quiet, [...o1.calls]];
+    o1.calls.length = 0;
+    for (const s of [fighter.system, fighter._source?.system]) if (s) s.attributes.hp.automatic = false;
+    q(fl, '[data-action="toggleEdit"]').click();
+    await settle(200);
+    q(fl, '[data-action="toggleEdit"]').click();
+    await settle(200);
+    out.maxFields = qa(fl, 'input[name="system.attributes.hp.max"]').length;
+    for (const s of [fighter.system, fighter._source?.system]) if (s) s.attributes.hp.automatic = true;
     q(fl, '[data-action="itemCreate"][data-power-type="spell"], .l13a-grp[data-group] [data-action="itemCreate"]').click();
     rowOf(fl, "Battle Drill").querySelector('[data-action="itemDelete"]').click();
     q(fl, '[data-action="importPowers"]').click();
@@ -415,6 +429,48 @@ const path = require("path");
   console.log(JSON.stringify(r2, null, 1));
   await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(__dirname, "test103-fighter.png"), clip: { x: 0, y: 0, width: 1770, height: 1000 } });
+
+  // Typing in a field while the encounter changes: nothing half-typed is saved, and the redraw comes afterwards.
+  const HP = '#actor-typing input[name="system.attributes.hp.value"], .lucd20-13a-sheet.typing input[name="system.attributes.hp.value"]';
+  await page.evaluate(async () => {
+    const { fighter, Sheet } = window.__t;
+    const app = window.__typing = await new Sheet({ document: fighter, id: "typing", position: { width: 860, height: 700, left: 10, top: 10 } }).render(true);
+    app.element.classList.add("typing");
+    app.element.style.zIndex = 9999;
+    window.__hp0 = fighter.system.attributes.hp.value;
+  });
+  await page.waitForTimeout(200);
+  const combatUpdate = async () => {
+    await page.evaluate(() => { __typing.element.querySelector(".l13a-rail").dataset.old = "1"; Hooks.callAll("updateCombat", { combatants: [], getFlag() {} }, { turn: 1 }); });
+    await page.waitForTimeout(400);
+    return page.evaluate(() => [Number(__t.fighter.system.attributes.hp.value) === Number(__hp0), !__typing.element.querySelector(".l13a-rail").dataset.old]);
+  };
+  const typing = {};
+  await page.click(HP);
+  typing.focusedOnly = await combatUpdate();
+  await page.click(HP);
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("3");
+  typing.half = await combatUpdate();
+  await page.keyboard.type("5");
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(500);
+  typing.saved = await page.evaluate(() => [Number(__t.fighter.system.attributes.hp.value), !__typing.element.querySelector(".l13a-rail").dataset.old]);
+  // A text editor open: the redraw waits until it has saved.
+  typing.editor = await page.evaluate(async () => {
+    window.__hp0 = __t.fighter.system.attributes.hp.value;
+    const pm = document.createElement("prose-mirror");
+    pm.innerHTML = '<div class="ProseMirror" contenteditable="true">text</div>';
+    __typing.element.querySelector(".window-content").append(pm);
+    return true;
+  });
+  typing.editorOpen = await combatUpdate();
+  await page.evaluate(() => __typing.element.querySelector("prose-mirror").dispatchEvent(new Event("save", { bubbles: true })));
+  await page.waitForTimeout(400);
+  typing.editorSaved = await page.evaluate(() => !__typing.element.querySelector("prose-mirror"));
+  await page.evaluate(async () => { const a = __typing.document.system.attributes; await __typing.close(); a.hp.value = 30; });
+  console.log("typing", JSON.stringify(typing));
+  assert.deepStrictEqual(typing, { focusedOnly: [true, true], half: [true, false], saved: [35, true], editor: true, editorOpen: [true, false], editorSaved: true });
 
   const r3 = await page.evaluate(async () => {
     const M = "lucd20-automations";
@@ -484,6 +540,9 @@ const path = require("path");
   assert.ok(r2.editCalls.some(c => c.startsWith("create:")), r2.editCalls);
   assert.ok(r2.editCalls.includes(`delete:${"i" + (r2.editCalls.find(c => c.startsWith("delete:")) ?? "").slice(8)}`));
   assert.ok(r2.editCalls.includes("import"));
+  assert.strictEqual(r2.editAbility[0], 0);
+  assert.strictEqual(r2.editAbility[1].length, 1, r2.editAbility[1]);
+  assert.strictEqual(r2.maxFields, 1);
   assert.deepStrictEqual(r2.playInputs, ["system.attributes.hp.value", "system.attributes.hp.temp"]);
   assert.ok(/Class features.*Talents.*Heavy Warrior.*Incremental advances/.test(r2.tabs.features), r2.tabs.features);
   assert.ok(/Backgrounds.*Tunnel fighter\+4.*Icons.*The Dwarf King/.test(r2.tabs.iconsBackgrounds), r2.tabs.iconsBackgrounds);
@@ -501,5 +560,99 @@ const path = require("path");
   assert.deepStrictEqual(r3.off.unregistered[0], ["lucd20-automations", "LucD20ArchmageCharacterSheet", "character"]);
   assert.strictEqual(r3.off.open, 0);
   console.log("PHASE 103b CHECKS PASSED");
+
+  // ---- the audit's last batch (PLAN §33.24) ----
+  const r9 = await page.evaluate(async () => {
+    const { wizard, fighter, Sheet, registered, unregistered } = window.__t;
+    const M = "lucd20-automations", out = {};
+    const settle = (ms = 150) => new Promise(res => setTimeout(res, ms));
+    const txt = e => e?.textContent.replace(/\s+/g, " ").trim();
+    for (const app of [...foundry.applications.instances.values()]) await app.close?.();
+    const mod = await import(`/modules/${M}/scripts/systems/archmage/sheet.js`);
+    const data = { str: { mod: 5 }, dex: { mod: 3 }, lvl: 4 };
+    out.bonus = ["d20+max(@str.mod,@dex.mod)+@lvl", "d20+{@str.mod,@dex.mod}kh+@lvl", "d20+@str.mod+@lvl+1d4", "d20+@str.mod-1d4", "d20cs>=18+5[level]+0d6"].map(f => mod._test.condense(f, data, { dropD20: true })).map(x => [x.bonus, x.extra]);
+    out.damage = [mod._test.condense("5d10+max(2,3)", data), mod._test.condense("2d6-1d4+1", data)];
+    // Effects as V14 writes them (type, no mode).
+    const def = wizard.effects.contents ?? wizard.effects;
+    def.find(e => e.name === "Abjuration").changes = ["ac", "pd", "md"].map(k => ({ key: `system.attributes.${k}.value`, type: "add", value: "4" }));
+    // A row's text: no GM secrets for an observer, entities and links read.
+    const evo = wizard.items.find(i => i.name === "Cantrip Mastery");
+    evo.system.powerType.value = "talent"; evo.system.powerUsage.value = "other"; evo.system.trigger = { value: "" };
+    evo.system.effect = { value: 'Fire &amp; ice, see @UUID[Compendium.a.b.c]{Dazed}&nbsp;now<section class="secret">Cursed by the Lich King.</section>' };
+    // What effects make of the level and name is shown, not saved.
+    wizard._source = { name: "Corin (stored)", system: { ...wizard.system, attributes: { ...wizard.system.attributes, level: { value: 3 } } } };
+    wizard.system = { ...wizard.system, attributes: { ...wizard.system.attributes, level: { value: 4 } } };
+    wizard.system.details.out.value = "<p>Level [[@lvl]]</p>";
+    const w = await new Sheet({ document: wizard, id: "w9", position: { width: 860, height: 900, left: 10, top: 10 } }).render(true);
+    await settle();
+    out.defs = [...w.element.querySelectorAll(".l13a-shield")].map(txt);
+    out.oneThing = txt(w.element.querySelector(".l13a-out"));
+    out.tempTip = [...w.element.querySelectorAll("[data-tooltip]")].some(e => e.dataset.tooltip === "Temporary hit points");
+    w.element.querySelector('[data-action="showTab"][data-tab="features"]').click();
+    await settle();
+    const row = () => txt([...w.element.querySelectorAll(".l13a-pr")].find(e => /Cantrip Mastery/.test(e.textContent)));
+    out.rowOwner = row();
+    wizard.isOwner = false;
+    await w.render();
+    await settle();
+    out.rowObserver = row();
+    wizard.isOwner = true;
+    w._tab = "combat"; w._edit = true;
+    await w.render();
+    await settle();
+    out.fields = ["name", "system.attributes.level.value"].map(n => w.element.querySelector(`[name="${n}"]`).value);
+    // An emptied number field goes back to what it was.
+    const hp = w.element.querySelector('[name="system.attributes.hp.value"]'), was = hp.value;
+    const temp = w.element.querySelector('[name="system.attributes.hp.temp"]');
+    hp.value = ""; hp.dispatchEvent(new Event("change", { bubbles: true }));
+    temp.value = ""; temp.dispatchEvent(new Event("change", { bubbles: true }));
+    out.emptied = [hp.value === was, temp.value];
+    await settle();
+    // Narrow: every tab stays inside.
+    w.element.style.width = "480px";
+    await settle();
+    const tabs = w.element.querySelector(".l13a-tabs").getBoundingClientRect();
+    out.narrow = [...w.element.querySelectorAll(".l13a-tabs button")].every(b => b.getBoundingClientRect().right <= tabs.right + 1);
+    // An observer: Foundry disables every button; the tabs still work.
+    await w.close();
+    wizard.isOwner = false;
+    const proto = Object.getPrototypeOf(Object.getPrototypeOf(Sheet)).prototype, render = proto._onRender;
+    proto._onRender = async function (...args) { await render?.apply(this, args); for (const b of this.element.querySelectorAll("button")) b.disabled = true; };
+    const o = await new Sheet({ document: wizard, id: "o9", position: { width: 860, height: 900, left: 10, top: 10 } }).render(true);
+    await settle();
+    out.observer = [o.element.querySelector('[data-action="showTab"]').disabled, o.element.querySelector('[data-action="initiative"]')?.disabled ?? true];
+    if (render) proto._onRender = render; else delete proto._onRender;
+    wizard.isOwner = true;
+    // The share of the HP at which a feat lets a hero die.
+    fighter.items[0].system.feats = { 0: { isActive: { value: true }, description: { value: "<p>You no longer die at negative hit points equal to half your maximum; you die at negative hit points equal to two-thirds of it.</p>" } } };
+    const f = await new Sheet({ document: fighter, id: "f9", position: { width: 860, height: 900, left: 10, top: 10 } }).render(true);
+    await settle();
+    out.dead = txt(f.element.querySelector(".l13a-hp-sub"));
+    // Off and quickly on again, with a sheet open: it stays registered.
+    registered.length = 0; unregistered.length = 0;
+    const order = [], cfg = foundry.applications.apps.DocumentSheetConfig, { registerSheet, unregisterSheet } = cfg;
+    cfg.registerSheet = (...a) => { order.push("on"); registerSheet(...a); };
+    cfg.unregisterSheet = (...a) => { order.push("off"); unregisterSheet(...a); };
+    game.settings.set(M, "archmageSheet_enabled", false);
+    game.settings.set(M, "archmageSheet_enabled", true);
+    await settle(300);
+    out.order = order;
+    return out;
+  });
+  console.log(JSON.stringify(r9, null, 1));
+  assert.deepStrictEqual(errors, []);
+  assert.deepStrictEqual(r9.bonus, [[9, ""], [9, ""], [9, "+1d4"], [5, "-1d4"], [5, ""]]);
+  assert.deepStrictEqual(r9.damage, ["5d10+3", "2d6-1d4+1"]);
+  assert.deepStrictEqual(r9.defs, ["19▲4PD", "19▲4AC", "20▲4MD"]);
+  assert.strictEqual(r9.oneThing, "One unique thingLevel 3");
+  assert.strictEqual(r9.tempTip, true);
+  assert.ok(/Fire & ice, see Dazed now Cursed by the Lich King\./.test(r9.rowOwner), r9.rowOwner);
+  assert.ok(/Fire & ice, see Dazed now/.test(r9.rowObserver) && !/Lich/.test(r9.rowObserver), r9.rowObserver);
+  assert.deepStrictEqual(r9.fields, ["Corin (stored)", "3"]);
+  assert.deepStrictEqual(r9.emptied, [true, "0"]);
+  assert.strictEqual(r9.narrow, true);
+  assert.deepStrictEqual(r9.observer, [false, true]);
+  assert.ok(/dead at −64/.test(r9.dead), r9.dead);
+  assert.deepStrictEqual(r9.order, ["off", "on"]);
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

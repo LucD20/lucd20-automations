@@ -52,7 +52,7 @@ sets `game.system.id`.
 | `test12.js`, `card.js` | PF2e Search Automation, Hazard Detection (11) |
 | `test13.js` | Planned catalog entries, Turn Announcer new rounds, Lock Combat Toggle (12) |
 | `test14.js` | Hidden Until Started, Defeat at 0 HP (13) |
-| `test15.js` | Combat Tracker Window, free-spot placement (14) |
+| `test15.js` | Combat Tracker Window (Foundry's pop-out style), free-spot placement (14) |
 | `test16.js` | Combat Movement, Paused Movement Notice (15) |
 | `test17.js` | Active Effect Highlight, Scene Navigation, Scene Palette (16) |
 | `test18.js` | Hidden Track Names (17) |
@@ -122,7 +122,7 @@ sets `game.system.id`.
 | `test93.js` | 13th Age: Apply Attack Results (hit, crit, miss, natural 1, vulnerable, resistance, per-roll triggers, undo), Turn Automation (ongoing, saves, death saves, death) (93) |
 | `test94.js` | 13th Age: Mooks (mob of a scene's visible mook tokens, overflow damage, mob staggered, tracker count) (94) |
 | `test95.js` | 13th Age: Engagement (marks while dragging, opportunity cards for moving away and ranged attacks, once per turn, no-trigger attack, disengage) (95) |
-| `test96.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (96) |
+| `test96.js` | 13th Age: Conditions (shocked, hindered, stunned, charmed, stuck, confused, invisible targets) and shooting into melee (96); Charmed ending when an enemy attacks (v1.5.6) |
 | `test97.js` | 13th Age: Rally (free first, 11+ save after, one try a round), Combat Assist, Fight in Spirit (97) |
 | `test98.js` | 13th Age: End of battle (harmful effects, dying PCs), battle count, quick rest, retreat, full heal-up with icon dice (98) |
 | `test99.js` | 13th Age: Usage rules (monster N/battle, 2 per arc once a battle, per-battle resources at round 1) (99) |
@@ -130,7 +130,11 @@ sets `game.system.id`.
 | `test101.js` | 13th Age: HP-threshold targeting (valid / not valid per target, no HP shown; Apply skips invalid targets) (101) |
 | `test102.js` | 13th Age Chat Cards: the restyled power card (one title, stored fields with our labels, fade and open), attack first and Roll damage in the same message (the `_rollRender` wrap, ongoing and flat values left to the system), the per-target control (Apply / ½ / ×2 / Heal, ticked effects, Undo, Apply all, author-only), the player's view (hidden tokens left out, hidden names, no HP or defenses), saves / death save / recharge / icons / recovery / rest / end of turn, switched off gives the system's card back; screenshots `test102-attack.png`, `test102-targets.png`, `test102-other.png` ; with the sheet's CSS and the Foundry / system stand-ins on the page: run-in block text, no-target attack row, free-text labels, Retarget (`test102-foundry.png`) (102) |
 | `test103.js` | 13th Age: Character Sheet (power rail): registration with the feature, wizard and fighter in light and dark, rows generated from power fields, cards, long text, use pips, system rolls, edit mode, tabs (`showTab`), row click opens the card, 0 HP, limited/observer, switching off; with the Foundry / system stand-ins (103) |
-| `test104.js` | PF2e: the height of an effect area while placing (PF2e's coverage mocked as in its source, the map in PIXI): on its own level every shape is PF2e's squares, a raised burst, Q / E and the buttons, the fill, the flag and targets, a flyer's cone and line aimed at the ground, an emanation at its creature's height, a cylinder's height from its text, unseen creatures and hidden names for a player, switched off; screenshots `test104-burst.png`, `test104-line.png` (104) |
+| `test104.js` | 13th Age, the audit's first batch (PLAN §33.22): document writes that land late, several mooks of a mob hit at once, two Apply requests at once, Undo by difference and with the overflow, hidden mooks, "N hp or fewer after the damage", turns stepped back and forward (v1.5.2) |
+| `test105.js` | 13th Age, the audit's medium batch (PLAN §33.23): crit ×2, vulnerability and half damage on a miss, hit or miss kept as rolled, automatic mode waiting for the roller's client, hidden and deleted bodies of a mob, Encounter Report sources (v1.5.3; also in tests 72, 102, 103) |
+| `test106.js` | 13th Age, the audit's last batch (PLAN §33.24): resistance lists, half-failed applies, hidden names and GM-only notes on our cards, opportunity attacks called off, no-trigger without Engagement, disengaging while grabbed, Retarget onto invisible targets, removed current combatant, several encounters, dice in power cards (v1.5.4; also in tests 102, 103) |
+| `test107.js` | Combat Tracker Window, docked style: full / collapsed, GM / player (hidden combatants, HP only when observable), buttons, place by the sidebar and above the 4e HUD, drag and reset, PF2e HUD yield, 13th Age escalation die, 4e pips, pop-out style still works; screenshots `test107-*.png` (107) |
+| `test108.js` | PF2e: the height of an effect area while placing (PF2e's coverage mocked as in its source, the map in PIXI): on its own level every shape is PF2e's squares, a raised burst, Q / E and the buttons, the fill, the flag and targets, a flyer's cone and line aimed at the ground, an emanation at its creature's height, a cylinder's height from its text, unseen creatures and hidden names for a player, switched off; screenshots `test108-burst.png`, `test108-line.png` (108) |
 
 `lint-13a-css.js` (plain `node`, no server): every selector of the 13th Age sheet / card stylesheets is scoped
 to its own root, and no window uses an action name Foundry handles itself (`close`, `tab`, `toggleControls`).

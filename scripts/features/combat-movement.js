@@ -103,6 +103,9 @@ function refreshControls() {
     const root = appElement(app);
     if (root?.isConnected) drawControl(root);
   }
+  // Combat Tracker Window's docked tracker: its footer has an .encounter-controls slot.
+  const docked = document.getElementById("lucd20-tracker");
+  if (docked) drawControl(docked);
 }
 
 defineFeature({

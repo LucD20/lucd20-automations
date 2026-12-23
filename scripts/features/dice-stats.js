@@ -2,6 +2,7 @@ import { MODULE_ID, error, localize, systemMatches } from "../core/constants.js"
 import { defineFeature } from "../core/registry.js";
 import { appElement } from "../core/dom.js";
 import { watchDOM } from "../core/dom-watch.js";
+import { rollsOf, laterRollsOf, hiddenRolls } from "../core/message-rolls.js";
 
 /**
  * Dice Stats (replaces Dice Stats).
@@ -91,15 +92,14 @@ function addToStats(stats, rolls, check) {
   }
 }
 
-function onChatMessage(message) {
+function onChatMessage(message, rolls = rollsOf(message)) {
   if (!game.user.isActiveGM || !state.data) return;
-  const rolls = message.rolls ?? [];
   if (!rolls.length) return;
   const author = message.author ?? message.user;
   if (!author?.id) return;
 
   const whispered = (message.whisper?.length ?? 0) > 0;
-  const hidden = !!message.blind || (author.isGM && whispered);
+  const hidden = !!message.blind || (author.isGM && (whispered || hiddenRolls(message)));
   let check = null;
   try {
     check = activeAdapter()?.check?.(message) ?? null;
@@ -392,7 +392,8 @@ defineFeature({
     state.feature = feature;
     state.data = foundry.utils.deepClone(game.settings.get(MODULE_ID, DATA_KEY) ?? emptyData());
     state.data.users ??= {};
-    feature.on("createChatMessage", onChatMessage);
+    feature.on("createChatMessage", message => onChatMessage(message));
+    feature.on("updateChatMessage", (message, changes) => onChatMessage(message, laterRollsOf(message, changes)));
     // Keep the button at the bottom of the Actors tab whenever it is drawn or re-drawn.
     feature.onCleanup(watchDOM("dice-stats-button", () => {
       const root = appElement(ui.actors) ?? document.getElementById("actors");

@@ -209,12 +209,17 @@ export function squareReach(region, offset, level, origin = areaPoint(region)) {
 	return hit / (GRID_N * GRID_N);
 }
 
-/** An area's origin: a burst's center, a cone's or line's start (an emanation's base). */
+/** An area's origin: a burst's center, a cone's or line's start, the center of the space an emanation is around. */
 export function areaPoint(region) {
 	const s = region.shapes?.[0];
 	if (!s) return null;
 	if (s.origin) return { x: s.origin.x, y: s.origin.y };
-	if (s.base) return { x: s.base.x, y: s.base.y };
+	if (s.base) {
+		// A token's or rectangle's x / y is its top-left corner (a token's size in squares, a rectangle's in pixels); a circle's its center.
+		const { type, x, y, width = 1, height = 1 } = s.base;
+		const unit = { token: canvas.grid.size, rectangle: 1 }[type] ?? 0;
+		return { x: x + width * unit / 2, y: y + height * unit / 2 };
+	}
 	return { x: s.x, y: s.y };
 }
 

@@ -778,6 +778,8 @@ one that leaves fewer squares next to enemies (see PLAN).
   hover, the exact reach (the area's shape minus what walls cut off) is drawn
   above the tokens, amber fill and outline, with the cover lines on top; if
   the shape can't be worked out, the covered squares are outlined instead.
+- v1.8.1: an emanation's cover (Reflex saves, hover lines, exact reach) is measured from the center of the
+  creature's space; it was the space's top-left corner (what Foundry's x / y of an emanation's base is). Test 54.
 
 ## Settings window and two small additions (v0.62.0)
 

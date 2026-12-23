@@ -57,6 +57,19 @@ const assert = require("assert");
     // The pointer over the area (no hoverRegion needed): the area under it is found.
     canvas.regions = { placeables: [{ document: { ...region, object: { visible: true } }, visible: true }] };
     out.at = [!!ar._test.areaAt({ x: 350, y: 350 }), ar._test.areaAt({ x: 900, y: 900 })];
+    // An emanation starts at the center of its creature's space (its base's x / y is the top-left corner, its size in
+    // squares): a wall that hides the target from that corner only gives no cover.
+    const emanation = (x, y, w) => ({ shapes: [{ type: "emanation", radius: 300, base: { type: "token", x, y, width: w, height: w, shape: 4 } }], flags: { pf2e: { areaShape: "emanation", origin: { actor: "Actor.caster", uuid: "Item.bless", name: "Bless" } } } });
+    out.emanation = [[emanation(300, 300, 1), wall(400, 200, 400, 330), tok("t", 5, 3, npc("opposition")), 300], [emanation(200, 200, 2), wall(400, 100, 400, 245), tok("t", 5, 2, npc("opposition")), 200]].map(([reg, w, target, corner]) => {
+      canvas.walls = { placeables: [w] };
+      canvas.regions = { placeables: [{ document: reg }] };
+      const at = p => cv.coverFromPoint(p, target).level;
+      const save = cv.areaOrigin("Item.bless", target);
+      const [line] = ar._test.hoverLines({ ...reg, tokens: new Set([target]) });
+      return { point: cv.areaPoint(reg), save: at(save), hover: line.level, fromCorner: at({ x: corner, y: corner }) };
+    });
+    // Other bases: a rectangle's size is in pixels, a circle's x / y is already its center.
+    out.bases = [{ type: "rectangle", x: 100, y: 200, width: 100, height: 300 }, { type: "circle", x: 100, y: 200, radius: 50 }].map(base => cv.areaPoint({ shapes: [{ type: "emanation", radius: 300, base }] }));
     return out;
   });
   console.log(JSON.stringify(r));
@@ -73,6 +86,12 @@ const assert = require("assert");
   assert.ok(r.hover.includes("gob:greater") || r.hover.includes("gob:standard"), "hover: the goblin behind the wall has cover");
   assert.ok(r.hover.includes("ally:none") && !r.hover.some(h => h.startsWith("ghost")), "the ally in the open has none; the hidden one isn't shown");
   assert.deepStrictEqual(r.at, [true, null], "the area under the pointer");
+  assert.deepStrictEqual(r.emanation.map(e => e.point), [{ x: 350, y: 350 }, { x: 300, y: 300 }], "an emanation starts at the center of the creature's space, 1x1 and 2x2");
+  for (const e of r.emanation) {
+    assert.notStrictEqual(e.fromCorner, "none", "the wall does hide the target from the corner");
+    assert.deepStrictEqual([e.save, e.hover], ["none", "none"], "no cover, on the save and on hover");
+  }
+  assert.deepStrictEqual(r.bases, [{ x: 150, y: 350 }, { x: 100, y: 200 }], "rectangle and circle bases");
   assert.deepStrictEqual(errors, []);
   console.log("PHASE 55 CHECKS PASSED");
   await browser.close();

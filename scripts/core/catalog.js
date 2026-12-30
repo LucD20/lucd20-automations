@@ -150,7 +150,8 @@ export const FEATURE_ORDER = [
   { id: "archmageTriggers", category: "archmage", phase: 100, systems: ["archmage"] },
   { id: "archmageThreshold", category: "archmage", phase: 101, systems: ["archmage"] },
   { id: "archmageCards", category: "archmage", phase: 102, systems: ["archmage"] },
-  { id: "archmageSheet", category: "archmage", phase: 103, systems: ["archmage"] }
+  { id: "archmageSheet", category: "archmage", phase: 103, systems: ["archmage"] },
+  { id: "archmageBuilder", category: "archmage", phase: 109, systems: ["archmage"] }
 ];
 
 /** Whether a category / feature entry applies to the active game system. */
@@ -191,7 +192,7 @@ export const NAV = [
   ] },
   { id: "archmage", systems: ["archmage"], pages: [
     { id: "archmageCore", icon: "fa-solid fa-book", from: ["archmage"] },
-    { id: "archmageLook", icon: "fa-solid fa-palette", features: ["archmageCards", "archmageSheet"] }
+    { id: "archmageLook", icon: "fa-solid fa-palette", features: ["archmageCards", "archmageSheet", "archmageBuilder"] }
   ] },
   { id: "setup", pages: [
     { id: "players", icon: "fa-solid fa-user-lock", from: ["playerSettings", "setup"] }

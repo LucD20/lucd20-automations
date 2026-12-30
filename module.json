@@ -39,6 +39,7 @@
     "styles/chronicle.css",
     "styles/archmage.css",
     "styles/archmage-cards.css",
-    "styles/archmage-sheet.css"
+    "styles/archmage-sheet.css",
+    "styles/archmage-builder.css"
   ]
 }

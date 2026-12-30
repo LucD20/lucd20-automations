@@ -1,0 +1,655 @@
+/**
+ * 13th Age 2e character builder: the window (PLAN §35; docs/mockups/13a-builder-guided.html). Left: the eleven steps
+ * with what is done; middle: one step; right: the hero so far, every number with a "why".
+ * All rules are in rules.js, all rules text comes from the owner's module (text.js).
+ */
+import { MODULE_ID } from "../../../core/constants.js";
+import { executeAsGM } from "../../../core/socket.js";
+import * as D from "./data.js";
+import * as R from "./rules.js";
+import { lib, loadItems, hasCore, weaponName, className, iconLabel } from "./create.js";
+import { L, esc, signed, describe, basicAttack } from "./text.js";
+import { saveDraft, dropDraft } from "./drafts.js";
+
+const svg = (d, s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const G = {
+  done: s => svg(`<circle cx="8" cy="8" r="6.6" fill="currentColor" stroke="none"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" stroke="var(--l13a-paper)"/>`, s),
+  open: s => svg(`<circle cx="8" cy="8" r="6"/>`, s),
+  wait: s => svg(`<circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.3 1.6"/>`, s),
+  again: s => svg(`<path d="M8 1.8l6.6 11.6H1.4z"/><path d="M8 6.4v3.2M8 11.6v.2"/>`, s),
+  lock: s => svg(`<rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/>`, s),
+  info: s => svg(`<circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4M8 4.6v.2"/>`, s),
+  right: s => svg(`<path d="M6 3.5l4.5 4.5L6 12.5"/>`, s),
+  down: s => svg(`<path d="M3.500 6l4.500 4.500L12.500 6"/>`, s),
+  check: s => svg(`<path d="M3.200 8.400l3.100 3.100 6.400-7"/>`, s),
+  star: s => svg(`<path d="M8 1.800l1.900 4 4.300.5-3.200 3 .9 4.300L8 11.500l-3.900 2.100.9-4.300-3.200-3 4.300-.5z" fill="currentColor" stroke="none"/>`, s),
+  x: s => svg(`<path d="M4 4l8 8M12 4l-8 8"/>`, s),
+  hero: s => svg(`<circle cx="6.500" cy="5" r="2.600" fill="currentColor" stroke="none"/><path d="M1.500 14c.4-3.300 2.300-4.600 5-4.600 1.200 0 2.300.3 3.100.9"/><path d="M12.200 8.500v5M9.700 11h5"/>`, s)
+};
+const shieldSvg = w => `<svg width="${w}" height="${Math.round(w * 1.14)}" viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3.5 Q20 0.5 37 3.5 V20 C37 33 29 40 20 44.5 C11 40 3 33 3 20 Z" fill="none" stroke="var(--shape)" stroke-width="${(60 / w).toFixed(2)}"/></svg>`;
+const nobody = `<svg width="50" height="50" viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" fill="var(--nobody)"/><circle cx="42" cy="34" r="15" fill="var(--nobody-ink)"/><path d="M12 84c2-20 14-29 30-29s28 9 30 29z" fill="var(--nobody-ink)"/></svg>`;
+
+/** Every entry the builder can show or copy. */
+function allIds() {
+  const out = new Set();
+  const walk = o => { if (typeof o === "string") { if (/^[A-Za-z0-9]{16}$/.test(o)) out.add(o); } else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) { walk(k); walk(v); } };
+  for (const x of [D.CLASSES, D.KINS, D.UNIVERSAL, D.FAMILIAR, D.FEATS, D.CHILDREN, R.I]) walk(x);
+  for (const id of R.OVERTURE_ITEMS) out.add(id);
+  return [...out];
+}
+
+const LATER = ["feat", "out", "bg", "ico"];
+let Klass = null;
+
+/** The window class, built when first needed (Foundry's classes are not there while modules load in tests). */
+export function builderClass() {
+  if (Klass) return Klass;
+  const { ApplicationV2 } = foundry.applications.api;
+  Klass = class LucD20HeroBuilder extends ApplicationV2 {
+    static DEFAULT_OPTIONS = {
+      id: "lucd20-hero-builder-{id}",
+      classes: ["lucd20-13a-builder"],
+      window: { title: "LUCD20.Archmage.Builder.Title", icon: "fa-solid fa-user-plus", resizable: true },
+      position: { width: 1000, height: 720 },
+      actions: {}
+    };
+
+    constructor(state, { actor = null, ...options } = {}) {
+      super({ ...options, id: `lucd20-hero-builder-${state.id}` });
+      this.s = R.repair(state);
+      this.actor = actor; // set when an existing hero is changed
+      this.openRow = ""; // the option shown with its extra lines
+      this.why = "";
+      this.was = {}; // numbers before the last change
+      this.note = "";
+      this.library = "load";
+      this.saving = null;
+    }
+    get title() { return L("TitleNamed", { name: this.s.name.trim() || L("NewHero") }); }
+
+    async _renderHTML() { return this.html(); }
+    _replaceHTML(result, content) {
+      const old = content.querySelector(".l13a-bld");
+      const keep = old ? ["sc", "sum", "steps"].map(c => [c, old.querySelector(`.${c}`)?.scrollTop ?? 0]) : [];
+      const at = document.activeElement && content.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
+      const sameStep = old?.dataset.step === this.s.step;
+      content.innerHTML = result;
+      const now = content.querySelector(".l13a-bld");
+      for (const [c, y] of keep) { const el = now.querySelector(`.${c}`); if (el && (c !== "sc" || sameStep)) el.scrollTop = y; }
+      const title = this.element?.querySelector(".window-title"); if (title) title.textContent = this.title;
+      if (at) now.querySelector(`[data-fk="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+    }
+    _onFirstRender(...args) {
+      super._onFirstRender?.(...args);
+      this.element.addEventListener("click", ev => {
+        const b = ev.target.closest("[data-b]");
+        if (b && this.element.contains(b)) { ev.preventDefault(); this.act(b.dataset.b, b.dataset, b); return; }
+        // A click on an entry's text is a click on the entry (not when the text was being marked)
+        const row = ev.target.closest(".opt .tx") && !String(globalThis.getSelection?.() ?? "") ? ev.target.closest(".opt").querySelector("button.oh") : null;
+        if (row) this.act(row.dataset.b, row.dataset, row);
+      });
+      this.element.addEventListener("input", ev => { const f = ev.target.closest("[data-in]"); if (f) this.typed(f); });
+      this.element.addEventListener("change", ev => { const f = ev.target.closest("[data-set]"); if (f) this.act(f.dataset.set, { ...f.dataset, value: f.value }, f); });
+      this.element.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("input[data-in]")) ev.preventDefault(); });
+      if (this.library === "load") {
+        loadItems(hasCore() ? allIds() : []).then(() => { this.library = hasCore() ? "ready" : "none"; }, err => { console.error(err); this.library = "none"; })
+          .then(() => { if (this.element) this.redraw(); });
+      }
+    }
+    async _onClose(...args) {
+      await super._onClose?.(...args);
+      if (this.saving) { clearTimeout(this.saving); this.saving = null; await this.save(); }
+    }
+    redraw() { return this.render(); }
+    /** Close without keeping anything (the unfinished hero was deleted). */
+    discard() { this.made = true; clearTimeout(this.saving); this.saving = null; return this.close(); }
+    /** Keep the unfinished hero in the player's own data. A change to a finished hero is not a draft. */
+    later() {
+      if (this.actor || this.made) return;
+      clearTimeout(this.saving);
+      this.saving = setTimeout(() => { this.saving = null; this.save(); }, 700);
+    }
+    async save() {
+      if (this.actor || this.made || !R.worthKeeping(this.s)) return;
+      try { await saveDraft(this.s); } catch (err) { console.error(`${MODULE_ID} | saving the unfinished hero failed.`, err); }
+    }
+
+    /* -------------------------------------------- */
+    /*  Doing things                                */
+    /* -------------------------------------------- */
+
+    typed(f) {
+      const s = this.s, k = f.dataset.in;
+      if (k === "name") s.name = f.value;
+      if (k === "out") s.out = f.value;
+      if (k === "bg") s.bgs[Number(f.dataset.i)].name = f.value;
+      if (k === "score") {
+        const n = Math.round(Number(f.value));
+        s.ab.pool[Number(f.dataset.i)] = f.value !== "" && n >= 3 && n <= 18 ? n : null;
+        for (const a of R.AB) if (!s.ab.pool.includes(s.ab.base[a])) s.ab.base[a] = null;
+      }
+      this.later();
+      this.around();
+    }
+    /** Redraw what surrounds a text field while it is being typed in (not the field itself). */
+    around() {
+      const root = this.element?.querySelector(".l13a-bld");
+      if (!root) return;
+      const t = document.createElement("template");
+      t.innerHTML = this.html();
+      const put = sel => { const a = root.querySelector(sel), b = t.content.querySelector(sel); if (a && b) a.replaceWith(b); };
+      const y = root.querySelector(".steps")?.scrollTop ?? 0;
+      put(".steps"); put(".sh .k"); put(".foot"); put(".sum .rest");
+      if (root.querySelector(".steps")) root.querySelector(".steps").scrollTop = y;
+      const a = document.activeElement;
+      for (const other of root.querySelectorAll('[data-in="name"]')) if (other !== a) other.value = this.s.name;
+      if (this.s.step === "ab" && a?.dataset.in === "score") put(".abt");
+      if (this.s.step === "rev") put(".todos");
+      const h = this.element.querySelector(".window-title"); if (h) h.textContent = this.title;
+    }
+    async act(what, d, el) {
+      const s = this.s, before = R.numbers(s);
+      const step = s.step;
+      this.note = "";
+      switch (what) {
+        case "go": s.step = d.id; this.openRow = ""; break;
+        case "next": s.step = R.STEPS[Math.min(R.STEPS.length - 1, R.STEPS.indexOf(s.step) + 1)]; this.openRow = ""; break;
+        case "back": s.step = R.STEPS[Math.max(0, R.STEPS.indexOf(s.step) - 1)]; this.openRow = ""; break;
+        case "leave": s.later = [...new Set([...s.later, s.step])]; s.step = R.STEPS[R.STEPS.indexOf(s.step) + 1]; break;
+        case "class": s.cls = d.id; break;
+        case "kin": s.kin = d.id; break;
+        case "pick": { const r = R.toggle(s, d.key, d.id); if (r === "full") this.note = L("Note.Full"); break; }
+        case "open": this.openRow = this.openRow === d.id ? "" : d.id; break;
+        case "suggest": R.applySuggestion(s, s.step); break;
+        case "score": R.assign(s, d.id, Number(d.v)); break;
+        case "plus": if (R.togglePlus(s, d.id) === "full") this.note = L("Note.PlusFull"); break;
+        case "mode": R.setMode(s, d.value ?? d.id, []); break;
+        case "roll": await this.rollScores(); break;
+        case "buy": { const v = (s.ab.base[d.id] ?? 10) + Number(d.v); if (R.BUY.cost[v] !== undefined && R.buySpent(s) - R.BUY.cost[s.ab.base[d.id]] + R.BUY.cost[v] <= R.BUY.points) s.ab.base[d.id] = v; break; }
+        case "feat": { const r = R.toggleFeat(s, d.id, d.key); if (r === "full") this.note = L("Note.Full"); if (r === "wizardOnly") this.note = L("Note.WizardOnly"); s.later = s.later.filter(x => x !== "feat"); break; }
+        case "featdrop": s.feats = s.feats.filter(f => !(f.item === d.id && f.key === d.key)); break;
+        case "starter": s.out = s.out.trim() ? s.out : d.text; break;
+        case "bgadd": if (s.bgs.length < 8) s.bgs.push({ name: d.text ?? "", pts: Math.max(1, Math.min(R.bgBudget(s).left, d.text ? 2 : 1)) }); break;
+        case "bgdrop": s.bgs.splice(Number(d.i), 1); break;
+        case "bg": { const b = s.bgs[Number(d.i)], v = b.pts + Number(d.v); if (v >= 1 && v <= R.bgMax(s, Number(d.i)) && (Number(d.v) < 0 || R.bgBudget(s).left > 0)) b.pts = v; break; }
+        case "icon": {
+          const cur = s.icons[d.id]?.n ?? 0, n = Number(d.v);
+          const r = R.setIcon(s, d.id, cur === n ? n - 1 : n);
+          if (r === "cap") this.note = L("Note.IconCap"); if (r === "full") this.note = L("Note.Full");
+          break;
+        }
+        case "rel": R.setIcon(s, d.id, s.icons[d.id]?.n ?? 1, d.v); break;
+        case "gear": R.setGear(s, { [d.k]: d.k === "shield" || d.k === "dual" ? !R.gearOf(s)[d.k] : d.v }); break;
+        case "why": this.why = this.why === d.k ? "" : d.k; break;
+        case "owner": s.owner = d.value; break;
+        case "image": return this.pickImage();
+        case "saveclose": return this.close();
+        case "create": return this.create();
+        default: return;
+      }
+      if (s.step !== step) this.was = {};
+      else if (!["why", "open"].includes(what)) this.was = moved(before, R.numbers(s));
+      this.later();
+      await this.redraw();
+      if (what === "bgadd") { const all = this.element.querySelectorAll('[data-in="bg"]'); const last = all[all.length - 1]; if (last && !last.value) last.focus(); }
+    }
+    async rollScores() {
+      const Roll_ = globalThis.Roll, pool = [];
+      for (let i = 0; i < 6; i++) pool.push((await new Roll_("4d6dl1").evaluate()).total);
+      R.setMode(this.s, "rolled", pool);
+      // Rolled in the open, so nobody has to take the player's word for it
+      try { await ChatMessage.create({ content: `<p>${esc(L("RolledChat", { name: this.s.name.trim() || L("NewHero"), list: [...pool].sort((a, b) => b - a).join(", ") }))}</p>` }); } catch { /* no chat, no matter */ }
+    }
+    pickImage() {
+      const FP = foundry.applications.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+      if (!FP || (game.user.can && !game.user.can("FILES_BROWSE"))) return ui.notifications.info(L("NoFiles"));
+      return new FP({ type: "image", current: this.s.img, callback: path => { this.s.img = path; this.later(); this.redraw(); } }).render(true);
+    }
+    async create() {
+      if (this.busy) return;
+      if (R.blockers(this.s).length) { this.s.step = "rev"; return this.redraw(); }
+      if (!game.users.activeGM) return ui.notifications.warn(L("NeedsGM"));
+      this.busy = true;
+      await this.redraw();
+      try {
+        const r = await executeAsGM("archmageBuilderCreate", { state: JSON.stringify(this.s), actor: this.actor?.uuid ?? null });
+        this.made = true;
+        clearTimeout(this.saving); this.saving = null;
+        if (!this.actor) await dropDraft(this.s.id);
+        ui.notifications.info(L(this.actor ? "Updated" : "Created", { name: r.name }));
+        if (r.missing) ui.notifications.warn(L("SomeMissing", { n: r.missing }));
+        await this.close();
+        const hero = await fromUuid(r.uuid);
+        hero?.sheet?.render?.(true);
+      } catch (err) {
+        console.error(err);
+        ui.notifications.error(L("Failed", { why: err.message ?? String(err) }));
+        this.busy = false;
+        await this.redraw();
+      }
+    }
+
+    /* -------------------------------------------- */
+    /*  Drawing                                     */
+    /* -------------------------------------------- */
+
+    html() {
+      const s = this.s;
+      this.st = R.status(s);
+      this.n = R.numbers(s);
+      this.groups = R.groupsOf(s);
+      const main = this.library === "load" ? `<div class="sc">${tip(esc(L("Loading")), "wait")}</div>`
+        : this.library === "none" ? `<div class="sc">${tip(esc(L("NoCore")), "bad")}</div>` : this[`step_${s.step}`]();
+      return `<div class="l13a l13a-bld" data-step="${s.step}"><div class="band"></div><div class="bld">${this.rail()}<main class="main">${main}</main>${this.summary()}</div></div>`;
+    }
+    rail() {
+      const cls = { done: "done", open: "open", wait: "wait", again: "again" };
+      return `<nav class="steps" aria-label="${esc(L("Steps"))}"><div class="st">${esc(L("Steps"))}</div>${R.STEPS.map((k, i) => {
+        const st = k === "rev" ? { state: this.s.name.trim() && !R.blockers(this.s).length ? "done" : "open" } : this.st[k];
+        const v = this.railValue(k);
+        const cur = k === this.s.step;
+        return `<button type="button" class="stp ${cls[st.state]}${cur ? " cur" : ""}" data-b="go" data-id="${k}" data-fk="go-${k}"${cur ? ' aria-current="step"' : ""} title="${esc(L(`Step.${k}.Name`))}: ${esc(L(`State.${st.state}`))}"><span class="g">${G[st.state](16)}</span><span class="tw"><span class="n"><small>${i + 1}</small><span class="nm">${esc(L(`Step.${k}.Name`))}</span></span>${v ? `<span class="v">${esc(v)}</span>` : ""}</span></button>`;
+      }).join("")}<div class="legend"><span class="d">${G.done(12)} ${esc(L("State.done"))}</span><span>${G.open(12)} ${esc(L("State.open"))}</span><span>${G.wait(12)} ${esc(L("State.wait"))}</span><span class="a">${G.again(12)} ${esc(L("State.again"))}</span></div></nav>`;
+    }
+    railValue(k) {
+      const s = this.s, st = this.st[k];
+      if (st.state === "again") return L("LookAgain");
+      const kin = R.kinOf(s), g = id => this.groups.find(x => x.id === id);
+      if (k === "cls") return s.cls ? className(s) : "";
+      if (k === "kin") return kin ? [kin.name, ...R.kinPowers(s).slice(0, 1).map(p => describe(p.item, s).name)].join(" \u00b7 ") : "";
+      if (k === "ab") return R.scoresSet(s) ? [...R.AB].sort((a, b) => R.scoreOf(s, b) - R.scoreOf(s, a)).slice(0, 3).map(a => `${L(`Ab.${a}.Short`)} ${R.scoreOf(s, a)}`).join(", ") : "";
+      if (k === "tal") return g("talents")?.picks.length ? L("PickedOf", { n: g("talents").used, of: 3 }) : "";
+      if (k === "pow") { const p = this.groups.filter(x => x.step === "pow" && x.id !== "style"); return !s.cls ? "" : p.length ? L("PickedOf", { n: p.reduce((a, x) => a + x.picks.length, 0), of: p.reduce((a, x) => a + (x.optional ? x.picks.length : x.n), 0) }) : L("NothingToPick"); }
+      if (k === "feat") { const f = s.cls ? R.featState(s) : null; return f?.picks.length ? f.picks.map(x => describe(x.item, s).name).join(", ") : st.state === "wait" ? L("LeftForLater") : ""; }
+      if (k === "out") return s.out.trim() || (st.state === "wait" ? L("LeftForLater") : "");
+      if (k === "bg") return s.bgs.length ? L("PointsOf", { n: R.bgBudget(s).spent, of: R.bgBudget(s).total }) : st.state === "wait" ? L("LeftForLater") : "";
+      if (k === "ico") return R.iconSpent(s) ? L("PointsOf", { n: R.iconSpent(s), of: R.ICON_POINTS }) : st.state === "wait" ? L("LeftForLater") : "";
+      if (k === "gear") { const x = R.gearOf(s); return x.armor ? [L(`Armor.${x.armor}`), x.shield ? L("Gear.Shield") : ""].filter(Boolean).join(", ") : ""; }
+      return "";
+    }
+
+    head(count, full, intro = null) {
+      const k = this.s.step, i = R.STEPS.indexOf(k);
+      return `<header class="sh"><div class="k"><span class="lab">${esc(L("StepOf", { n: i + 1, of: R.STEPS.length }))}</span>${count ? `<span class="cnt ${full ? "full" : "short"}">${full ? G.check(12) : ""}${esc(count)}</span>` : ""}</div><h2>${esc(L(`Step.${k}.Name`))}</h2><p>${esc(intro ?? L(`Step.${k}.Intro`))}</p></header>`;
+    }
+    foot() {
+      const k = this.s.step, i = R.STEPS.indexOf(k), next = R.STEPS[i + 1];
+      const canLeave = LATER.includes(k) && this.st[k].state === "open" && !this.st[k].issues.some(x => x.key === "BgOver");
+      const b = (what, label, cls = "", extra = "") => `<button type="button" class="btn ${cls}" data-b="${what}" data-fk="f-${what}"${extra}>${esc(label)}</button>`;
+      let go = next ? b("next", L("Next", { step: L(`Step.${next}.Name`) }), "pri") : "";
+      if (k === "rev") {
+        const n = R.blockers(this.s).length;
+        const gm = !!game.users.activeGM;
+        go = b("create", this.busy ? L("Working") : n ? L("CreateFix", { n }) : L(this.actor ? "UpdateHero" : "CreateHero"), n || !gm || this.busy ? "off" : "pri", n || !gm || this.busy ? ' aria-disabled="true"' : "");
+      }
+      const hint = this.note || (k === "rev" && !game.users.activeGM ? L("NeedsGM") : L(this.actor ? "HintEdit" : "Hint"));
+      return `<footer class="foot">${b("saveclose", L(this.actor ? "Cancel" : "SaveClose"))}<span class="hint${this.note ? " now" : ""}" role="status">${esc(hint)}</span><span class="sp"></span>${canLeave ? b("leave", L("LeaveLater")) : ""}${i ? b("back", L("Back")) : ""}${go}</footer>`;
+    }
+    body(inner) { return `<div class="sc">${inner}</div>${this.foot()}`; }
+
+    /** One choice: name row, whole text, Needs / Changes / Closed lines, and (opened) its feat. */
+    option({ id, key = "", b = "pick", name, use = "", html = "", on = false, closed = "", full = false, radio = false, auto = false, u = "", tag = "", lines = [], more = "", data = "" }) {
+      const st = auto ? "auto" : on ? "on" : closed || full ? "no" : "";
+      const mk = auto ? `<span class="mk">${G.check(12)}</span>` : `<span class="mk ${radio ? "rd" : "ck"}">${on && !radio ? G.check(11) : ""}</span>`;
+      const row = `${key}/${id}`, open = this.openRow === row;
+      const all = [...lines, closed ? [L("Closed"), closed, ""] : null].filter(Boolean);
+      const xs = all.map(([a, t, k]) => `<div class="xr ${k ?? ""}"><span class="xl">${esc(a)}</span><span>${t}</span></div>`).join("");
+      const inner = `${mk}<span class="t"><span class="nm">${esc(name)}</span>${tag ? `<span class="tag">${esc(tag)}</span>` : ""}${use ? `<span class="use">${use}</span>` : ""}</span><span class="r">${on ? `<span class="pk">${esc(L("Chosen"))}</span>` : auto ? esc(L("Yours")) : ""}</span>`;
+      const main = auto ? `<div class="oh">${inner}</div>` : `<button type="button" class="oh" data-b="${b}" data-key="${esc(key)}" data-id="${esc(id)}" data-fk="o-${esc(row)}" ${data} aria-pressed="${on}"${closed || full ? ' aria-disabled="true"' : ""}>${inner}</button>`;
+      const car = more ? `<button type="button" class="car" data-b="open" data-id="${esc(row)}" data-fk="c-${esc(row)}" aria-expanded="${open}" title="${esc(L("ShowFeat"))}">${open ? G.down(11) : G.right(11)}</button>` : "";
+      return `<div class="opt ${st}${u ? ` u-${u}` : ""}"><div class="orow">${main}${car}</div>${html ? `<div class="tx">${html}</div>` : ""}${xs}${open && more ? `<div class="od">${more}</div>` : ""}</div>`;
+    }
+    /** The rows of one pick list. */
+    list(g, { extra = null, sort = null } = {}) {
+      const s = this.s, full = g.used >= g.n && g.n > 1;
+      const opts = sort ? [...g.options].sort(sort) : g.options;
+      return `<div class="opts">${opts.map(o => {
+        const on = g.picks.includes(o.id);
+        const d = o.item ? describe(o.item, s, g.swap?.(o) ?? {}) : { name: L(`Opt.${g.id}.${o.id}.Name`), use: "", html: esc(L(`Opt.${g.id}.${o.id}.Text`)), feats: [], u: "" };
+        const lines = [];
+        if (o.needsIcon) lines.push([L("Needs"), esc(L("NeedsIcon", { icons: o.needsIcon.map(i => iconLabel(D.ICONS.find(x => x.id === i))).join(", ") })), R.iconMet(s, o.id) ? "ok" : "wait"]);
+        if (!on && !o.closed && !full) {
+          const c = this.changed(t => { t.picks[g.key] = g.n === 1 ? [o.id] : [...g.picks, o.id]; });
+          if (c) lines.push([L("Changes"), c, "ok"]);
+        }
+        if (extra) lines.push(...(extra(o, on) ?? []));
+        const closed = o.closed ? L(`Why.${o.closed[0]}`, { what: o.closed[1] ? describe(g.options.find(x => x.id === o.closed[1])?.item, s).name : "" }) : "";
+        const tag = [o.cost > 1 ? L("CostsN", { n: o.cost }) : "", o.type ? L(`Type.${o.type}`) : "", o.from ? L(`Class.${o.from}.Name`) === `LUCD20.Archmage.Builder.Class.${o.from}.Name` ? o.from : L(`Class.${o.from}.Name`) : ""].filter(Boolean).join(" \u00b7 ");
+        const more = d.feats.length ? d.feats.map(f => feat(f.html)).join("") : "";
+        return this.option({ id: o.id, key: g.key, name: d.name, use: d.use, html: d.html, on, closed, full: !on && full, radio: g.n === 1 && !g.optional, u: d.u, tag, lines, more });
+      }).join("")}</div>`;
+    }
+    /** A list with its heading: what it is for, how many, and "the list is full" said once. */
+    section(id, { label = null, text = null, ...opts } = {}) {
+      const g = this.groups.find(x => x.id === id);
+      if (!g) return "";
+      const full = g.used >= g.n;
+      const note = g.note ? L(`GroupNote.${g.note}`) : "";
+      const parent = g.parent ? this.parentName(g) : "";
+      return `<div class="grp">${esc(label ?? L(`Group.${id}`, { what: parent }))} <i>${esc(text ?? (g.optional ? L("Optional") : L("PickN", { n: g.n, of: g.options.length })))}${note ? ` \u00b7 ${esc(note)}` : ""}</i><span class="cnt">${esc(L("PickedOf", { n: g.used, of: g.n }))}</span></div>`
+        + (full && g.n > 1 && g.used <= g.n ? `<p class="fullnote">${G.lock(12)}<span>${esc(L("ListFull"))}</span></p>` : "")
+        + (g.used > g.n ? tip(esc(L("Issue.TooMany", { n: g.n, have: g.used })), "again") : "")
+        + this.list(g, opts);
+    }
+    parentName(g) {
+      const t = D.CLASSES[this.s.cls]?.talents.find(x => x.id === g.parent) ?? R.kinPowers(this.s).find(x => x.id === g.parent);
+      return t ? describe(t.item, this.s).name : "";
+    }
+    changed(fn) {
+      const c = R.changes(this.s, fn);
+      return c.map(x => `<b>${esc(L(`Num.${x.key}`))} ${esc(show(x.key, x.from))} \u2192 ${esc(show(x.key, x.to))}</b>`).join(" \u00b7 ");
+    }
+    count(step) {
+      const st = this.st[step], g = this.groups.filter(x => x.step === step && !x.optional);
+      const have = g.reduce((a, x) => a + Math.min(x.used, x.n), 0), of = g.reduce((a, x) => a + x.n, 0);
+      return [L("PickedOf", { n: have, of }), st.state === "done"];
+    }
+    afterClass() { return this.head("", false) + this.body(tip(`${esc(L("Issue.AfterClass"))}`, "", btn("go", L("GoTo", { step: L("Step.cls.Name") }), 'data-id="cls"'))); }
+
+    /* ---- steps ---- */
+
+    step_cls() {
+      const s = this.s, c = R.classOf(s);
+      const tiles = Object.entries(D.CLASSES).map(([id, x]) => {
+        const g = R.SUGGEST[id].gear;
+        const ac = x.armor[g.armor][0] + (g.shield ? 1 : 0);
+        return tile({ b: "class", id, on: id === s.cls, name: L(`Class.${id}.Name`), tag: L(`Class.${id}.Ease`), lines: [L(`Class.${id}.Line`), L("ClassNumbers", { hp: x.hp, ac, rec: x.rec })] });
+      }).join("");
+      let detail = "";
+      if (c) {
+        const qs = this.groups.filter(g => g.step === "cls");
+        const feats = c.always.filter(id => yours(s, id)).map(id => describe(id, s)).filter(d => d.html);
+        const pow = this.groups.filter(g => g.step === "pow" && !g.optional && g.id !== "style").reduce((a, g) => a + g.n, 0);
+        const sug = R.suggestion(s);
+        const arm = ["none", "light", "heavy"].map(k => { const t = structuredClone(s); R.setGear(t, { armor: k }); const pen = R.penalties(t).armor; return `${L(`Armor.${k}`)} ${c.armor[k][0]}${pen ? ` (${L("ToHit", { n: signed(pen) })})` : ""}`; }).join(", ");
+        detail = `<div class="detail"><h3>${esc(className(s))} <span class="lab">${esc(qs.length ? L("OneQuestion") : L("WhatYouGet"))}</span></h3>${qs.map(g => this.section(g.id)).join("")}
+          <dl class="kv"><dt>${esc(L("YouPick"))}</dt><dd>${esc(L(pow ? "YouPickText" : "YouPickNoPowers", { t: c.talents.length, p: pow, of: c.powers.length }))}</dd><dt>${esc(L("BestAbilities"))}</dt><dd>${esc(sug.ab.slice(0, 3).map(a => L(`Ab.${a}.Name`)).join(", "))}</dd><dt>${esc(L("Numbers"))}</dt><dd>${esc(L("ClassNumbersLong", { hp: c.hp, pd: c.pd, md: c.md, rec: this.n.rec, die: this.n.die }))}</dd><dt>${esc(L("ArmorWord"))}</dt><dd>${esc(arm)}; ${esc(L("ShieldPlus", { n: c.armor.shield[1] ? ` (${L("ToHit", { n: signed(c.armor.shield[1]) })})` : "" }))}</dd></dl>
+          <div class="grp">${esc(L("ClassFeatures"))} <i>${esc(L("NothingToPickHere"))}</i></div><div class="opts">${feats.map(d => this.option({ id: d.full, name: d.name, use: d.use, html: d.html, auto: true, u: d.u })).join("")}</div></div>`;
+      }
+      const ok = this.st.cls.state === "done";
+      return this.head(s.cls ? (ok ? L("Picked") : L("OneQuestion")) : L("PickOne"), ok) + this.body(`<div class="tiles">${tiles}</div>${detail}`);
+    }
+
+    step_kin() {
+      const s = this.s, kin = R.kinOf(s);
+      const tiles = D.KINS.map(k => tile({ b: "kin", id: k.id, on: k.id === s.kin, name: k.name, warn: k.unusual ? L("AskGM") : "", lines: [k.powers.map(p => describe(p.item, s).name).join(", ")] })).join("");
+      const detail = kin ? `<div class="detail"><h3>${esc(kin.name)}${kin.unusual ? ` <span class="tag warn">${esc(L("AskGM"))}</span>` : ""}</h3>${["kinPower", "concord", "magicker"].map(id => this.section(id)).join("")}</div>` : "";
+      const ok = this.st.kin.state === "done";
+      return this.head(ok ? L("Picked") : kin ? L("PickPower") : L("PickOne"), ok) + this.body(`<div class="tiles k4">${tiles}</div>${detail}`);
+    }
+
+    step_ab() {
+      const s = this.s, c = R.classOf(s), sug = R.suggestion(s), pool = R.poolOf(s), mode = s.ab.mode;
+      const placed = R.AB.filter(k => Number.isFinite(s.ab.base[k])).length;
+      const ok = this.st.ab.issues.every(i => !i.block);
+      const vals = pool ?? [], scores = sug && vals.length === 6 ? sug.ab.map((k, i) => `${L(`Ab.${k}.Short`)} ${vals[i]}`).join(", ") : "";
+      const sugg = c && mode !== "buy" && scores ? tip(`<b>${esc(L("SuggestedFor", { cls: className(s) }))}</b> ${esc(L("SuggestedScores", { list: scores, plus: sug.plus.map(k => L(`Ab.${k}.Name`)).join(", ") }))}`, "", btn("suggest", L("UseThis"))) : "";
+      const modes = `<select data-set="mode" data-fk="mode" aria-label="${esc(L("ScoresToPlace"))}">${["array", "even", "buy", "rolled"].map(m => `<option value="${m}"${m === mode ? " selected" : ""}>${esc(L(`Mode.${m}`))}</option>`).join("")}</select>`;
+      const rolled = mode === "rolled" ? `<div class="rolls">${[0, 1, 2, 3, 4, 5].map(i => `<input type="text" inputmode="numeric" maxlength="2" data-in="score" data-i="${i}" data-fk="score-${i}" value="${s.ab.pool[i] ?? ""}" aria-label="${esc(L("RolledScore", { n: i + 1 }))}">`).join("")}${btn("roll", L("RollThem"))}<span class="hint">${esc(L("RollHint"))}</span></div>` : "";
+      const uses = this.uses();
+     
+      const rows = R.AB.map(k => {
+        const star = sug && sug.ab.slice(0, 2).includes(k);
+        const cur = s.ab.base[k];
+        let put;
+        if (mode === "buy") {
+          const next = (cur ?? 10) + 1, can = R.BUY.cost[next] !== undefined && R.buySpent(s) - R.BUY.cost[cur] + R.BUY.cost[next] <= R.BUY.points;
+          put = `<span class="stepper"><button type="button" data-b="buy" data-id="${k}" data-v="-1" data-fk="buy-${k}-m" class="${cur <= 8 ? "off" : ""}" aria-label="${esc(L("Less"))}">\u2212</button><b>${cur}</b><button type="button" data-b="buy" data-id="${k}" data-v="1" data-fk="buy-${k}-p" class="${can ? "" : "off"}" aria-label="${esc(L("More"))}">+</button></span>`;
+        } else {
+          let lit = false;
+          put = `<span class="chips">${vals.map((v, i) => { const on = !lit && v === cur; if (on) lit = true; const taken = !on && takenCopies(s, vals, v) >= copiesUpTo(vals, i); return Number.isFinite(v) ? `<button type="button" class="chip${on ? " on" : taken ? " used" : ""}" data-b="score" data-id="${k}" data-v="${v}" data-fk="s-${k}-${i}" aria-pressed="${on}" aria-label="${esc(L(`Ab.${k}.Name`))} ${v}">${v}</button>` : ""; }).join("")}</span>`;
+        }
+        const plus = s.ab.plus.includes(k), fin = R.scoreOf(s, k);
+        return `<span class="c an">${esc(L(`Ab.${k}.Name`))}${star ? `<span class="star" title="${esc(L("StarFor", { cls: className(s) }))}">${G.star(11)}</span>` : ""}</span><span class="c use">${esc(uses[k].join(", "))}</span><span class="c">${put}</span><span class="c"><button type="button" class="p2 ${plus ? "on" : s.ab.plus.length >= 2 ? "none" : ""}" data-b="plus" data-id="${k}" data-fk="p-${k}" aria-pressed="${plus}" title="${esc(plus ? L("PlusOff") : s.ab.plus.length >= 2 ? L("Note.PlusFull") : L("PlusOn"))}">+2</button></span><span class="c fin">${fin ?? "\u2013"}</span><span class="c mod">${fin === null ? "\u2013" : signed(R.mod(fin))}</span>`;
+      }).join("");
+      const warn = this.st.ab.issues.filter(i => !i.block).map(i => tip(esc(L(`Issue.${i.key}`, i.args)), "wait")).join("");
+      return this.head(L("AbCount", { n: placed, p: s.ab.plus.length }), ok) + this.body(`${sugg}<div class="grp">${esc(L("ScoresToPlace"))} ${modes}${mode === "buy" ? `<span class="cnt">${esc(L("BuyCount", { n: R.buySpent(s), of: R.BUY.points }))}</span>` : ""}</div>${rolled}
+        <div class="abt"><span class="h">${esc(L("Col.Ability"))}</span><span class="h">${esc(L("Col.Uses"))}</span><span class="h">${esc(L("Col.Score"))}</span><span class="h">${esc(L("Col.Add"))}</span><span class="h mid">${esc(L("Col.Final"))}</span><span class="h mid">${esc(L("Col.Mod"))}</span>${rows}</div>${warn}${tip(esc(L("MiddleOfThree")))}`);
+    }
+    uses() {
+      const s = this.s, n = this.n, out = Object.fromEntries(R.AB.map(k => [k, []]));
+      const put = (k, key) => out[k].push(L(`Uses.${key}`));
+      if (n) {
+        const melee = R.meleeAbility(s), ranged = R.rangedAbility(s), spell = R.spellAbility(s);
+        if (spell) put(spell, "spells");
+        put(melee.hit, melee.hit === melee.dmg ? "melee" : "meleeHit");
+        if (melee.hit !== melee.dmg) put(melee.dmg, "meleeDmg");
+        put(ranged, "ranged");
+      }
+      put("con", "hp");
+      put(n?.pdDex ?? "dex", "init");
+      const acDex = n?.acDex ?? "dex", pdDex = n?.pdDex ?? "dex";
+      for (const k of R.AB) {
+        const d = [["con", "wis", acDex].includes(k) ? "AC" : "", ["str", "con", pdDex].includes(k) ? "PD" : "", ["int", "wis", "cha"].includes(k) ? "MD" : ""].filter(Boolean);
+        if (d.length) out[k].push(d.join(", "));
+      }
+      return out;
+    }
+
+    step_tal() {
+      const s = this.s;
+      if (!s.cls) return this.afterClass();
+      const c = R.classOf(s), g = this.groups.find(x => x.id === "talents"), sug = R.suggestion(s);
+      const easy = tip(`<b>${esc(L("NewToGame"))}</b> ${esc(L("EasyTalents", { list: sug.talents.map(t => describe(c.talents.find(x => x.id === t).item, s).name).join(", ") }))}`, "", btn("suggest", L("UseThese")));
+      const subs = this.groups.filter(x => x.step === "tal" && x.parent);
+      const [n, ok] = this.count("tal");
+      return this.head(n, ok, L("Step.tal.Intro", { cls: className(s), of: c.talents.length })) + this.body(`${easy}${subs.length ? `<div class="subs">${subs.map(x => this.section(x.id)).join("")}</div>` : ""}${this.section("talents", { label: L("Group.talents") })}${g.picks.length < 3 ? "" : ""}`);
+    }
+
+    step_pow() {
+      const s = this.s;
+      if (!s.cls) return this.afterClass();
+      const c = R.classOf(s), gs = this.groups.filter(x => x.step === "pow"), sug = R.suggestion(s);
+      const easy = gs.length && (sug.powers || sug.atwill) ? tip(`<b>${esc(L("NewToGame"))}</b> ${esc(L("EasyPowers"))}`, "", btn("suggest", L("UseThese"))) : "";
+      const mine = R.itemsOf(s), names = new Set(gs.flatMap(g => g.options.map(o => o.item)));
+      // What the class and the talents give without picking, so the list is the hero's whole book
+      const given = mine.filter(x => !names.has(x.item) && ["class", "talent", "kin", "feat"].includes(x.why)).map(x => ({ x, d: describe(x.item, s, x) }))
+        .filter(({ x, d }) => d.u && yours(s, x.item));
+      const swaps = Object.fromEntries(mine.filter(x => x.swap).map(x => [x.item, x.swap]));
+      for (const g of gs) g.swap = o => (swaps[o.item] ? { swap: swaps[o.item] } : R.borrowSwap(s, g.id) ? { swap: R.borrowSwap(s, g.id) } : {});
+      const [n, ok] = this.count("pow");
+      const warn = s.cls === "bard" && gs.length && !R.talentsOf(s).includes("overture") && !gs.some(g => g.id === "jack" && g.picks.length) ? tip(esc(L("BardNoAtWill")), "wait") : "";
+      return this.head(gs.length ? n : L("NothingToPick"), ok, L(gs.length ? `PowIntro.${s.cls}` : "PowIntro.none")) + this.body(`${easy}${warn}${gs.map(g => this.section(g.id)).join("")}${given.length ? `<div class="grp">${esc(L("GivenPowers"))} <i>${esc(L("NothingToPickHere"))}</i></div><div class="opts">${given.map(({ x, d }) => this.option({ id: x.item, name: d.name, use: d.use, html: d.html, auto: true, u: d.u })).join("")}</div>` : ""}`);
+    }
+
+    step_feat() {
+      const s = this.s;
+      if (!s.cls) return this.afterClass();
+      const list = R.featList(s), st = R.featState(s), full = st.left <= 0;
+      const row = (f, k, needs) => {
+        const d = describe(f.item, s), t = d.feats.find(x => x.key === k);
+        const on = R.hasFeat(s, f.item, k);
+        const c = !on && !needs && !full ? this.changed(x => { x.feats = [...x.feats, { item: f.item, key: k }]; }) : "";
+        const lines = [c ? [L("Changes"), c, "ok"] : null];
+        return this.option({ id: f.item, key: k, b: "feat", name: d.name, html: t?.html ?? "", on, radio: st.slots.total === 1, full: !on && full && st.slots.total > 1, closed: needs ? L("Why.FeatNeeds", { what: d.name }) : "", lines });
+      };
+      const groups = ["class", "talent", "power", "feat", "kin", "any"].map(w => {
+        const fs = list.open.filter(f => f.why === w);
+        return fs.length ? `<div class="grp">${esc(L(`FeatFrom.${w}`))}</div><div class="opts">${fs.map(f => f.keys.map(k => row(f, k)).join("")).join("")}</div>` : "";
+      }).join("");
+      const lost = st.lost.map(f => tip(`<b>${esc(describe(f.item, s).name)}:</b> ${esc(L("FeatLostText"))}`, "again", btn("featdrop", L("TakeOff"), `data-id="${f.item}" data-key="${f.key}"`))).join("");
+      const notes = [st.slots.general > 1 ? L("FeatResourceful") : "", st.slots.wizard ? L("FeatProdigious") : ""].filter(Boolean).map(t => tip(esc(t))).join("");
+      const free = R.freeFeats(s).map(f => describe(f.item, s).name);
+      return this.head(L("PickedOf", { n: st.picks.length, of: st.slots.total }), st.left === 0 && !st.over && !st.lost.length) + this.body(`${lost}${notes}${free.length ? tip(esc(L("FeatFree", { list: free.join(", ") })), "ok") : ""}${full && st.slots.total > 1 ? `<p class="fullnote">${G.lock(12)}<span>${esc(L("ListFull"))}</span></p>` : ""}${groups}${list.closed.length ? `<div class="grp">${esc(L("FeatClosed"))} <i>${esc(L("FeatClosedWhy"))}</i></div><div class="opts">${list.closed.map(f => f.keys.map(k => row(f, k, true)).join("")).join("")}</div>` : ""}`);
+    }
+
+    step_out() {
+      const s = this.s;
+      return this.head(s.out.trim() ? L("Written") : L("NotYet"), !!s.out.trim()) + this.body(`<textarea class="inp area" rows="3" data-in="out" data-fk="out" placeholder="${esc(L("OutPlaceholder"))}" aria-label="${esc(L("Step.out.Name"))}">${esc(s.out)}</textarea>
+        ${tip(`<b>${esc(L("OutGood"))}</b> ${esc(L("OutGoodText"))} <b>${esc(L("OutNot"))}</b> ${esc(L("OutNotText"))}`)}
+        <div class="grp">${esc(L("OutStuck"))}</div><div class="pr2">${["Origin", "Only", "Loss", "Senses", "Destiny", "Icons"].map(k => `<div><b>${esc(L(`OutQ.${k}.Name`))}</b>${esc(L(`OutQ.${k}.Text`))}</div>`).join("")}</div>
+        <div class="grp">${esc(L("OutStarters"))}</div><div class="btns">${L("OutStarterList").split("|").map((t, i) => btn("starter", t, `data-text="${esc(t.replace(/\u2026/g, "\u2026"))}" data-fk="st-${i}"`)).join("")}</div>
+        ${tip(esc(L("OutLater")), "wait")}`);
+    }
+
+    step_bg() {
+      const s = this.s, b = R.bgBudget(s), ok = this.st.bg.state === "done";
+      const pts = Array.from({ length: b.total }, (_, i) => `<i class="pt ${i < b.spent ? "on" : ""}"></i>`).join("");
+      const rows = s.bgs.map((x, i) => `<div class="bgr"><input class="inp" type="text" data-in="bg" data-i="${i}" data-fk="bg-${i}" value="${esc(x.name)}" placeholder="${esc(L("BgPlaceholder"))}" aria-label="${esc(L("BgName", { n: i + 1 }))}"><span class="stepper"><button type="button" class="${x.pts <= 1 ? "off" : ""}" data-b="bg" data-i="${i}" data-v="-1" data-fk="bgm-${i}" aria-label="${esc(L("Less"))}">\u2212</button><b>+${x.pts}</b><button type="button" class="${b.left <= 0 || x.pts >= R.bgMax(s, i) ? "off" : ""}" data-b="bg" data-i="${i}" data-v="1" data-fk="bgp-${i}" aria-label="${esc(L("More"))}">+</button><button type="button" class="drop" data-b="bgdrop" data-i="${i}" data-fk="bgd-${i}" title="${esc(L("Remove"))}" aria-label="${esc(L("Remove"))}">${G.x(12)}</button></span></div>`).join("");
+      const mayAdd = b.left > 0 && b.room > 0;
+      const extra = [b.extra ? L("BgExtra") : "", b.lore ? L("BgLore") : ""].filter(Boolean).map(t => tip(esc(t))).join("");
+      const ideas = s.cls ? L(`BgIdeas.${s.cls}`).split("|") : L("BgIdeas.any").split("|");
+      return this.head(L("PointsSpent", { n: b.spent, of: b.total }), ok) + this.body(`${this.st.bg.issues.filter(i => i.again).map(i => tip(esc(L(`Issue.${i.key}`, i.args)), "again")).join("")}<div class="grp">${esc(L("YourBackgrounds"))} <span class="cnt"><span class="pts">${pts}</span></span></div><div>${rows}</div>
+        <div class="btns">${btn("bgadd", L("BgAdd"), mayAdd ? 'data-fk="bgadd"' : 'data-fk="bgadd" disabled')}${!mayAdd && s.bgs.length ? `<span class="hint">${esc(L(b.room > 0 ? "BgAllSpent" : "BgAllRows"))}</span>` : ""}</div>${extra}
+        ${tip(`<b>${esc(L("BgCheck"))}</b> ${esc(L("BgCheckText"))}`)}${tip(`<b>${esc(L("BgWrite"))}</b> ${esc(L("BgWriteText"))}`)}
+        <div class="grp">${esc(L(s.cls ? "BgIdeasFor" : "BgIdeasTitle", { cls: s.cls ? className(s) : "" }))} <i>${esc(L("ClickToAdd"))}</i></div><div class="btns">${ideas.map((t, i) => btn("bgadd", t, `data-text="${esc(t)}" data-fk="idea-${i}"${mayAdd ? "" : " disabled"}`)).join("")}</div>`);
+    }
+
+    step_ico() {
+      const s = this.s, spent = R.iconSpent(s), left = R.ICON_POINTS - spent;
+      const wants = Object.entries(R.ICON_NEEDS).filter(([t]) => R.talentsOf(s).includes(t));
+      const tips = wants.map(([t, ids]) => { const name = describe(R.classOf(s).talents.find(x => x.id === t).item, s).name; const met = R.iconMet(s, t); return tip(`<b>${esc(name)}</b> ${esc(L(met ? "IconMet" : "IconWants", { icons: ids.map(i => iconLabel(D.ICONS.find(x => x.id === i))).join(", ") }))}`, met ? "ok" : "wait"); }).join("");
+      const rows = D.ICONS.map(i => {
+        const r = s.icons[i.id], cap = R.ICON_CAPS[i.cat], name = iconLabel(i);
+        const counts = wants.find(([, ids]) => ids.includes(i.id));
+        const seg = r ? `<span class="seg">${["p", "c", "n"].map(k => `<button type="button" class="${r.t === k ? "on" : ""}" data-b="rel" data-id="${i.id}" data-v="${k}" data-fk="rel-${i.id}-${k}" aria-pressed="${r.t === k}">${esc(L(`Rel.${k}`))}</button>`).join("")}</span>` : "<span></span>";
+        const pts = `<span class="pts">${[1, 2, 3].map(n => { const on = r && n <= r.n, no = !on && (left <= 0 || n > cap[r?.t ?? "p"]); return `<button type="button" class="pt ${on ? "on" : ""}${no ? " no" : ""}" data-b="icon" data-id="${i.id}" data-v="${n}" data-fk="ic-${i.id}-${n}" aria-label="${esc(L("IconPoint", { icon: name, n }))}" aria-pressed="${!!on}"></button>`; }).join("")}</span>`;
+        const more = r ? `<div class="icx"><small>${esc(L("IconCap", { cat: L(`Cat.${i.cat}`), p: cap.p, c: cap.c, n: cap.n }))}</small></div>` : "";
+        return `<div class="icr ${r ? "on" : ""}"><span class="med">${esc(name.replace(/^The /, "").slice(0, 2))}</span><span class="nm">${esc(name)}</span><span class="ln"><span class="tag">${esc(L(`Cat.${i.cat}`))}</span>${esc(L(`Icon.${i.id}`))}${counts ? ` <span class="tag">\u00b7 ${esc(L("CountsFor", { what: describe(R.classOf(s).talents.find(x => x.id === counts[0]).item, s).name }))}</span>` : ""}</span>${seg}${pts}${more}</div>`;
+      }).join("");
+      return this.head(L("PointsPlaced", { n: spent, of: R.ICON_POINTS }), !left) + this.body(`${tips}<div class="opts">${rows}</div><p class="fullnote">${left ? G.info(12) : G.lock(12)}<span>${esc(left ? L("IconLeft", { n: left }) : L("IconFull"))}</span></p>`);
+    }
+
+    step_gear() {
+      const s = this.s;
+      if (!s.cls) return this.afterClass();
+      const c = R.classOf(s), g = R.gearOf(s), n = this.n, ready = n.ready;
+      const at = change => { const t = structuredClone(s); R.setGear(t, change); return R.numbers(t); };
+      const row = (k, v, on, name, small, value, radio = true) => `<button type="button" class="gr ${on ? "on" : ""}" data-b="gear" data-k="${k}" data-v="${v}" data-fk="g-${k}-${v}" aria-pressed="${on}"><span class="mk ${radio ? "rd" : "ck"}">${on && !radio ? G.check(11) : ""}</span><span class="nm">${esc(name)}${small ? `<small>${small}</small>` : ""}</span><span class="v">${value}</span></button>`;
+      const pen = v => (v ? `<b class="bad">${esc(L("ToHit", { n: signed(v) }))}</b>` : "");
+      const usual = R.suggestion(s).gear;
+      const armor = ["heavy", "light", "none"].map(k => { const x = at({ armor: k }); return row("armor", k, g.armor === k, L(`Armor.${k}`), [k === usual.armor ? esc(L("Usual")) : "", pen(x.pen.armor)].filter(Boolean).join(", "), ready ? `AC ${x.ac}` : esc(L("Base", { n: x.acBase + x.acShield }))); }).join("");
+      const sh = at({ armor: g.armor || usual.armor, shield: true });
+      const shield = row("shield", "1", g.shield, L("Gear.Shield"), [esc(L("Gear.ShieldText")), pen(sh.pen.shield)].filter(Boolean).join(", "), "+1 AC", false);
+      const dual = R.canDual(s) || g.dual ? row("dual", "1", g.dual, L("Gear.SecondWeapon"), esc(L("Gear.SecondText")), "", false) : "";
+      const cells = kind => Object.keys(c.weapons).filter(k => k.startsWith("melee") === (kind === "melee")).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map(cell => {
+        const t = structuredClone(s); R.setGear(t, { [kind]: cell });
+        const a = basicAttack(t, kind === "melee" ? "Melee" : "Ranged"), p = R.penalties(t)[kind];
+        const small = [esc(L(`Cell.${cell}`)), pen(p)].filter(Boolean).join(", ");
+        return row(kind, cell, g[kind] === cell, weaponName(s, cell), small, ready && a ? esc(`${a.attack}, ${a.dmg}`) : c.weapons[cell][0]);
+      }).join("");
+      const caster = ["sorcerer", "wizard"].includes(s.cls), notes = [];
+      if (n.pen.all) notes.push(tip(esc(L("PenaltyAll", { n: signed(n.pen.all) })), "wait"));
+      if (caster && n.pen.spells) notes.push(tip(esc(L("PenaltySpells", { n: signed(n.pen.spells) })), "wait"));
+      if (["bard", "cleric", "sorcerer", "wizard"].includes(s.cls)) notes.push(tip(esc(L("FreeHand"))));
+      if (g.ranged.startsWith("thrown")) notes.push(tip(esc(L(s.cls === "rogue" ? "ThrownRogue" : "Thrown"))));
+      for (const i of this.st.gear.issues.filter(x => x.again)) notes.unshift(tip(esc(L(`Issue.${i.key}`)), "again"));
+      const ok = this.st.gear.state === "done";
+      const have = ["armor", "melee", "ranged"].filter(k => g[k]).length;
+      return this.head(L("PickedOf", { n: have, of: 3 }), ok) + this.body(`${tip(`<b>${esc(L("SuggestedFor", { cls: className(s) }))}</b> ${esc([L(`Armor.${usual.armor}`), usual.shield ? L("Gear.Shield") : "", weaponName(s, usual.melee), weaponName(s, usual.ranged)].filter(Boolean).join("; "))}`, "", btn("suggest", L("UseThis")))}
+        <div class="gcols"><div><div class="grp">${esc(L("ArmorWord"))}</div>${armor}<div class="grp">${esc(L("OtherHand"))}</div>${shield}${dual}<div class="grp">${esc(L("AlsoYours"))}</div><div class="gr"><span class="mk plain">${G.check(12)}</span><span class="nm">${esc(L("Potion"))}<small>${esc(L("PotionText"))}</small></span><span class="v"></span></div></div>
+        <div><div class="grp">${esc(L("MeleeWeapon"))} <i>${esc(L("TwoHandNote"))}</i></div>${cells("melee")}<div class="grp">${esc(L("RangedWeapon"))}</div>${cells("ranged")}</div></div>${notes.join("")}`);
+    }
+
+    step_rev() {
+      const s = this.s, fix = R.blockers(s), wait = R.waiting(s), n = this.n;
+      const line = (i, w) => { const what = i.args?.group ? this.groupLabel(i.args.group) : i.args?.talent ? describe(R.classOf(s).talents.find(x => x.id === i.args.talent).item, s).name : ""; return `<div class="todo ${w ? "wait" : ""}"><span class="i">${w ? G.wait(15) : G.again(15)}</span><div><b>${esc(i.step === "rev" ? L("Name") : L(`Step.${i.step}.Name`))}</b><span>${esc(L(`Issue.${i.key}`, { ...i.args, what }))}</span></div>${i.step === "rev" ? "<span></span>" : btn("go", L("GoTo", { step: L(`Step.${i.step}.Name`) }), `data-id="${i.step}" data-fk="fix-${i.step}-${i.key}"`)}</div>`; };
+      const todos = `<div class="todos">${fix.length ? `<div class="grp bad">${esc(L("FixFirst"))}</div>${fix.map(i => line(i)).join("")}` : ""}${wait.length ? `<div class="grp">${esc(L("CanWait"))}</div>${wait.map(i => line(i, true)).join("")}` : ""}</div>`;
+      const id = `<div class="idr"><button type="button" class="slot" data-b="image" data-fk="slot" title="${esc(L("PickPortrait"))}">${s.img ? `<img src="${esc(s.img)}" alt="">` : esc(L("PickImage"))}</button><div><label class="lab" for="lucd20-bld-name-${esc(s.id)}">${esc(L("Name"))}</label><input id="lucd20-bld-name-${esc(s.id)}" class="inp ${s.name.trim() ? "" : "bad"}" type="text" data-in="name" data-fk="name2" value="${esc(s.name)}" placeholder="${esc(L("NamePlaceholder"))}"></div></div>`;
+      const gm = game.user.isGM && !this.actor ? `<div class="rv"><span class="k">${esc(L("GiveTo"))}</span><span><select data-set="owner" data-fk="owner" aria-label="${esc(L("GiveTo"))}"><option value="">${esc(L("Nobody"))}</option>${[...game.users].filter(u => !u.isGM).map(u => `<option value="${esc(u.id)}"${s.owner === u.id ? " selected" : ""}>${esc(u.name)}</option>`).join("")}</select></span><span></span></div>` : "";
+      const notes = [];
+      if (R.hasFeat(s, R.I.heritageSword)) notes.push(tip(esc(L("NoteHeritage")), "wait"));
+      if (R.talentsOf(s).includes("animal-companion") && !this.actor) notes.push(tip(esc(L("NoteCompanion"))));
+      if (this.actor) notes.push(tip(esc(L("NoteUpdate")), "wait"));
+      const ok = !fix.length;
+      const nums = ok ? tip(`<b>${esc(L("NumbersOnSheet"))}</b> ${esc(L("NumbersLine", { ac: n.ac, pd: n.pd, md: n.md, hp: n.hp, rec: n.rec, die: `${n.dieShown}${n.recBonus ? signed(n.recBonus) : ""}`, init: signed(n.init) }))}`, "ok") : "";
+      return this.head(ok ? L("Ready") : L("ToFix", { n: fix.length }), ok, L(ok ? "Step.rev.Intro" : "RevNotYet")) + this.body(`${id}${todos}<div>${this.review()}${gm}</div>${nums}${notes.join("")}`);
+    }
+    groupLabel(id) { const g = this.groups.find(x => x.id === id); return g ? L(`Group.${id}`, { what: g.parent ? this.parentName(g) : "" }) : ""; }
+    review() {
+      const s = this.s, c = R.classOf(s), kin = R.kinOf(s), dn = id => describe(id, s).name;
+      const names = (g, sep = ", ") => g.picks.map(p => { const o = g.options.find(x => x.id === p); return o.item ? dn(o.item) : L(`Opt.${g.id}.${o.id}.Name`); }).join(sep);
+      const by = step => this.groups.filter(g => g.step === step && g.picks.length);
+      const none = `<small>${esc(L("NothingYet"))}</small>`;
+      const rows = [
+        ["cls", c ? esc([className(s), ...by("cls").map(g => names(g))].join(" \u00b7 ")) : none],
+        ["kin", kin ? esc([kin.name, ...by("kin").map(g => names(g))].join(" \u00b7 ")) : none],
+        ["ab", R.scoresSet(s) ? R.AB.map(k => `${esc(L(`Ab.${k}.Short`))} ${R.scoreOf(s, k)} <small>(${signed(R.mod(R.scoreOf(s, k)))})</small>`).join(" \u00b7 ") : none],
+        ["tal", by("tal").length ? by("tal").map(g => (g.parent ? `<small>${esc(L(`Group.${g.id}`, { what: this.parentName(g) }))}: ${esc(names(g))}</small>` : esc(names(g)))).join("<br>") : none],
+        ["pow", c ? (by("pow").length ? by("pow").map(g => esc(names(g))).join(" \u00b7 ") : `<small>${esc(L("NothingToPick"))}</small>`) : none],
+        ["feat", s.feats.length ? esc(s.feats.map(f => dn(f.item)).join(", ")) : this.st.feat.state === "wait" ? `<small>${esc(L("LeftForLater"))}</small>` : none],
+        ["out", s.out.trim() ? `<i>${esc(s.out.trim())}</i>` : this.st.out.state === "wait" ? `<small>${esc(L("LeftForLater"))}</small>` : none],
+        ["bg", s.bgs.length ? esc(s.bgs.map(b => `${b.name || "?"} +${b.pts}`).join(" \u00b7 ")) : none],
+        ["ico", R.iconSpent(s) ? esc(D.ICONS.filter(i => s.icons[i.id]).map(i => `${iconLabel(i)}, ${L(`Rel.${s.icons[i.id].t}`).toLowerCase()} ${s.icons[i.id].n}`).join(" \u00b7 ")) : none],
+        ["gear", c && R.gearOf(s).armor ? esc([L(`Armor.${R.gearOf(s).armor}`), R.gearOf(s).shield ? L("Gear.Shield") : "", weaponName(s, R.gearOf(s).melee), R.gearOf(s).dual ? L("Gear.SecondWeapon") : "", weaponName(s, R.gearOf(s).ranged), L("Potion")].filter(Boolean).join("; ")) : none]
+      ];
+      return rows.map(([k, v]) => `<div class="rv"><span class="k">${esc(L(`Step.${k}.Name`))}</span><span>${v}</span><button type="button" class="lnk" data-b="go" data-id="${k}" data-fk="ch-${k}" aria-label="${esc(L("ChangeWhat", { what: L(`Step.${k}.Name`) }))}">${esc(L("Change"))}</button></div>`).join("");
+    }
+
+    /* ---- the hero so far ---- */
+
+    summary() {
+      const s = this.s, n = this.n, kin = R.kinOf(s), ready = n?.ready, lib = this.library === "ready";
+      const dash = `<span class="none-yet">\u2013</span>`, was = k => (this.was[k] !== undefined ? `<span class="chg ${(k === "init" ? n.init : n[k]) < this.was[k] ? "dn" : ""}">${esc(L("Was", { n: this.was[k] }))}</span>` : "");
+      const who = `<div class="who"><button type="button" class="portrait" data-b="image" data-fk="portrait" title="${esc(L("PickPortrait"))}">${s.img ? `<img src="${esc(s.img)}" alt="">` : nobody}</button><div><input class="inp" type="text" data-in="name" data-fk="name" value="${esc(s.name)}" placeholder="${esc(L("NamePlaceholder"))}" aria-label="${esc(L("Name"))}"><div class="sub">${esc([kin?.name, s.cls ? className(s) : ""].filter(Boolean).join(" ") || L("NewHero"))} \u00b7 ${esc(L("Level1"))}</div></div></div>`;
+      const shield = (k, w) => `<button type="button" class="shield ${k}${this.was[k] !== undefined ? " new" : ""}" data-b="why" data-k="${k}" data-fk="why-${k}" title="${esc(L("WhyTitle"))}">${was(k)}<span class="v">${ready ? n[k] : dash}</span>${shieldSvg(w)}<span class="lab">${k.toUpperCase()}</span></button>`;
+      const defs = `<div class="st">${esc(L("Defenses"))}</div><div class="defs">${shield("pd", 36)}${shield("ac", 44)}${shield("md", 36)}<button type="button" class="init${this.was.init !== undefined ? " new" : ""}" data-b="why" data-k="init" data-fk="why-init" title="${esc(L("WhyTitle"))}"><span class="c">${ready ? signed(n.init) : dash}</span><span class="lab">${esc(L("Init"))}</span></button></div>`;
+      const note = ready && n.gear.assumed ? `<p class="sumnote">${esc(L("AcAssumes", { armor: L(`Armor.${n.gear.armor}`) }))}</p>` : "";
+      const hp = `<div class="st">${esc(L("HitPoints"))}</div><div class="hpr"><button type="button" class="big${this.was.hp !== undefined ? " new" : ""}" data-b="why" data-k="hp" data-fk="why-hp" title="${esc(L("WhyTitle"))}">${ready ? n.hp : dash}</button><div class="side">${ready ? `${esc(L("StaggeredAt"))} <b>${n.staggered}</b><br>` : ""}${n ? `<b>${n.rec}</b> ${esc(L("Recoveries"))}${ready ? `, ${esc(L("Each"))} <b>${esc(n.dieShown + (n.recBonus ? signed(n.recBonus) : ""))}</b>` : ` \u00b7 <b>${esc(n.die)}</b>`}` : esc(L("PickClassFirst"))}</div></div>`;
+      let atk = "";
+      if (ready && lib) {
+        const me = basicAttack(s, "Melee"), ra = basicAttack(s, "Ranged"), sp = R.spellAbility(s), g = n.gear;
+        const line = (k, a, w, unk) => (a ? `<button type="button" class="lab" data-b="why" data-k="${k}" data-fk="why-${k}" title="${esc(L("WhyTitle"))}">${esc(L(k === "melee" ? "Melee" : "Ranged"))}</button><span><b class="cr">${esc(a.attack)}</b> ${esc(L("VsAC"))} \u00b7 <b class="cr">${unk ? "?" : esc(a.dmg)}</b>${a.miss && !unk ? `<small> ${esc(L("MissN", { n: a.miss }))}</small>` : ""}${w ? `<small> ${esc(w)}</small>` : ""}</span>` : "");
+        atk = `<div class="st">${esc(L(sp ? "Attacks" : "BasicAttacks"))}</div><div class="atk">${sp ? `<span class="lab">${esc(L("Spells"))}</span><span><b class="cr">${signed(n.mods[sp] + 1 + n.pen.all + n.pen.spells)}</b> <small>${esc(L(`Ab.${sp}.Name`))}</small></span>` : ""}${line("melee", me, g.melee ? "" : L("NoWeaponYet"), !g.melee)}${line("ranged", ra, g.ranged ? "" : L("NoWeaponYet"), !g.ranged)}</div>`;
+      }
+      const abil = ready ? `<div class="st">${esc(L("Abilities"))}</div><div class="abm">${R.AB.map(k => `<div><small>${esc(L(`Ab.${k}.Short`).toUpperCase())} ${R.scoreOf(s, k)}</small><b>${signed(n.mods[k])}</b></div>`).join("")}</div>` : "";
+      let picks = "";
+      if (lib) {
+        const p = (label, list, short) => (list.length || short ? `<p class="pk-l"><b>${esc(label)}</b>${esc(list.join(", "))}${short > 0 ? ` <span class="inl">${esc(L("MoreToPick", { n: short }))}</span>` : ""}</p>` : "");
+        const name = (g, x) => { const o = g.options.find(y => y.id === x); return o.item ? describe(o.item, s).name : L(`Opt.${g.id}.${o.id}.Name`); };
+        const tal = this.groups.find(g => g.id === "talents"), pow = this.groups.filter(g => g.step === "pow" && g.id !== "style");
+        const parts = [p(L("KinPower"), R.kinPowers(s).map(x => describe(x.item, s).name), 0), tal?.picks.length ? p(L("Group.talents"), tal.picks.map(x => name(tal, x)), tal.n - tal.used) : "",
+          pow.some(g => g.picks.length) ? p(L("Step.pow.Name"), pow.flatMap(g => g.picks.map(x => name(g, x))), pow.reduce((a, g) => a + (g.optional ? 0 : Math.max(0, g.n - g.used)), 0)) : "", p(L("Step.feat.Name"), s.feats.map(f => describe(f.item, s).name), 0)].join("");
+        if (parts) picks = `<div class="st">${esc(L("ChosenTitle"))}</div>${parts}`;
+      }
+      const why = k => (this.why && ready && k.includes(this.why) ? this.whyBox(this.why) : "");
+      const hint = `<p class="sumnote end">${esc(L(ready ? "ClickNumber" : s.cls ? "SetAbilities" : "PickClassFirst"))}</p>`;
+      return `<aside class="sum" aria-label="${esc(L("HeroSoFar"))}">${who}<div class="rest">${defs}${why(["ac", "pd", "md", "init"])}${note}${hp}${why(["hp"])}${atk}${why(["melee", "ranged"])}${abil}${picks}${hint}</div></aside>`;
+    }
+    whyBox(k) {
+      const s = this.s, n = this.n, m = n.mods, Ab = x => `${L(`Ab.${x}.Short`)} ${signed(m[x])}`;
+      const row = (a, b, small = "") => `<div class="r"><span>${esc(a)}${small ? ` <small>${esc(small)}</small>` : ""}</span><b>${esc(b)}</b></div>`;
+      const tot = (a, b) => `<div class="r tot"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
+      const mid = (ks, v) => row(L("MiddleOf"), signed(v), ks.map(Ab).join(", "));
+      const lvl = row(L("Level"), "+1");
+      let rows = "", title = "";
+      if (k === "ac") { title = `AC ${n.ac}`; rows = row(`${L(`Armor.${n.gear.armor}`)}, ${className(s)}`, n.acBase) + (n.acShield ? row(L("Gear.Shield"), "+1") : "") + mid(["con", n.acDex, "wis"], n.acMid) + lvl + tot("AC", n.ac); }
+      if (k === "pd") { title = `PD ${n.pd}`; rows = row(className(s), n.pdBase) + mid(["str", "con", n.pdDex], n.pdMid) + lvl + tot("PD", n.pd); }
+      if (k === "md") { title = `MD ${n.md}`; rows = row(className(s), n.mdStart) + n.mdWhy.map(([w, v]) => row(L(`Part.${w}`), signed(v))).join("") + mid(["int", "wis", "cha"], n.mdMid) + lvl + tot("MD", n.md); }
+      if (k === "init") { title = `${L("Init")} ${signed(n.init)}`; rows = row(L(`Ab.${n.pdDex}.Name`), signed(m[n.pdDex])) + lvl + (n.initExtra ? row(L("Part.Extra"), signed(n.initExtra)) : "") + tot(L("Init"), signed(n.init)); }
+      if (k === "hp") { title = `${L("HitPoints")} ${n.hp}`; rows = row(className(s), n.hpBase) + row(L("Ab.con.Name"), signed(m.con)) + row(L("Times3"), "\u00d73", `(${n.hpBase} ${m.con < 0 ? "\u2212" : "+"} ${Math.abs(m.con)}) \u00d7 3`) + (n.tough ? row(L("Part.Toughness"), signed(n.tough)) : "") + tot(L("HitPoints"), n.hp) + row(L("StaggeredAt"), n.staggered, L("RoundedDown")) + n.recWhy.map(([w, v]) => row(`${L("Recoveries")}: ${L(`Part.${w}`)}`, signed(v))).join(""); }
+      if (k === "melee" || k === "ranged") {
+        const a = basicAttack(s, k === "melee" ? "Melee" : "Ranged"), cell = n.gear[k];
+        const ab = k === "melee" ? R.meleeAbility(s).hit : R.rangedAbility(s);
+        title = `${L(k === "melee" ? "Melee" : "Ranged")} ${a?.attack ?? ""}`;
+        rows = row(L(`Ab.${ab}.Name`), signed(m[ab])) + lvl + (n.pen.armor ? row(L(`Armor.${n.gear.armor}`), signed(n.pen.armor)) : "") + (n.pen.shield ? row(L("Gear.Shield"), signed(n.pen.shield)) : "") + (n.pen[k] ? row(weaponName(s, cell), signed(n.pen[k])) : "") + tot(L("AttackWord"), a?.attack ?? "") + (cell ? row(L("Damage"), a?.dmg ?? "", weaponName(s, cell)) : "");
+      }
+      return `<div class="whyb"><div class="h"><span>${esc(title)}</span><button type="button" data-b="why" data-k="${k}" data-fk="whyx" aria-label="${esc(L("CloseWhy"))}">${G.x(10)}</button></div>${rows}</div>`;
+    }
+  };
+  return Klass;
+}
+
+const ORDER = ["melee-s1", "melee-l1", "melee-h1", "melee-s2", "melee-l2", "melee-h2", "thrown-s", "thrown-l", "crossbow-s", "crossbow-l", "crossbow-h", "bow-l", "bow-h"];
+const tip = (html, kind = "", button = "") => `<div class="tip ${kind}"><span class="i">${kind === "again" || kind === "bad" ? G.again(14) : kind === "ok" ? G.check(14) : kind === "wait" ? G.wait(14) : G.info(14)}</span><span>${html}</span>${button || "<span></span>"}</div>`;
+const btn = (what, label, attrs = "") => `<button type="button" class="btn sm" data-b="${what}"${/data-fk/.test(attrs) ? "" : ` data-fk="b-${what}"`} ${attrs}>${esc(label)}</button>`;
+const feat = html => `<div class="ft"><span class="a">A</span><span>${esc(L("FeatLater"))} ${html}</span></div>`;
+const tile = ({ b, id, on, name, tag = "", warn = "", lines = [] }) => `<button type="button" class="tile ${on ? "on" : ""}" data-b="${b}" data-id="${id}" data-fk="t-${id}" aria-pressed="${on}"><span class="mk rd"></span><span class="nm">${esc(name)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ""}${warn ? ` <span class="tag warn">${esc(warn)}</span>` : ""}</span>${lines.map(l => `<span class="ln">${esc(l)}</span>`).join("")}</button>`;
+/** Worth listing as "yours": not the basic attacks (they are in the hero's panel), and an entry that is only a feat when the hero has it. */
+const yours = (s, id) => { const n = lib(id)?.name ?? ""; return !/Basic (Melee|Ranged) Attack/.test(n) && (!/^\w+ Feat: /.test(n) || R.hasFeat(s, id, R.featKeys(id)[0])); };
+const show = (k, v) => (["init", "disengage", "penalty"].includes(k) ? signed(v) : String(v).replace(/-/g, "\u2212"));
+/** The numbers that a change moved, with their old value. */
+const moved = (a, b) => (a?.ready && b?.ready ? Object.fromEntries(["ac", "pd", "md", "hp", "init"].filter(k => a[k] !== b[k]).map(k => [k, a[k]])) : {});
+const takenCopies = (s, vals, v) => R.AB.filter(a => s.ab.base[a] === v).length;
+const copiesUpTo = (vals, i) => vals.slice(0, i + 1).filter(x => x === vals[i]).length;
+
+/** Open the builder: a new hero, an unfinished one (its state), or a finished one (its actor). */
+export function openBuilder(state = null, { actor = null } = {}) {
+  const s = state ?? R.newState(foundry.utils.randomID());
+  const id = `lucd20-hero-builder-${s.id}`;
+  const open = foundry.applications.instances?.get?.(id);
+  if (open) { open.bringToFront?.(); return open; }
+  const app = new (builderClass())(s, { actor });
+  app.render({ force: true });
+  return app;
+}

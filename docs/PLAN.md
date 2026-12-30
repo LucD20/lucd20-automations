@@ -5419,3 +5419,34 @@ already has "Include me").
 To check in Foundry **(verify)**: PF2e's blue fill shrinking while Q / E are pressed and staying so once placed
 (`_getCoveredGridSpaceOffsets` + `refreshGeometry`); Q / E not doing anything else while placing; the bar's place
 over the V14 hotbar; an emanation snapping to its caster (its base's x / y = the token's).
+
+## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — rules read, design open, nothing built
+
+Order agreed with the owner: read and organise the rules, settle them, mock up the screen, then build.
+
+**Where the rules are.** Eight reader agents, then four independent checks against the book, the official module
+and printed pages the owner sent. The notes and machine-readable data are private (`lucd20-personal`,
+`notes/13th-age-2e/character-creation/`, start at `flow.md`); no book text comes here.
+
+**Source of the entries: the owner's official module `13th-age-core-2e` 1.2.0**, taken by item id, never by name.
+No compendium of our own. All but three class entries have an item, and those three are rules or choices. The
+module has no import code, so the builder does what its nine "SHEET_SETUP_INSTRUCTIONS" items ask of the
+player: sheet flags, recovery die, base AC, uses, ticking feats, `overridePowerLevel`, familiar and utility menus.
+Known faults in the pack are patched while importing, only while the faulty value is still there. The packs hold no
+ordinary weapons or armor and the ready-made heroes no backgrounds, icons or unique thing: we fill those.
+
+**Proposed steps** (each can be reopened; later steps are re-checked; an unfinished hero can be saved):
+class (with bard/ranger melee ability, cleric Armor or Vestments) → kin and kin power → abilities → talents and
+their choices → powers (hidden where a class picks none) → feat → One Unique Thing → backgrounds → icons → gear →
+review. Reasons: talents change the number of powers (Flexible Attack), armor (Heavy Iron), background points
+(Knowledge) and depend on icons (four talents); a feat needs its talent or power.
+
+**Reading rule.** The converted book text shuffles columns; where a level or a feat's place looks odd, the module
+or the printed page decides.
+
+**To test in Foundry before building:** whether an item's effects apply on their own when it is added; whether
+items created by script bring their linked items; the order in which the system writes base stats from the class
+name; whether players can run the packs' macros.
+
+**Open (owner):** book or module where the two truly differ; armor and shield penalties on spells; first version
+level 1 only; where the private notes are saved.

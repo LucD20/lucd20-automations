@@ -5481,3 +5481,8 @@ parts of B.**
 
 Still to try with a real player: opening the packs and the 13 items with a macro.
 
+**Mockup round 2** (2026-12-30): `13a-builder-guided.html` redrawn as chosen (PNGs `13a-builder-guided`, `-2`, `-3`): whole
+effect on every choice, "Needs / Changes / Closed because" lines, name and portrait on top of the hero panel from step 1;
+new screens for cleric Armor or Vestments, a wizard's spells, Evil Way waiting for its icon, and steps left for later.
+For the build: when a list is only full, say so once instead of on every row; keep "Closed because" for real reasons.
+

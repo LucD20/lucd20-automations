@@ -5444,7 +5444,8 @@ review. Reasons: talents change the number of powers (Flexible Attack), armor (H
 **Reading rule.** The converted book text shuffles columns; where a level or a feat's place looks odd, the module
 or the printed page decides.
 
-**To test in Foundry before building:** whether an item's effects apply on their own when it is added; whether
+**To test in Foundry before building** (macro `tools/foundry-checks/13a-builder-check.js`, run once as GM; it reports
+and cleans up; a player's rights to be tried separately): whether an item's effects apply on their own when it is added; whether
 items created by script bring their linked items; the order in which the system writes base stats from the class
 name; whether players can run the packs' macros.
 

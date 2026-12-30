@@ -300,9 +300,10 @@ const CORE = "13th-age-core-2e";
     // Wild Breath and Surging need a spell that lists them
     s = full("sorcerer"); s.picks["sorcerer.powers"] = ["breath-of-white-ice"];
     out.spellFeats = [at(s, "AYfA3UggCXbN1erM"), at(s, "KKDEKh6d6b5tWFqn")];
-    // A melee ranger needs no Strength 17 (book)
+    // A melee ranger's benefits start at Strength 17
     s = scores(full("ranger"), { str: 14, con: 14, dex: 10, int: 10, wis: 12, cha: 10 }); s.picks["ranger.melee"] = ["str"]; R.setGear(s, { armor: "light", melee: "melee-h1", shield: true });
-    out.ranger = [R.numbers(s).rec, R.numbers(s).die, R.penalties(s).shield];
+    const melee = () => [R.numbers(s).rec, R.numbers(s).die, R.penalties(s).shield, R.status(s).ab.issues.some(i => i.key === "RangerNeedsStr" && !i.block)];
+    out.ranger = melee(); s.ab.pool[0] = s.ab.base.str = 15; s.ab.plus = ["str"]; out.ranger17 = melee(); s.ab.plus = [];
     s.picks["ranger.talents"] = ["two-weapon-technique"]; s.feats = [{ item: R.I.twoWeapons, key: "0" }]; R.setGear(s, { dual: true }); const two = R.numbers(s).ac; s.feats = []; out.twoWeapons = two - R.numbers(s).ac;
     // The paladin uses the better of Charisma and Dexterity for AC
     const dexy = scores(full("paladin"), { str: 18, con: 14, dex: 16, int: 10, wis: 14, cha: 8 }), chary = full("paladin");
@@ -314,7 +315,7 @@ const CORE = "13th-age-core-2e";
     s = full("bard"); s.picks["bard.powers"] = ["song-of-heroes"]; s.feats = [{ item: "Ugmr0RmnHqX2UOLY", key: "0" }]; out.heroes = (await by(s, "Ugmr0RmnHqX2UOLY")).recharge.value;
     return out;
   });
-  assert.deepEqual(rules, { thrown: "fighter,paladin,barbarian", familiar: [1, true, true], spellFeats: [true, false], ranger: [9, "d10", 0], twoWeapons: 1, paladin: ["dex", false, "cha", true], bg: false, smooth: [true, false], skulls: 6, rugged: ["2d6", "d12"], heroes: 11 });
+  assert.deepEqual(rules, { thrown: "fighter,paladin,barbarian", familiar: [1, true, true], spellFeats: [true, false], ranger: [8, "d6", -2, true], ranger17: [9, "d10", 0, false], twoWeapons: 1, paladin: ["dex", false, "cha", true], bg: false, smooth: [true, false], skulls: 6, rugged: ["2d6", "d12"], heroes: 11 });
 
   /* ---- what another client may send ---- */
   const net = await get(async () => {

@@ -502,6 +502,9 @@ export function togglePlus(s, k) {
 
 const DIE_UP = { d4: "d6", d6: "d8", d8: "d10", d10: "d12", d12: "2d6" };
 
+/** A Strength melee ranger gets the extra recovery, the d10 and the free shield from Strength 17 (owner; the module's text). */
+const rangerStr = s => cpick(s, "melee")[0] === "str" && (!scoresSet(s) || scoreOf(s, "str") >= 17);
+
 /** Attack penalties of armor, shield and weapons: { armor, shield, melee, ranged, spells }. */
 export function penalties(s) {
   const c = CLASSES[s.cls], g = effectiveGear(s), m = modsOf(s), str = scoreOf(s, "str") ?? 10;
@@ -510,7 +513,7 @@ export function penalties(s) {
   if (s.cls === "barbarian" && g.armor === "heavy" && hasTalent(s, "heavy-iron")) armor = 0;
   if (s.cls === "cleric" && g.armor === "heavy" && cpick(s, "way")[0] === "armor" && (str >= 15 || !scoresSet(s))) armor = 0;
   if (s.cls === "bard" && strMelee) shield = 0;
-  if (s.cls === "ranger" && strMelee) shield = 0;
+  if (s.cls === "ranger" && rangerStr(s)) shield = 0;
   const weapon = cell => {
     if (!cell || !c.weapons[cell]) return 0;
     if (s.cls === "cleric" && hasTalent(s, "strength") && cell.includes("-h")) return 0;
@@ -551,7 +554,7 @@ export function numbers(s) {
   let rec = c.rec, die = c.die;
   const recWhy = [];
   const more = (key, n = 1) => { rec += n; recWhy.push([key, n]); };
-  if (strMelee && (s.cls === "bard" || s.cls === "ranger")) {
+  if ((s.cls === "bard" && strMelee) || (s.cls === "ranger" && rangerStr(s))) {
     more("StrMelee"); die = s.cls === "bard" ? "d8" : "d10";
   }
   if (s.cls === "cleric" && cpick(s, "way")[0] === "armor") die = "d10";
@@ -660,6 +663,7 @@ export function status(s) {
   if (s.ab.mode === "buy" && buySpent(s) > BUY.points) issue("ab", "BuyOver", { n: buySpent(s) - BUY.points }, { again: true });
   if (s.ab.plus.length < 2) issue("ab", "PlacePlus", { n: 2 - s.ab.plus.length });
   if (s.cls === "cleric" && cpick(s, "way")[0] === "armor" && scoresSet(s) && scoreOf(s, "str") < 15) issue("ab", "ArmorNeedsStr", {}, { wait: true });
+  if (s.cls === "ranger" && cpick(s, "melee")[0] === "str" && !rangerStr(s)) issue("ab", "RangerNeedsStr", {}, { wait: true });
   for (const t of talentsOf(s)) if (ICON_NEEDS[t] && !iconMet(s, t)) issue("ico", iconSpent(s) >= ICON_POINTS ? "IconNeededNow" : "IconNeeded", { talent: t }, { wait: true });
   if (s.cls) {
     const f = featState(s);

@@ -5420,7 +5420,7 @@ To check in Foundry **(verify)**: PF2e's blue fill shrinking while Q / E are pre
 (`_getCoveredGridSpaceOffsets` + `refreshGeometry`); Q / E not doing anything else while placing; the bar's place
 over the V14 hotbar; an emanation snapping to its caster (its base's x / y = the token's).
 
-## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — rules read, design open, nothing built
+## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — rules settled, mockups next, nothing built
 
 Order agreed with the owner: read and organise the rules, settle them, mock up the screen, then build.
 
@@ -5448,5 +5448,8 @@ or the printed page decides.
 items created by script bring their linked items; the order in which the system writes base stats from the class
 name; whether players can run the packs' macros.
 
-**Open (owner):** book or module where the two truly differ; armor and shield penalties on spells; first version
-level 1 only; where the private notes are saved.
+**Decided (owner, 2026-12-30):** where book and module truly differ the book wins (clear misprints excepted); armor
+and shield attack penalties also apply to spells; a paladin's scimitar is d8 heavy/martial; the first version
+makes level 1 heroes only, levelling up comes later; the private notes are on the branch
+`claude/13th-age-builder-notes` of `lucd20-personal`, not on its `main` (which deploys). Smaller gaps: plainest
+reading, the GM can override.

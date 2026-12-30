@@ -5420,7 +5420,7 @@ To check in Foundry **(verify)**: PF2e's blue fill shrinking while Q / E are pre
 (`_getCoveredGridSpaceOffsets` + `refreshGeometry`); Q / E not doing anything else while placing; the bar's place
 over the V14 hotbar; an emanation snapping to its caster (its base's x / y = the token's).
 
-## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — design chosen, Foundry checked, nothing built
+## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — built (v1.9.0), to be tried in Foundry
 
 Order agreed with the owner: read and organise the rules, settle them, mock up the screen, then build.
 
@@ -5486,3 +5486,31 @@ effect on every choice, "Needs / Changes / Closed because" lines, name and portr
 new screens for cleric Armor or Vestments, a wizard's spells, Evil Way waiting for its icon, and steps left for later.
 For the build: when a list is only full, say so once instead of on every row; keep "Closed because" for real reasons.
 
+**As built** (feature `archmageBuilder`, on by default; `scripts/systems/archmage/builder.js` and `builder/`):
+
+- `data.js` tables (ids, numbers, own labels; made from the private notes, no book text), `rules.js` pure rules (no
+  Foundry), `text.js` entry text read from the owner's packs with the hero's numbers filled in, `create.js` the actor
+  and items, `app.js` the window, `drafts.js` unfinished heroes.
+- "Build a Hero" stands in the Actors tab; without the core module it says what is missing. An unfinished hero is
+  **not an actor**: it is kept in the user's flags (up to 12) and shows as a Continue card in the Actors tab. A made hero
+  is opened again from its context menu; items the player added by hand stay.
+- Feats that the module asks the player to type in by hand are written into the copies (Lay on Hands uses, Grim
+  Determination's critical range, Soundburst's targets and so on).
+- The companion is an actor of its own with only the chosen animal's entries.
+- Checks: `tools/harness/tests/test109.js` (made-up packs; `PACKS=<dumps>` for the owner's), and every number and item
+  compared with the 18 ready-made level 1 heroes; the differences left are the decisions above or the pack's misprints.
+- **Two reviewers checked it** (rules; code and window). Fixed from that: thrown weapons add Strength only for barbarian,
+  fighter and paladin; a sorcerer's familiar has one ability, Tough only through the feat; Wild Breath and Surging need a
+  spell that lists them; Two-Weapon Technique's +1 AC, Never Say Die's sixth Skull, Smooth Talk's Social Skills, uses and
+  recharges changed by feats; Further Backgrounding raises every background's maximum; a paladin's AC uses Dexterity
+  when it is higher than Charisma.
+- A melee ranger's extra recovery, d10 and free shield need **no Strength 17** (the book has no minimum, the module says 17).
+- Trust: a player's request can only make a new hero for that player (the sender's id comes from their client); a GM
+  creates on their own client, and changing a hero runs on its owner's client. `repair()` rebuilds every state from
+  allowed values, so a crafted one can't bring markup or impossible scores. A failure leaves no half-made hero.
+- Changing a hero: new entries first, then the old go. Name, portrait, One Unique Thing and backgrounds are read from the
+  sheet; a custom resource and the potion stay; an earlier companion stays, another animal is a new actor.
+- Known limits: Utility Spell at most twice; Rugged on a d12 class is 2d6, which the sheet can't hold (Review says so);
+  Heritage of the Sword's damage is by hand (Review says so).
+
+Later: levelling up.

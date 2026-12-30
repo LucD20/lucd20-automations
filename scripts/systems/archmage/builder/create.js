@@ -99,7 +99,7 @@ export function tune(source, entry, s) {
     else if (isRangedBasic(src)) sys.attack.value = sys.attack.value.replace("@dex.mod", "@int.mod");
   }
   const gear = s.cls ? R.gearOf(s) : null;
-  if (gear?.ranged.startsWith("thrown") && s.cls !== "rogue" && isRangedBasic(src)) sys.hit.value = sys.hit.value.replace("@dex.dmg", "@str.dmg");
+  if (gear?.ranged.startsWith("thrown") && R.thrownStr(s) && isRangedBasic(src)) sys.hit.value = sys.hit.value.replace("@dex.dmg", "@str.dmg");
   if (s.cls === "barbarian") {
     if (R.talentsOf(s).includes("heavy-iron") && gear.armor === "heavy" && [RAGING_STRIKE, RAGING_THROW].includes(id) && sys.critMod?.value === "+4") sys.critMod.value = "+2";
     if (R.talentsOf(s).includes("two-hander") && id === RAGING_STRIKE && R.handsOf(gear.melee) === 2) sys.hit.value = sys.hit.value.replace("@wpn.m.dice ", "@wpn.m.diceLrg ");
@@ -125,6 +125,8 @@ export function tune(source, entry, s) {
   if (id === "bZAm5s0BJuCKWDUq" && has(id)) edit("target", v => v.replace("[[1d3]]", "[[1d4 + 1]]")); // Soundburst
   if (id === "UooytFTaQPEnL5DS" && has(id)) edit("target", v => v.replace("[[1d3]]", "[[1d3 + 1]]")); // Mana Storm
   if (id === "M6faYl775ajWCeBP" && has(id)) more("critMod", "+1"); // Force Salvo
+  if (id === "jxGmEiuHN5zLFok1" && has(id)) more("critMod", "+2"); // Mark of Enmity
+  if (id === "lonsk12J4NseZU1l" && has(id)) { edit("attack", v => v.replace("+ @std", "+ @std + @atk.m.bonus")); edit("hit", v => v.replace("+ @dex.dmg", "+ @dex.dmg + @atk.m.bonus")); } // Flying Blade
   if (id === "LX61ui921EHxNv7s" && has(id)) edit("attack", v => v.replace("+ @std", "+ @std + @atk.m.bonus")); // Shadow Walk
   // God-Touched and Voice of Song with the feat: the weapon is the holy or arcane item
   if (entry.swap && s.cls === "paladin" && has(entry.parentItem)) eachText(sys, t => inRolls(t, f => f.replace(/@atk\.[ad]\.bonus/g, "@atk.m.bonus")));
@@ -133,10 +135,15 @@ export function tune(source, entry, s) {
   const second = (n) => { (sys.powerUsageSecondary ??= {}).value = "daily"; (sys.maxQuantitySecondary ??= {}).value = String(n); (sys.quantitySecondary ??= {}).value = n; };
   if (id === I.lethalHunter && has(id)) second(2);
   if (id === COUNTER_MAGIC && has(id)) second(1);
-  if (id === JUSTICE && has(id)) uses(2);
-  if (id === I.layOnHands && has(id)) uses(2);
-  if (id === STEADY_IRON && has(id)) uses(2);
-  if ((id === TRACKER || id === SOCIAL) && has(id)) uses(Number(sys.maxQuantity?.value ?? 3) + 1);
+  // With an instrument's feat all its songs have theirs (parentFeat)
+  if (has(id) || parentFeat) {
+    const n = { [JUSTICE]: 2, [I.layOnHands]: 2, [STEADY_IRON]: 2, [I.utility]: 2, rSpYhNTdsGQk3e7i: 2, DBbMGjtnnfaSuQXg: 2, tlCzLXFE4mgL7Xv0: 3 }[id]; // … Eminence, Easy Listening, Heavy Drumming
+    if (n) uses(n);
+    const again = { PHtnVdwLTpW8WUat: 6, Ugmr0RmnHqX2UOLY: 11 }[id]; // Befuddle, Song of Heroes
+    if (again) (sys.recharge ??= {}).value = again;
+  }
+  if (id === "0jFMDNdUaTZUBntc") uses(2); // Mutato: twice per arc in the book, once in the pack
+  if ((id === TRACKER || id === SOCIAL) && has(id) && !(id === SOCIAL && s.cls !== "bard")) uses(Number(sys.maxQuantity?.value ?? 3) + 1);
   if (RIFFS.includes(id) && s.cls === "bard" && cpick("melee") === "str") second(1);
   if (id === I.smite && R.talentsOf(s).includes("evil-way")) (sys.maxQuantitySecondary ??= {}).value = "[[@cha.mod + 1]]";
   if (id === I.heal && s.cls === "ranger") uses(1);
@@ -187,9 +194,10 @@ export function sheetData(s) {
   const v = x => ({ value: x });
   const attributes = {
     level: v(1),
-    ac: { base: n.acBase + n.acShield }, pd: { base: n.pdBase }, md: { base: n.mdBase },
+    ac: { base: n.acBase + n.acShield + n.acDual }, pd: { base: n.pdBase }, md: { base: n.mdBase },
     hp: { base: c.hp, extra: n.hpExtra, value: n.hp },
-    recoveries: { base: n.rec, dice: n.die, value: n.rec },
+    recoveries: { base: n.rec, dice: /^\d/.test(n.die) ? "d12" : n.die, // the sheet puts the level before the die, so it can't hold 2d6 (Review says so)
+      value: n.rec },
     init: v(n.initExtra), disengageBonus: n.disengage, attackMod: v(n.pen.all),
     weapon: { melee: { dice: n.melee, shield: g.shield, dualwield: g.dual, twohanded: g.twoHanded }, ranged: { dice: n.ranged } }
   };
@@ -209,7 +217,7 @@ export function sheetData(s) {
   const flags = {
     overridePowerLevel: ["bard", "cleric", "paladin", "ranger", "sorcerer", "wizard"].includes(s.cls) && !T.includes("touch-of-chaos"),
     strongRecovery: R.hasFeat(s, I.strongRecovery), initiativeAdv: R.kinPowers(s).some(p => p.id === "quick-to-fight"),
-    grimDetermination: s.cls === "barbarian", dexToCha: s.cls === "paladin", dexToInt: s.cls === "wizard" && T.includes("mental-phenomenon"),
+    grimDetermination: s.cls === "barbarian", dexToCha: n.acDex === "cha", dexToInt: s.cls === "wizard" && T.includes("mental-phenomenon"),
     showTriggersTab: s.cls === "bard" || T.includes("flexible-attack"), hideEmptyPowerGroups: true
   };
   return {
@@ -241,9 +249,9 @@ export async function itemData(s) {
   const gear = R.gearOf(s), sort = i => (list.length + 1 + i) * 1000;
   const names = [L(`Armor.${gear.armor}`), gear.shield ? L("Gear.Shield") : "", weaponName(s, gear.melee), gear.dual ? L("Gear.SecondWeapon") : "", weaponName(s, gear.ranged)];
   if (gear.armor === "none") names[0] = "";
-  const potion = (await loadItems(["Chq1ubaQsp0MTXue"])).get("Chq1ubaQsp0MTXue");
+  const potion = (await loadItems([POTION])).get(POTION);
   const extras = names.filter(Boolean).map(name => ({ name, type: "loot", system: { description: { value: "" }, quantity: { value: 1 } } }));
-  if (potion) { const p = structuredClone(potion); delete p._id; delete p.folder; delete p.ownership; p._stats = { ...(p._stats ?? {}), compendiumSource: uuidOf("Chq1ubaQsp0MTXue") }; extras.push(p); }
+  if (potion) { const p = structuredClone(potion); delete p._id; delete p.folder; delete p.ownership; p._stats = { ...(p._stats ?? {}), compendiumSource: uuidOf(POTION) }; extras.push(p); }
   extras.forEach((d, i) => { d.sort = sort(i); (d.flags ??= {})[MODULE_ID] = { builder: { n: -1, parent: null } }; out.push(d); });
   return { items: out, missing };
 }
@@ -257,7 +265,7 @@ export function weaponName(s, cell) {
 const flat = (o, prefix) => Object.entries(o).reduce((a, [k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? { ...a, ...flat(v, `${prefix}.${k}`) } : { ...a, [`${prefix}.${k}`]: v }), {});
 
 /**
- * Make the hero, or bring an existing one in line with its changed state. GM's client only.
+ * Make the hero (GM's client only), or bring an existing one in line with its changed state (its owner's client).
  * Returns { uuid, name, missing: number of entries the module didn't have }.
  */
 export async function createHero(raw, { ownerId = null, actor = null } = {}) {
@@ -266,16 +274,28 @@ export async function createHero(raw, { ownerId = null, actor = null } = {}) {
   if (blocked.length) throw new Error(L("Error.NotReady"));
   if (!hasCore()) throw new Error(L("NoCore"));
   const { items, missing } = await itemData(s);
+  // A finished hero keeps what it has when the module can't give everything
+  if (actor && missing.length) throw new Error(L("Error.Entries", { n: missing.length }));
   const { system, flags } = sheetData(s);
   // As text: Foundry merges objects in flags, so a point taken off an icon would come back.
   const keep = JSON.stringify(s);
   const name = s.name.trim(), img = s.img || "";
   let hero = actor;
   if (hero) {
-    const old = hero.items.filter(i => i.flags?.[MODULE_ID]?.builder).map(i => i.id);
+    const potion = uuidOf(POTION);
+    const old = hero.items.filter(i => i.flags?.[MODULE_ID]?.builder && i._stats?.compendiumSource !== potion).map(i => i.id);
+    const token = hero.prototypeToken ?? {}, custom = hero.system?.resources?.spendable?.custom1;
+    // A resource the player set up themselves stays, unless the hero's own Frenzy needs the place
+    if (!system.resources.spendable.custom1.enabled && custom?.label !== L("Frenzy")) delete system.resources.spendable.custom1;
+    // The potion was handed out when the hero was made
+    const fresh = items.filter(i => i._stats?.compendiumSource !== potion);
+    // New entries first: if that fails, the hero still has the old ones
+    await hero.createEmbeddedDocuments("Item", fresh);
     if (old.length) await hero.deleteEmbeddedDocuments("Item", old);
-    await hero.update({ name, ...(img ? { img } : {}), "system.details.class.value": system.details.class.value });
-    await hero.createEmbeddedDocuments("Item", items);
+    await hero.update({
+      name, ...(img ? { img } : {}), "system.details.class.value": system.details.class.value,
+      ...(token.name === hero.name ? { "prototypeToken.name": name } : {}), ...(img && token.texture?.src === hero.img ? { "prototypeToken.texture.src": img } : {})
+    });
   } else {
     const ownership = { default: 0, ...(ownerId ? { [ownerId]: 3 } : {}) };
     hero = await Actor.create({
@@ -286,9 +306,15 @@ export async function createHero(raw, { ownerId = null, actor = null } = {}) {
     if (!hero) throw new Error(L("Error.NotMade"));
   }
   // The system may fill its own class numbers when the class is set: ours go in after it.
-  await hero.update({ ...flat(system, "system"), ...Object.fromEntries(Object.entries(flags).map(([k, v]) => [`flags.archmage.${k}`, v])), [`flags.${MODULE_ID}.builder`]: keep });
-  await linkItems(hero);
-  if (!actor && R.talentsOf(s).includes("animal-companion")) await makeCompanion(s, hero, ownerId).catch(e => { console.error(e); missing.push("companion"); });
+  try {
+    await hero.update({ ...flat(system, "system"), ...Object.fromEntries(Object.entries(flags).map(([k, v]) => [`flags.archmage.${k}`, v])), [`flags.${MODULE_ID}.builder`]: keep });
+    await linkItems(hero);
+  } catch (err) {
+    // No half-made hero stays behind, or a second try would leave two
+    if (!actor) await hero.delete().catch(() => {});
+    throw err;
+  }
+  if (!actor) await addCompanion(hero).catch(e => { console.error(e); missing.push("companion"); });
   return { uuid: hero.uuid, name, missing: missing.length };
 }
 
@@ -310,7 +336,16 @@ async function linkItems(hero) {
 /* -------------------------------------------- */
 
 const COMPANION = "06g70t4X3ybk3TqJ"; // level 1
-async function makeCompanion(s, hero, ownerId) {
+const POTION = "Chq1ubaQsp0MTXue";
+const companionKind = hero => { try { const s = R.repair(JSON.parse(hero.flags[MODULE_ID].builder)); return R.talentsOf(s).includes("animal-companion") ? s.picks["ranger.compKind"]?.[0] ?? null : null; } catch { return null; } };
+/** Whether the hero's animal still has to be made. */
+export const needsCompanion = hero => { const kind = companionKind(hero); return !!kind && ![...(game.actors ?? [])].some(a => a.flags?.[MODULE_ID]?.companionOf === hero.uuid && a.flags[MODULE_ID].kind === kind); };
+/** Make it, for the hero's owners. All it needs is read from the hero. GM's client only. */
+export async function addCompanion(hero) {
+  if (!needsCompanion(hero)) return;
+  await makeCompanion(R.repair(JSON.parse(hero.flags[MODULE_ID].builder)), hero);
+}
+async function makeCompanion(s, hero) {
   const pack = [...game.packs].find(p => p.collection?.startsWith(`${CORE}.`) && p.documentName === "Actor" && p.index?.has?.(COMPANION))
     ?? game.packs.get(`${CORE}.companions-2e`);
   const doc = await pack?.getDocument(COMPANION);
@@ -334,8 +369,8 @@ async function makeCompanion(s, hero, ownerId) {
   const tough = R.hasFeat(s, "GejfQJR12R4D86A8", "4") ? 1 : 0;
   const hp = { 0: 6, 1: 8, 2: 10, 3: 12 }[1 + tough + (kind === "bear" ? 1 : kind === "eagle" ? -1 : 0)];
   a.hp.value = a.hp.max = hp;
-  d.ownership = { default: 0, ...(ownerId ? { [ownerId]: 3 } : {}) };
+  d.ownership = { ...(hero.ownership ?? {}), default: 0 };
   d.prototypeToken = { ...(d.prototypeToken ?? {}), name: d.name, disposition: 1 };
-  (d.flags ??= {})[MODULE_ID] = { companionOf: hero.uuid };
+  (d.flags ??= {})[MODULE_ID] = { companionOf: hero.uuid, kind };
   await Actor.create(d);
 }

@@ -34,6 +34,9 @@ const words = (t, data) => t
   .map(x => (x.startsWith("[[") ? roll(x.slice(2, -2), data) : esc(x).replace(/\*([^*\n]{2,30})\*/g, "<em>$1</em>")))
   .join("");
 
+/** The module's hints on setting up its sheet by hand; the builder does that. */
+const SETUP = /sheet's settings|roll ?tables?\b|inline rolls?|embedded effects?|attack roll's formula|roll to the power's|power's attack roll|critical range modifier|critical hit range modifier|shift-click|custom resource|character flag|related flag/i;
+const isSetup = n => ["P", "EM", "I"].includes(n.tagName) && /^\s*\([\s\S]*\)?\s*$/.test(n.textContent) && n.textContent.trim().startsWith("(") && SETUP.test(n.textContent.replace(/\u2019/g, "'"));
 const KEEP = { P: "p", UL: "ul", OL: "ol", LI: "li", STRONG: "b", B: "b", EM: "em", I: "em", BR: "br", S: "s", TABLE: "table", TBODY: "tbody", TR: "tr", TD: "td", TH: "th", H1: "h4", H2: "h4", H3: "h4", H4: "h4" };
 /** The entry's HTML with only plain tags left (no attributes, no images, no links) and its rolls read. */
 export function clean(html, data) {
@@ -41,7 +44,7 @@ export function clean(html, data) {
   t.innerHTML = String(html ?? "");
   const walk = n => {
     if (n.nodeType === 3) return words(n.textContent, data);
-    if (n.nodeType !== 1 || n.matches("section.secret, script, style")) return "";
+    if (n.nodeType !== 1 || n.matches("section.secret, script, style") || isSetup(n)) return "";
     const tag = KEEP[n.tagName];
     if (tag === "br") return "<br>";
     const inner = [...n.childNodes].map(walk).join("");

@@ -6,7 +6,7 @@
 import { MODULE_ID } from "../../../core/constants.js";
 import { repair } from "./rules.js";
 
-const KEY = "heroDrafts", MAX = 12;
+const KEY = "heroDrafts", MAX = 30;
 
 export function drafts(user = game.user) {
   try {

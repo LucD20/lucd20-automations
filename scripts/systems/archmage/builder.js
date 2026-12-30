@@ -9,9 +9,9 @@ import { onGMRequest } from "../../core/socket.js";
 import { watchDOM } from "../../core/dom-watch.js";
 import { contextEntry } from "../../core/context-entry.js";
 import { openBuilder, G } from "./builder/app.js";
-import { createHero, hasCore, className } from "./builder/create.js";
+import { createHero, addCompanion, hasCore, className } from "./builder/create.js";
 import { drafts, dropDraft } from "./builder/drafts.js";
-import { STEPS, kinOf, status, repair } from "./builder/rules.js";
+import { STEPS, kinOf, repair } from "./builder/rules.js";
 import { L, esc } from "./builder/text.js";
 
 let on = false;
@@ -22,7 +22,20 @@ function stateOf(actor) {
   if (actor?.type !== "character" || Number(actor.system?.attributes?.level?.value ?? 1) > 1) return null;
   try { const s = JSON.parse(actor.flags?.[MODULE_ID]?.builder ?? "null"); return s?.cls ? repair(s) : null; } catch { return null; }
 }
-const reopen = actor => { const s = stateOf(actor); if (s) { s.name = actor.name; s.step = "rev"; openBuilder(s, { actor }); } };
+/** Name, portrait, One Unique Thing and backgrounds may have been changed on the sheet: the sheet's count. */
+function readSheet(s, actor) {
+  s.name = actor.name; s.step = "rev";
+  s.img = actor.img && actor.img !== actor.constructor?.DEFAULT_ICON && !/mystery-man|default-tokens/.test(actor.img) ? actor.img : "";
+  const out = actor.system?.details?.out?.value;
+  if (typeof out === "string") {
+    const doc = new DOMParser().parseFromString(out.replace(/<\/p>\s*<p>|<br\s*\/?>/g, "\n"), "text/html");
+    s.out = doc.body.textContent.trim();
+  }
+  const bgs = Object.values(actor.system?.backgrounds ?? {}).map(b => ({ name: String(b?.name?.value ?? "").trim(), pts: Number(b?.bonus?.value) || 0 })).filter(b => b.name && b.pts > 0);
+  if (bgs.length) s.bgs = bgs;
+  return repair(s);
+}
+const reopen = actor => { const s = stateOf(actor); if (s) openBuilder(readSheet(s, actor), { actor }); };
 
 /* ---- the Actors tab ---- */
 
@@ -80,19 +93,27 @@ defineFeature({
     };
     Hooks.on("getActorContextOptions", add);
     Hooks.on("getActorDirectoryEntryContext", add);
-    onGMRequest("archmageBuilderCreate", async ({ state, actor }, senderId) => {
+    // Only a new hero for the player who asks: the sender's id comes from their client, so it can earn no more than that.
+    // A GM makes heroes on their own client, and an owner changes their hero on theirs (app.js).
+    const running = new Map();
+    onGMRequest("archmageBuilderCreate", ({ state }, senderId) => {
       if (!usable()) throw new Error(L("Error.Off"));
-      const s = repair(JSON.parse(state));
-      const sender = game.users.get(senderId);
-      if (!sender) throw new Error(L("Error.NotMade"));
-      if (actor) {
-        const hero = await fromUuid(actor);
-        if (!hero || !stateOf(hero) || !hero.testUserPermission(sender, "OWNER")) throw new Error(L("Error.NotYours"));
-        return createHero(s, { actor: hero });
-      }
-      const chosen = sender.isGM ? game.users.get(s.owner)?.id ?? null : sender.id;
+      const s = repair(JSON.parse(state)), sender = game.users.get(senderId);
+      if (!sender || sender.isGM) throw new Error(L("Error.NotMade"));
       delete s.owner;
-      return createHero(s, { ownerId: chosen });
+      if (!sender.can?.("FILES_BROWSE")) s.img = "";
+      // Asked twice for the same hero (the first answer came too late): the one that was made
+      const key = `${sender.id}.${s.id}`;
+      const made = s.id && [...game.actors].find(a => a.testUserPermission(sender, "OWNER") && stateOf(a)?.id === s.id);
+      if (made) return { uuid: made.uuid, name: made.name, missing: 0 };
+      if (!running.has(key)) {
+        running.set(key, createHero(s, { ownerId: sender.id }).then(r => { ui.notifications.info(L("MadeBy", { who: sender.name, name: r.name })); return r; }).finally(() => running.delete(key)));
+      }
+      return running.get(key);
+    });
+    onGMRequest("archmageBuilderCompanion", async ({ actor }) => {
+      const hero = await fromUuid(actor);
+      if (usable() && stateOf(hero)) await addCompanion(hero);
     });
   },
   enable(feature) {
@@ -102,10 +123,10 @@ defineFeature({
     feature.onCleanup(() => {
       on = false;
       for (const el of document.querySelectorAll(".lucd20-13a-build")) el.remove();
-      for (const app of [...(foundry.applications.instances?.values?.() ?? [])]) if (String(app.id).startsWith("lucd20-hero-builder-")) app.close();
+      for (const app of [...(foundry.applications.instances?.values?.() ?? [])]) if (String(app.id).startsWith("lucd20-hero-builder-")) { app.sure = true; app.close(); }
     });
   }
 });
 
 /** For tests. */
-export const _test = { stateOf, drawSidebar };
+export const _test = { stateOf, readSheet, drawSidebar };

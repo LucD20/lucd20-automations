@@ -27,6 +27,7 @@ export const I = {
   spellFist: "pliMzKXgQB3bumHr", undead: "7HooJmdTABuMflSl", godTouched: "YCoh12Pln8LNihFc", songVoice: "iJE0c45Z5RsJAqY4",
   exCathedral: "8362MxpbNGSnzI8c", arcaneHeritage: "p6aUpCCZHi8hAdzN", pet: "OD7EOOYihP0JKv5r", sorcFamiliar: "j7eljJ0pFvCnb7Yx",
   wizFamiliar: "sS7qBmGVKjvZYHvC", heritageSword: "Fv6JoySC2Pq6JLGk", grim: "h7T6H15xLBVmGepX",
+  neverSayDie: "xGxwB6HgTN11RHgm", twoWeapons: "zAGx4wpTLQG4pMwI", smoothTalk: "ER05FZGKnO0flHrE", social: "ED9zTG6N7wrSKjQf",
   initiative: null, toughness: null, strongRecovery: null, backgrounding: null // by name below
 };
 // Universal feats, in the order of the packs (the ids are the module's; which is which is checked by the test).
@@ -81,16 +82,46 @@ export function newState(id = "") {
     out: "", bgs: [], icons: {}, gear: {}, name: "", img: "", later: []
   };
 }
-/** A state with every part in place (older or damaged drafts). */
-export function repair(s) {
-  const n = newState(s?.id ?? "");
-  const o = { ...n, ...(s ?? {}) };
-  o.ab = { ...n.ab, ...(s?.ab ?? {}) };
-  for (const k of ["feats", "bgs", "later"]) if (!Array.isArray(o[k])) o[k] = [];
-  for (const k of ["picks", "icons", "gear"]) if (!o[k] || typeof o[k] !== "object") o[k] = {};
-  if (o.cls && !CLASSES[o.cls]) o.cls = "";
-  if (o.kin && !KINS.some(k => k.id === o.kin)) o.kin = "";
-  if (!STEPS.includes(o.step)) o.step = "cls";
+const text = (x, max) => (typeof x === "string" ? x : x === null || x === undefined ? "" : String(x)).slice(0, max);
+const key = x => (typeof x === "string" && /^[\w.-]{1,60}$/.test(x) ? x : "");
+const whole = (x, lo, hi) => (Number.isInteger(x) && x >= lo && x <= hi ? x : null);
+/**
+ * A state with every part in place and of the right kind. It may come from an older version or from another client
+ * (a hero's flags, a player's request), so nothing is taken over that the window could not have made.
+ */
+export function repair(raw) {
+  const s = raw && typeof raw === "object" ? raw : {}, o = newState(key(s.id));
+  const obj = x => (x && typeof x === "object" && !Array.isArray(x) ? x : {}), arr = x => (Array.isArray(x) ? x : []);
+  o.cls = Object.hasOwn(CLASSES, key(s.cls)) ? s.cls : "";
+  o.kin = KINS.some(k => k.id === s.kin) ? s.kin : "";
+  if (STEPS.includes(s.step)) o.step = s.step;
+  o.name = text(s.name, 200); o.img = text(s.img, 500); o.out = text(s.out, 5000);
+  if (key(s.owner)) o.owner = s.owner;
+  o.later = STEPS.filter(k => arr(s.later).includes(k));
+  for (const [k, v] of Object.entries(obj(s.picks))) if (key(k)) o.picks[k] = [...new Set(arr(v).filter(key))];
+  for (const f of arr(s.feats)) if (key(f?.item) && key(String(f.key ?? "")) && !o.feats.some(x => x.item === f.item && x.key === String(f.key))) o.feats.push({ item: f.item, key: String(f.key) });
+  o.bgs = arr(s.bgs).slice(0, 8).map(b => ({ name: text(b?.name, 200), pts: whole(b?.pts, 1, 20) ?? 1 }));
+  for (const i of ICONS) {
+    const r = obj(s.icons)[i.id], t = ["p", "c", "n"].includes(r?.t) ? r.t : "p", n = Math.min(whole(r?.n, 1, ICON_POINTS) ?? 0, ICON_CAPS[i.cat][t]);
+    if (n) o.icons[i.id] = { t, n };
+  }
+  for (const [c, g] of Object.entries(obj(s.gear))) {
+    const W = Object.hasOwn(CLASSES, c) ? CLASSES[c].weapons : null;
+    if (!W) continue;
+    const cell = (x, melee) => (Object.hasOwn(W, key(x)) && x.startsWith("melee") === melee ? x : "");
+    o.gear[c] = { armor: ["none", "light", "heavy"].includes(g?.armor) ? g.armor : "", shield: g?.shield === true, melee: cell(g?.melee, true), dual: g?.dual === true, ranged: cell(g?.ranged, false) };
+    if (o.gear[c].shield || handsOf(o.gear[c].melee) === 2) o.gear[c].dual = false;
+  }
+  const ab = obj(s.ab);
+  o.ab.mode = ["array", "even", "buy", "rolled"].includes(ab.mode) ? ab.mode : "array";
+  if (o.ab.mode === "rolled") o.ab.pool = arr(ab.pool).slice(0, 6).map(v => whole(v, 3, 18));
+  o.ab.plus = AB.filter(k => arr(ab.plus).includes(k)).slice(0, 2);
+  const free = o.ab.mode === "rolled" ? [...o.ab.pool] : [...(SETS[o.ab.mode] ?? [])];
+  for (const k of AB) {
+    const v = obj(ab.base)[k];
+    if (o.ab.mode === "buy") o.ab.base[k] = BUY.cost[whole(v, 8, 18)] !== undefined ? v : 10;
+    else { const at = Number.isInteger(v) ? free.indexOf(v) : -1; o.ab.base[k] = at < 0 ? null : v; if (at >= 0) free.splice(at, 1); }
+  }
   return o;
 }
 export const kinOf = s => KINS.find(k => k.id === s.kin) ?? null;
@@ -193,7 +224,9 @@ export function groupsOf(s) {
     const sub = (id, n, options, more = {}) => add("tal", id, n, options, { parent: t, ...more });
     if (famN[t]) {
       const feat = hasFeat(s, famItem[t]);
-      sub("familiar", famN[t] + (feat ? 1 : 0), opts(FAMILIAR, a => (a.id === "tough" ? { cost: 2, ...(t === "sorcerers-familiar" && !feat ? { closed: ["ToughTwo"] } : {}) } : {})));
+      // The sorcerer picks one, never Tough: that one comes with the talent's feat
+      const sorc = t === "sorcerers-familiar";
+      sub("familiar", famN[t] + (feat && !sorc ? 1 : 0), opts(FAMILIAR, a => (a.id === "tough" ? (sorc ? { closed: ["ToughFeat"] } : { cost: 2 }) : {})));
     }
     if (t === "animal-companion") {
       sub("compKind", 1, COMPANIONS.map(id => ({ id })));
@@ -347,6 +380,8 @@ export function itemsOf(s) {
     }
   }
   // Feats that bring something along, and feats whose own item the hero lacks (universal, kin)
+  if (hasFeat(s, I.smoothTalk) && s.cls === "rogue") add(I.social, "feat");
+  if (hasFeat(s, I.sorcFamiliar) && talents.includes("sorcerers-familiar")) { const at = out.findIndex(x => x.item === I.sorcFamiliar), k = add(FAMILIAR.find(a => a.id === "tough").item, "feat"); if (out[k].parent === null) out[k].parent = at; }
   if (hasFeat(s, I.skulduggery) && s.cls === "rogue") add(I.thiefsStrike, "feat");
   if (hasFeat(s, I.exCathedral) && talents.includes("ranger-ex-cathedral")) add(I.heal, "feat");
   if (hasFeat(s, I.arcaneHeritage) && talents.includes("arcane-heritage")) { add(I.cantrips, "feat"); add(I.utility, "feat"); }
@@ -374,6 +409,8 @@ export function featSlots(s) {
   const wizard = s.cls === "wizard" && hasTalent(s, "prodigious-learner") ? 3 : 0;
   return { general, wizard, total: general + wizard };
 }
+/** Sorcerer feats that count for certain spells only: their level 1 spells (Wild Breath, Surging). */
+const FEAT_SPELLS = { AYfA3UggCXbN1erM: ["fWZQPoXPTr1MyLIN", "IJFrPpFASxdEy6dd"], KKDEKh6d6b5tWFqn: ["y7Gpz1Pz8cdd67NK"] };
 /** What each feat hangs on: { open: [{item, keys, why}], closed: [{item, keys, needs}] }. */
 export function featList(s) {
   const c = CLASSES[s.cls];
@@ -386,13 +423,15 @@ export function featList(s) {
     if (!keys.length || seen.has(item)) return;
     if (item === I.mmFeat && s.cls !== "wizard") return;
     if (item === I.cantripMastery && s.cls !== "wizard") return;
+    if (item === I.social && s.cls !== "bard") return;
+    if (FEAT_SPELLS[item] && !have.some(x => FEAT_SPELLS[item].includes(x.item))) return;
     seen.add(item);
     open.push({ item, keys, why });
   };
   for (const x of have) push(x.item, x.why);
   for (const id of kinOf(s)?.feats ?? []) push(id, "kin");
   for (const id of UNIVERSAL) push(id, "any");
-  const closed = [];
+  const closed = Object.entries(FEAT_SPELLS).filter(([item]) => c.always.includes(item) && !seen.has(item)).map(([item, spells]) => ({ item, keys: FEATS[item], needs: "spell", spells }));
   for (const x of [...c.talents.map(t => ({ ...t, kind: "talent" })), ...c.powers.map(p => ({ ...p, kind: "power" }))]) {
     if (FEATS[x.item] && !seen.has(x.item) && !closed.some(k => k.item === x.item)) closed.push({ item: x.item, keys: FEATS[x.item], needs: x.kind });
   }
@@ -471,7 +510,7 @@ export function penalties(s) {
   if (s.cls === "barbarian" && g.armor === "heavy" && hasTalent(s, "heavy-iron")) armor = 0;
   if (s.cls === "cleric" && g.armor === "heavy" && cpick(s, "way")[0] === "armor" && (str >= 15 || !scoresSet(s))) armor = 0;
   if (s.cls === "bard" && strMelee) shield = 0;
-  if (s.cls === "ranger" && strMelee && (str >= 17 || !scoresSet(s))) shield = 0;
+  if (s.cls === "ranger" && strMelee) shield = 0;
   const weapon = cell => {
     if (!cell || !c.weapons[cell]) return 0;
     if (s.cls === "cleric" && hasTalent(s, "strength") && cell.includes("-h")) return 0;
@@ -487,7 +526,7 @@ export function penalties(s) {
 export function numbers(s) {
   const c = CLASSES[s.cls];
   if (!c) return null;
-  const ready = scoresSet(s), m = modsOf(s), g = effectiveGear(s), str = scoreOf(s, "str") ?? 10;
+  const ready = scoresSet(s), m = modsOf(s), g = effectiveGear(s);
   const strMelee = cpick(s, "melee")[0] === "str";
   const paladin = s.cls === "paladin", mental = s.cls === "wizard" && hasTalent(s, "mental-phenomenon");
   const pen = penalties(s);
@@ -495,8 +534,9 @@ export function numbers(s) {
   let acBase = c.armor[g.armor][0];
   if (s.cls === "barbarian" && g.armor === "heavy" && hasTalent(s, "heavy-iron")) acBase = 14;
   const acShield = g.shield ? c.armor.shield[0] : 0;
-  // The paladin may use Charisma for Dexterity; the flag is ticked for all, so the numbers follow it.
-  const acDex = paladin ? "cha" : mental ? "int" : "dex";
+  const acDual = g.dual && hasTalent(s, "two-weapon-technique") && hasFeat(s, I.twoWeapons) ? 1 : 0;
+  // The paladin may use Charisma for Dexterity: when it isn't lower. The sheet's flag follows this.
+  const acDex = paladin && m.cha >= m.dex ? "cha" : mental ? "int" : "dex";
   const acMid = middle(m.con, m[acDex], m.wis);
   const pdDex = mental ? "int" : "dex";
   const pdMid = middle(m.str, m.con, m[pdDex]), mdMid = middle(m.int, m.wis, m.cha);
@@ -511,7 +551,7 @@ export function numbers(s) {
   let rec = c.rec, die = c.die;
   const recWhy = [];
   const more = (key, n = 1) => { rec += n; recWhy.push([key, n]); };
-  if ((s.cls === "bard" && strMelee) || (s.cls === "ranger" && strMelee && (str >= 17 || !ready))) {
+  if (strMelee && (s.cls === "bard" || s.cls === "ranger")) {
     more("StrMelee"); die = s.cls === "bard" ? "d8" : "d10";
   }
   if (s.cls === "cleric" && cpick(s, "way")[0] === "armor") die = "d10";
@@ -530,13 +570,13 @@ export function numbers(s) {
   const md = mdBase + mdMid + 1;
   return {
     ready, mods: m, gear: g, pen,
-    ac: acBase + acShield + acMid + 1, acBase, acShield, acMid, acDex,
+    ac: acBase + acShield + acDual + acMid + 1, acBase, acShield, acDual, acMid, acDex,
     pd: c.pd + pdMid + 1, pdBase: c.pd, pdMid, pdDex, md, mdBase, mdMid, mdWhy, mdStart: c.md,
     hp, hpBase: c.hp, hpExtra: tough + (m.con < 0 ? m.con * 3 : 0), tough, staggered: Math.floor(hp / 2),
     rec, recStart: c.rec, recWhy, die, dieShown: /^\d/.test(die) ? die : `1${die}`, recBonus: m.con + strongRec,
     init, initExtra, disengage,
     melee: g.melee ? w[g.melee][0] : null, ranged: g.ranged ? w[g.ranged][0] : null,
-    deathFails: s.cls === "sorcerer" && hasTalent(s, "undead-remnant-heritage") && hasFeat(s, I.undead) ? 7 : 0
+    deathFails: s.cls === "sorcerer" && hasTalent(s, "undead-remnant-heritage") && hasFeat(s, I.undead) ? 7 : hasKinPower(s, "never-say-die") && hasFeat(s, I.neverSayDie) ? 6 : 0
   };
 }
 const hasDomain = (s, id) => (s.cls === "cleric" && hasTalent(s, id)) || (s.cls === "paladin" && hasTalent(s, "divine-domain") && cpick(s, "domain")[0] === id);
@@ -574,11 +614,8 @@ export function bgBudget(s) {
   const total = BG.points + extra + lore;
   return { total, spent, left: total - spent, max: BG.max + (extra ? 1 : 0), extra, lore, room: 8 - s.bgs.length };
 }
-/** Only one background may go above 5 (Further Backgrounding: up to 6). */
-export const bgMax = (s, i) => {
-  const b = bgBudget(s);
-  return b.max > BG.max && s.bgs.some((x, j) => j !== i && x.pts > BG.max) ? BG.max : b.max;
-};
+/** Further Backgrounding raises the most a background may have by 1. */
+export const bgMax = s => bgBudget(s).max;
 export const iconSpent = s => ICONS.reduce((a, i) => a + (s.icons[i.id]?.n ?? 0), 0);
 export const iconCap = (id, t) => ICON_CAPS[ICONS.find(i => i.id === id).cat][t];
 export function setIcon(s, id, n, t = null) {
@@ -623,7 +660,6 @@ export function status(s) {
   if (s.ab.mode === "buy" && buySpent(s) > BUY.points) issue("ab", "BuyOver", { n: buySpent(s) - BUY.points }, { again: true });
   if (s.ab.plus.length < 2) issue("ab", "PlacePlus", { n: 2 - s.ab.plus.length });
   if (s.cls === "cleric" && cpick(s, "way")[0] === "armor" && scoresSet(s) && scoreOf(s, "str") < 15) issue("ab", "ArmorNeedsStr", {}, { wait: true });
-  if (s.cls === "ranger" && cpick(s, "melee")[0] === "str" && scoresSet(s) && scoreOf(s, "str") < 17) issue("ab", "RangerNeedsStr", {}, { wait: true });
   for (const t of talentsOf(s)) if (ICON_NEEDS[t] && !iconMet(s, t)) issue("ico", iconSpent(s) >= ICON_POINTS ? "IconNeededNow" : "IconNeeded", { talent: t }, { wait: true });
   if (s.cls) {
     const f = featState(s);
@@ -640,6 +676,7 @@ export function status(s) {
   if (b.left <= 0 && s.bgs.length < BG.min) issue("bg", "BgTwo");
   const left = ICON_POINTS - iconSpent(s);
   if (left > 0) issue("ico", "IconLeft", { n: left }, { wait: s.later.includes("ico") });
+  if (left < 0) issue("ico", "IconOver", { n: -left }, { again: true });
   if (s.cls) {
     const g = gearOf(s);
     if (!g.armor) issue("gear", "PickArmor");
@@ -719,6 +756,8 @@ export function meleeAbility(s) {
   if (s.cls === "bard" || s.cls === "ranger") k = cpick(s, "melee")[0] ?? "dex";
   return { hit: s.cls === "wizard" && hasTalent(s, "mental-phenomenon") ? "int" : k, dmg: k };
 }
+/** Barbarian, fighter and paladin add Strength to the damage of thrown weapons, the others Dexterity. */
+export const thrownStr = s => ["barbarian", "fighter", "paladin"].includes(s.cls);
 export const rangedAbility = s => (s.cls === "wizard" && hasTalent(s, "mental-phenomenon") ? "int" : "dex");
 /** The ability of the class's own spells; none for the classes without a spell list. */
 export const spellAbility = s => ({ bard: "cha", cleric: "wis", sorcerer: "cha", wizard: "int" }[s.cls] ?? null);

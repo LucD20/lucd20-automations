@@ -68,6 +68,7 @@ const CORE = "13th-age-core-2e";
       static async create(data) { const a = new Actor(); Object.assign(a, clone(data), { id: id16(), updates: [], items: [] }); a.uuid = `Actor.${a.id}`; await a.createEmbeddedDocuments("Item", data.items ?? []); window.__actors.push(a); return a; }
       get isOwner() { return true; }
       testUserPermission(u) { return u.isGM || (this.ownership?.[u.id] ?? 0) >= 3; }
+      async delete() { window.__actors = window.__actors.filter(a => a !== this); }
       async update(d) { this.updates.push(d); for (const [k, v] of Object.entries(d)) setPath(this, k, v); }
       async createEmbeddedDocuments(_t, list) { for (const i of list) { const x = { ...clone(i), id: id16() }; x.uuid = `${this.uuid}.Item.${x.id}`; this.items.push(x); } }
       async deleteEmbeddedDocuments(_t, ids) { this.items = this.items.filter(i => !ids.includes(i.id)); }
@@ -80,7 +81,7 @@ const CORE = "13th-age-core-2e";
     const users = [game.user, { id: "p1", name: "Player One", isGM: false }];
     Object.assign(game.user, { name: "GM", isActiveGM: true, isGM: true, getFlag: (_m, k) => flags[k], setFlag: async (_m, k, v) => { flags[k] = v; Hooks.callAll("updateUser", game.user, {}); } });
     game.users = Object.assign(users, { activeGM: game.user, get: id => users.find(u => u.id === id) });
-    game.actors = { get: id => window.__actors.find(a => a.id === id) };
+    game.actors = { get: id => window.__actors.find(a => a.id === id), [Symbol.iterator]: () => window.__actors[Symbol.iterator]() };
     window.__notes = [];
     window.ui = { ...(window.ui ?? {}), notifications: { info: m => __notes.push(m), warn: m => __notes.push(m), error: m => __notes.push(`ERR ${m}`) } };
     const side = document.createElement("div");
@@ -283,6 +284,87 @@ const CORE = "13th-age-core-2e";
   assert.ok(!pet[1].items.some(n => /bear|boar|eagle|fox|panther|snake/i.test(n)), pet[1].items.join("; "));
   if (real) console.log("companion:", pet[1].items.join("; "));
 
+  /* ---- rules that are easy to get wrong ---- */
+  const rules = await get(async () => {
+    const { __R: R, __C: C, __full: full } = window, by = async (s, id) => (await C.itemData(s)).items.find(i => i._stats?.compendiumSource?.endsWith(id))?.system;
+    const at = (s, item) => R.featList(s).open.some(f => f.item === item);
+    const scores = (s, o) => { s.ab = { mode: "rolled", pool: Object.values(o), base: { ...o }, plus: [] }; return s; };
+    const out = {};
+    const thrown = {};
+    for (const cls of ["fighter", "paladin", "barbarian", "bard", "cleric", "wizard", "sorcerer", "ranger", "rogue"]) thrown[cls] = R.thrownStr({ cls });
+    out.thrown = Object.keys(thrown).filter(k => thrown[k]).join();
+    // One ability for a sorcerer's familiar; Tough comes with the feat
+    let s = full("sorcerer"); s.picks["sorcerer.talents"] = ["sorcerers-familiar"]; s.picks["sorcerer.familiar"] = ["alert"]; s.feats = [{ item: R.I.sorcFamiliar, key: "0" }];
+    const g = R.groupFor(s, "familiar"), tough = g.options.find(o => o.id === "tough");
+    out.familiar = [g.n, !!tough.closed, R.itemsOf(s).some(i => i.item === tough.item)];
+    // Wild Breath and Surging need a spell that lists them
+    s = full("sorcerer"); s.picks["sorcerer.powers"] = ["breath-of-white-ice"];
+    out.spellFeats = [at(s, "AYfA3UggCXbN1erM"), at(s, "KKDEKh6d6b5tWFqn")];
+    // A melee ranger needs no Strength 17 (book)
+    s = scores(full("ranger"), { str: 14, con: 14, dex: 10, int: 10, wis: 12, cha: 10 }); s.picks["ranger.melee"] = ["str"]; R.setGear(s, { armor: "light", melee: "melee-h1", shield: true });
+    out.ranger = [R.numbers(s).rec, R.numbers(s).die, R.penalties(s).shield];
+    s.picks["ranger.talents"] = ["two-weapon-technique"]; s.feats = [{ item: R.I.twoWeapons, key: "0" }]; R.setGear(s, { dual: true }); const two = R.numbers(s).ac; s.feats = []; out.twoWeapons = two - R.numbers(s).ac;
+    // The paladin uses the better of Charisma and Dexterity for AC
+    const dexy = scores(full("paladin"), { str: 18, con: 14, dex: 16, int: 10, wis: 14, cha: 8 }), chary = full("paladin");
+    out.paladin = [R.numbers(dexy).acDex, C.sheetData(dexy).flags.dexToCha, R.numbers(chary).acDex, C.sheetData(chary).flags.dexToCha];
+    s = full("cleric"); s.feats = [{ item: R.I.backgrounding, key: "0" }]; s.bgs = [{ name: "a", pts: 6 }, { name: "b", pts: 6 }]; out.bg = R.status(s).bg.issues.some(i => i.key === "BgMax");
+    s = full("rogue"); s.feats = [{ item: R.I.smoothTalk, key: "0" }]; out.smooth = [R.itemsOf(s).some(i => i.item === R.I.social), at(s, R.I.social)];
+    s = full("fighter", "forgeborn"); s.picks["forgeborn.kinPower"] = ["never-say-die"]; s.feats = [{ item: R.I.neverSayDie, key: "0" }]; out.skulls = R.numbers(s).deathFails;
+    s = full("barbarian", "forgeborn"); s.picks["forgeborn.kinPower"] = ["rugged"]; out.rugged = [R.numbers(s).die, C.sheetData(s).system.attributes.recoveries.dice];
+    s = full("bard"); s.picks["bard.powers"] = ["song-of-heroes"]; s.feats = [{ item: "Ugmr0RmnHqX2UOLY", key: "0" }]; out.heroes = (await by(s, "Ugmr0RmnHqX2UOLY")).recharge.value;
+    return out;
+  });
+  assert.deepEqual(rules, { thrown: "fighter,paladin,barbarian", familiar: [1, true, true], spellFeats: [true, false], ranger: [9, "d10", 0], twoWeapons: 1, paladin: ["dex", false, "cha", true], bg: false, smooth: [true, false], skulls: 6, rugged: ["2d6", "d12"], heroes: 11 });
+
+  /* ---- what another client may send ---- */
+  const net = await get(async () => {
+    const { executeAsGM } = await import("/modules/lucd20-automations/scripts/core/socket.js");
+    const C = window.__C, R = window.__R, F = window.__F, gm = game.user, no = [];
+    // A request as it arrives at the GM: whoever the sender says they are
+    const ask = async (id, type, payload) => { const u = { ...game.users.get(id), id, isActiveGM: true }; game.user = u; try { return await executeAsGM(type, payload); } catch (e) { no.push(e.message); return null; } finally { game.user = gm; } };
+    window.__actors.length = 0;
+    const s = window.__full("wizard"), json = JSON.stringify(s);
+    s.owner = "somebody"; s.img = "https://elsewhere/x.png";
+    const [a, b] = await Promise.all([ask("p1", "archmageBuilderCreate", { state: JSON.stringify(s) }), ask("p1", "archmageBuilderCreate", { state: JSON.stringify(s) })]);
+    const c = await ask("p1", "archmageBuilderCreate", { state: json });
+    const one = { n: window.__actors.length, same: a.uuid === b.uuid && a.uuid === c.uuid, own: window.__actors[0].ownership, img: window.__actors[0].img ?? "" };
+    const asGM = await ask(gm.id, "archmageBuilderCreate", { state: JSON.stringify({ ...s, id: "other" }) });
+    // Numbers and markup the window could not have made
+    const bad = JSON.parse(json);
+    Object.assign(bad, { id: "bad1", bgs: [{ name: "x", pts: "<img src=x>" }, { name: "y", pts: 40 }, { name: "z", pts: -27 }], feats: [{ item: "<img src=x>", key: "0" }] });
+    bad.ab = { mode: "array", base: Object.fromEntries(R.AB.map(k => [k, 30])), plus: [...R.AB], pool: ["<img src=x>"] };
+    const refused = await ask("p1", "archmageBuilderCreate", { state: JSON.stringify(bad) });
+    const fixed = R.repair(bad);
+    // An error half way leaves no half-made hero
+    window.__actors.length = 0;
+    const real = Actor.prototype.updateEmbeddedDocuments;
+    Actor.prototype.updateEmbeddedDocuments = async () => { throw new Error("boom"); };
+    let threw = ""; try { await C.createHero(window.__full("bard"), {}); } catch (e) { threw = e.message; }
+    Actor.prototype.updateEmbeddedDocuments = real;
+    const left = window.__actors.length;
+    // A failed change keeps the old entries; what the player changed on the sheet stays
+    const r = await C.createHero(window.__full("ranger"), { ownerId: "p1" }), hero = window.__actors[0];
+    hero.system.resources.spendable.custom1 = { label: "Luck", current: 2, max: 3, enabled: true };
+    const had = hero.items.length, mk = Actor.prototype.createEmbeddedDocuments;
+    Actor.prototype.createEmbeddedDocuments = async () => { throw new Error("boom"); };
+    try { await C.createHero(F._test.stateOf(hero), { actor: hero }); } catch { /* wanted */ }
+    Actor.prototype.createEmbeddedDocuments = mk;
+    const kept = hero.items.length === had;
+    const s2 = F._test.stateOf(hero);
+    s2.picks["ranger.talents"] = ["animal-companion", "first-strike"]; Object.assign(s2.picks, { "ranger.compKind": ["wolf"], "ranger.compType": ["warrior"], "ranger.compDef": ["md"] }); s2.feats = []; s2.later = ["feat"];
+    await C.createHero(s2, { actor: hero });
+    const need = C.needsCompanion(hero);
+    await ask("p1", "archmageBuilderCompanion", { actor: hero.uuid }); await ask("p1", "archmageBuilderCompanion", { actor: hero.uuid });
+    const pets = window.__actors.length - 1;
+    // Sheet edits are read back; a copy of a hero gets a window of its own
+    hero.system.details.out.value = "<p>New &amp; better</p>"; hero.name = "Renamed";
+    const back = F._test.readSheet(F._test.stateOf(hero), hero);
+    const w1 = window.__B.openBuilder(F._test.stateOf(hero), { actor: hero }), w2 = window.__B.openBuilder(F._test.stateOf(hero), { actor: { ...hero, id: "copy" } });
+    const two = w1 !== w2; await new Promise(r => setTimeout(r, 200)); w1.sure = w2.sure = true; await w1.close(); await w2.close();
+    return { one, asGM, refused, bases: Object.values(fixed.ab.base), plus: fixed.ab.plus.length, pts: fixed.bgs.map(b => b.pts), feats: fixed.feats.length, threw, left, kept, luck: hero.system.resources.spendable.custom1.label, need, pets, out: back.out, name: back.name, two, no: no.length };
+  });
+  assert.deepEqual(net, { one: { n: 1, same: true, own: { default: 0, p1: 3 }, img: "" }, asGM: null, refused: null, bases: Array(6).fill(null), plus: 2, pts: [1, 1, 1], feats: 0, threw: "boom", left: 0, kept: true, luck: "Luck", need: true, pets: 1, out: "New & better", name: "Renamed", two: true, no: 2 });
+
   /* ---- more pictures ---- */
   if (SHOTS) {
     const open = async (cls, kin, step, theme = "", width = 1000) => {
@@ -292,7 +374,7 @@ const CORE = "13th-age-core-2e";
       }, [cls, kin, step, theme, width]);
       await page.waitForTimeout(80);
     };
-    for (const [cls, kin, step, theme, width] of [["wizard", "gnome", "pow", "theme-dark"], ["cleric", "holy-one", "cls", ""], ["paladin", "human", "tal", "theme-dark"], ["sorcerer", "high-elf", "feat", ""], ["ranger", "wood-elf", "gear", "theme-dark"], ["rogue", "halfling", "pow", "", 820], ["bard", "half-elf", "kin", "theme-dark"], ["wizard", "dragonic", "rev", "theme-dark"], ["barbarian", "human", "pow", ""]]) {
+    for (const [cls, kin, step, theme, width] of [["wizard", "gnome", "pow", "theme-dark"], ["cleric", "holy-one", "cls", ""], ["paladin", "human", "tal", "theme-dark"], ["sorcerer", "high-elf", "feat", ""], ["ranger", "wood-elf", "gear", "theme-dark"], ["rogue", "halfling", "pow", "", 820], ["bard", "half-elf", "kin", "theme-dark"], ["wizard", "dragonic", "rev", "theme-dark"], ["barbarian", "human", "pow", ""], ["wizard", "human", "tal", ""], ["fighter", "dwarf", "ab", "", 700], ["fighter", "dwarf", "ab", "", 820], ["rogue", "human", "cls", ""]]) {
       await open(cls, kin, step, theme, width);
       await shot(`x-${cls}-${step}${width ? `-${width}` : ""}${theme ? "-dark" : ""}`);
     }

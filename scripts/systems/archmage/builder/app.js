@@ -7,7 +7,7 @@ import { MODULE_ID } from "../../../core/constants.js";
 import { executeAsGM } from "../../../core/socket.js";
 import * as D from "./data.js";
 import * as R from "./rules.js";
-import { lib, loadItems, hasCore, weaponName, className, iconLabel } from "./create.js";
+import { lib, loadItems, hasCore, createHero, needsCompanion, weaponName, className, iconLabel } from "./create.js";
 import { L, esc, signed, describe, basicAttack } from "./text.js";
 import { saveDraft, dropDraft } from "./drafts.js";
 
@@ -55,7 +55,7 @@ export function builderClass() {
     };
 
     constructor(state, { actor = null, ...options } = {}) {
-      super({ ...options, id: `lucd20-hero-builder-${state.id}` });
+      super({ ...options, id: windowId(state, actor) });
       this.s = R.repair(state);
       this.actor = actor; // set when an existing hero is changed
       this.openRow = ""; // the option shown with its extra lines
@@ -71,13 +71,16 @@ export function builderClass() {
     _replaceHTML(result, content) {
       const old = content.querySelector(".l13a-bld");
       const keep = old ? ["sc", "sum", "steps"].map(c => [c, old.querySelector(`.${c}`)?.scrollTop ?? 0]) : [];
-      const at = document.activeElement && content.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
+      const act = document.activeElement, at = act && content.contains(act) ? act.dataset.fk : null;
+      const caret = at && act.matches("input, textarea") ? [act.selectionStart, act.selectionEnd] : null;
       const sameStep = old?.dataset.step === this.s.step;
       content.innerHTML = result;
       const now = content.querySelector(".l13a-bld");
       for (const [c, y] of keep) { const el = now.querySelector(`.${c}`); if (el && (c !== "sc" || sameStep)) el.scrollTop = y; }
       const title = this.element?.querySelector(".window-title"); if (title) title.textContent = this.title;
-      if (at) now.querySelector(`[data-fk="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+      const again = at ? now.querySelector(`[data-fk="${CSS.escape(at)}"]`) : null;
+      again?.focus({ preventScroll: true });
+      if (caret && caret[0] !== null) try { again?.setSelectionRange(...caret); } catch { /* not a text field */ }
     }
     _onFirstRender(...args) {
       super._onFirstRender?.(...args);
@@ -92,7 +95,7 @@ export function builderClass() {
       this.element.addEventListener("change", ev => { const f = ev.target.closest("[data-set]"); if (f) this.act(f.dataset.set, { ...f.dataset, value: f.value }, f); });
       this.element.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("input[data-in]")) ev.preventDefault(); });
       if (this.library === "load") {
-        loadItems(hasCore() ? allIds() : []).then(() => { this.library = hasCore() ? "ready" : "none"; }, err => { console.error(err); this.library = "none"; })
+        loadItems(hasCore() ? allIds() : []).then(() => { this.library = hasCore() ? "ready" : "none"; }, err => { console.error(err); this.library = "fail"; })
           .then(() => { if (this.element) this.redraw(); });
       }
     }
@@ -101,10 +104,20 @@ export function builderClass() {
       if (this.saving) { clearTimeout(this.saving); this.saving = null; await this.save(); }
     }
     redraw() { return this.render(); }
+    /** Changes to a finished hero are not kept as a draft: ask before they are lost. */
+    async close(options) {
+      if (this.actor && this.dirty && !this.made && !this.sure) {
+        const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: this.title }, content: `<p>${esc(L("DropChanges", { name: this.actor.name }))}</p>` });
+        if (!ok) return this;
+        this.sure = true;
+      }
+      return super.close(options);
+    }
     /** Close without keeping anything (the unfinished hero was deleted). */
     discard() { this.made = true; clearTimeout(this.saving); this.saving = null; return this.close(); }
     /** Keep the unfinished hero in the player's own data. A change to a finished hero is not a draft. */
     later() {
+      if (this.actor) this.dirty = true;
       if (this.actor || this.made) return;
       clearTimeout(this.saving);
       this.saving = setTimeout(() => { this.saving = null; this.save(); }, 700);
@@ -189,7 +202,7 @@ export function builderClass() {
       }
       if (s.step !== step) this.was = {};
       else if (!["why", "open"].includes(what)) this.was = moved(before, R.numbers(s));
-      this.later();
+      if (!["go", "next", "back", "why", "open"].includes(what) || !this.actor) this.later();
       await this.redraw();
       if (what === "bgadd") { const all = this.element.querySelectorAll('[data-in="bg"]'); const last = all[all.length - 1]; if (last && !last.value) last.focus(); }
     }
@@ -203,16 +216,21 @@ export function builderClass() {
     pickImage() {
       const FP = foundry.applications.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
       if (!FP || (game.user.can && !game.user.can("FILES_BROWSE"))) return ui.notifications.info(L("NoFiles"));
-      return new FP({ type: "image", current: this.s.img, callback: path => { this.s.img = path; this.later(); this.redraw(); } }).render(true);
+      return new FP({ type: "image", current: this.s.img, callback: path => { this.s.img = path; this.later(); this.redraw(); } }).render({ force: true });
     }
+    get needsGM() { return !this.actor && !game.user.isGM && !game.users.activeGM; }
     async create() {
       if (this.busy) return;
       if (R.blockers(this.s).length) { this.s.step = "rev"; return this.redraw(); }
-      if (!game.users.activeGM) return ui.notifications.warn(L("NeedsGM"));
+      if (this.needsGM) return ui.notifications.warn(L("NeedsGM"));
       this.busy = true;
       await this.redraw();
       try {
-        const r = await executeAsGM("archmageBuilderCreate", { state: JSON.stringify(this.s), actor: this.actor?.uuid ?? null });
+        // An owner may change their hero and a GM may make one; only a player's new hero needs the GM's client
+        const r = this.actor ? await createHero(this.s, { actor: this.actor })
+          : game.user.isGM ? await createHero(this.s, { ownerId: game.users.get(this.s.owner)?.id ?? null })
+          : await executeAsGM("archmageBuilderCreate", { state: JSON.stringify(this.s) });
+        if (this.actor && needsCompanion(this.actor)) await executeAsGM("archmageBuilderCompanion", { actor: this.actor.uuid }).catch(e => { console.error(e); ui.notifications.warn(L("CompanionLater")); });
         this.made = true;
         clearTimeout(this.saving); this.saving = null;
         if (!this.actor) await dropDraft(this.s.id);
@@ -223,7 +241,7 @@ export function builderClass() {
         hero?.sheet?.render?.(true);
       } catch (err) {
         console.error(err);
-        ui.notifications.error(L("Failed", { why: err.message ?? String(err) }));
+        ui.notifications.error(L(this.actor ? "FailedUpdate" : "Failed", { why: err.message ?? String(err) }));
         this.busy = false;
         await this.redraw();
       }
@@ -239,7 +257,7 @@ export function builderClass() {
       this.n = R.numbers(s);
       this.groups = R.groupsOf(s);
       const main = this.library === "load" ? `<div class="sc">${tip(esc(L("Loading")), "wait")}</div>`
-        : this.library === "none" ? `<div class="sc">${tip(esc(L("NoCore")), "bad")}</div>` : this[`step_${s.step}`]();
+        : this.library !== "ready" ? `<div class="sc">${tip(esc(L(this.library === "none" ? "NoCore" : "NoRead")), "bad")}</div>` : this[`step_${s.step}`]();
       return `<div class="l13a l13a-bld" data-step="${s.step}"><div class="band"></div><div class="bld">${this.rail()}<main class="main">${main}</main>${this.summary()}</div></div>`;
     }
     rail() {
@@ -258,7 +276,7 @@ export function builderClass() {
       if (k === "cls") return s.cls ? className(s) : "";
       if (k === "kin") return kin ? [kin.name, ...R.kinPowers(s).slice(0, 1).map(p => describe(p.item, s).name)].join(" \u00b7 ") : "";
       if (k === "ab") return R.scoresSet(s) ? [...R.AB].sort((a, b) => R.scoreOf(s, b) - R.scoreOf(s, a)).slice(0, 3).map(a => `${L(`Ab.${a}.Short`)} ${R.scoreOf(s, a)}`).join(", ") : "";
-      if (k === "tal") return g("talents")?.picks.length ? L("PickedOf", { n: g("talents").used, of: 3 }) : "";
+      if (k === "tal") return g("talents")?.picks.length ? this.count("tal")[0] : "";
       if (k === "pow") { const p = this.groups.filter(x => x.step === "pow" && x.id !== "style"); return !s.cls ? "" : p.length ? L("PickedOf", { n: p.reduce((a, x) => a + x.picks.length, 0), of: p.reduce((a, x) => a + (x.optional ? x.picks.length : x.n), 0) }) : L("NothingToPick"); }
       if (k === "feat") { const f = s.cls ? R.featState(s) : null; return f?.picks.length ? f.picks.map(x => describe(x.item, s).name).join(", ") : st.state === "wait" ? L("LeftForLater") : ""; }
       if (k === "out") return s.out.trim() || (st.state === "wait" ? L("LeftForLater") : "");
@@ -279,11 +297,11 @@ export function builderClass() {
       let go = next ? b("next", L("Next", { step: L(`Step.${next}.Name`) }), "pri") : "";
       if (k === "rev") {
         const n = R.blockers(this.s).length;
-        const gm = !!game.users.activeGM;
+        const gm = !this.needsGM;
         go = b("create", this.busy ? L("Working") : n ? L("CreateFix", { n }) : L(this.actor ? "UpdateHero" : "CreateHero"), n || !gm || this.busy ? "off" : "pri", n || !gm || this.busy ? ' aria-disabled="true"' : "");
       }
-      const hint = this.note || (k === "rev" && !game.users.activeGM ? L("NeedsGM") : L(this.actor ? "HintEdit" : "Hint"));
-      return `<footer class="foot">${b("saveclose", L(this.actor ? "Cancel" : "SaveClose"))}<span class="hint${this.note ? " now" : ""}" role="status">${esc(hint)}</span><span class="sp"></span>${canLeave ? b("leave", L("LeaveLater")) : ""}${i ? b("back", L("Back")) : ""}${go}</footer>`;
+      const hint = this.note || (k === "rev" && this.needsGM ? L("NeedsGM") : L(this.actor ? "HintEdit" : "Hint"));
+      return `<footer class="foot">${b("saveclose", L(this.actor ? "Cancel" : "SaveClose"))}<span class="hint${this.note || (k === "rev" && this.needsGM) ? " now" : ""}" role="status">${esc(hint)}</span><span class="sp"></span>${canLeave ? b("leave", L("LeaveLater")) : ""}${i ? b("back", L("Back")) : ""}${go}</footer>`;
     }
     body(inner) { return `<div class="sc">${inner}</div>${this.foot()}`; }
 
@@ -300,7 +318,7 @@ export function builderClass() {
       return `<div class="opt ${st}${u ? ` u-${u}` : ""}"><div class="orow">${main}${car}</div>${html ? `<div class="tx">${html}</div>` : ""}${xs}${open && more ? `<div class="od">${more}</div>` : ""}</div>`;
     }
     /** The rows of one pick list. */
-    list(g, { extra = null, sort = null } = {}) {
+    list(g, { extra = null, sort = null, under = null } = {}) {
       const s = this.s, full = g.used >= g.n && g.n > 1;
       const opts = sort ? [...g.options].sort(sort) : g.options;
       return `<div class="opts">${opts.map(o => {
@@ -316,7 +334,7 @@ export function builderClass() {
         const closed = o.closed ? L(`Why.${o.closed[0]}`, { what: o.closed[1] ? describe(g.options.find(x => x.id === o.closed[1])?.item, s).name : "" }) : "";
         const tag = [o.cost > 1 ? L("CostsN", { n: o.cost }) : "", o.type ? L(`Type.${o.type}`) : "", o.from ? L(`Class.${o.from}.Name`) === `LUCD20.Archmage.Builder.Class.${o.from}.Name` ? o.from : L(`Class.${o.from}.Name`) : ""].filter(Boolean).join(" \u00b7 ");
         const more = d.feats.length ? d.feats.map(f => feat(f.html)).join("") : "";
-        return this.option({ id: o.id, key: g.key, name: d.name, use: d.use, html: d.html, on, closed, full: !on && full, radio: g.n === 1 && !g.optional, u: d.u, tag, lines, more });
+        return this.option({ id: o.id, key: g.key, name: d.name, use: d.use, html: d.html, on, closed, full: !on && full, radio: g.n === 1 && !g.optional, u: d.u, tag, lines, more }) + (on && under ? under(o) : "");
       }).join("")}</div>`;
     }
     /** A list with its heading: what it is for, how many, and "the list is full" said once. */
@@ -385,7 +403,7 @@ export function builderClass() {
       const vals = pool ?? [], scores = sug && vals.length === 6 ? sug.ab.map((k, i) => `${L(`Ab.${k}.Short`)} ${vals[i]}`).join(", ") : "";
       const sugg = c && mode !== "buy" && scores ? tip(`<b>${esc(L("SuggestedFor", { cls: className(s) }))}</b> ${esc(L("SuggestedScores", { list: scores, plus: sug.plus.map(k => L(`Ab.${k}.Name`)).join(", ") }))}`, "", btn("suggest", L("UseThis"))) : "";
       const modes = `<select data-set="mode" data-fk="mode" aria-label="${esc(L("ScoresToPlace"))}">${["array", "even", "buy", "rolled"].map(m => `<option value="${m}"${m === mode ? " selected" : ""}>${esc(L(`Mode.${m}`))}</option>`).join("")}</select>`;
-      const rolled = mode === "rolled" ? `<div class="rolls">${[0, 1, 2, 3, 4, 5].map(i => `<input type="text" inputmode="numeric" maxlength="2" data-in="score" data-i="${i}" data-fk="score-${i}" value="${s.ab.pool[i] ?? ""}" aria-label="${esc(L("RolledScore", { n: i + 1 }))}">`).join("")}${btn("roll", L("RollThem"))}<span class="hint">${esc(L("RollHint"))}</span></div>` : "";
+      const rolled = mode === "rolled" ? `<div class="rolls">${[0, 1, 2, 3, 4, 5].map(i => `<input type="text" inputmode="numeric" maxlength="2" data-in="score" data-i="${i}" data-fk="score-${i}" value="${esc(s.ab.pool[i] ?? "")}" aria-label="${esc(L("RolledScore", { n: i + 1 }))}">`).join("")}${btn("roll", L("RollThem"))}<span class="hint">${esc(L("RollHint"))}</span></div>` : "";
       const uses = this.uses();
      
       const rows = R.AB.map(k => {
@@ -394,7 +412,7 @@ export function builderClass() {
         let put;
         if (mode === "buy") {
           const next = (cur ?? 10) + 1, can = R.BUY.cost[next] !== undefined && R.buySpent(s) - R.BUY.cost[cur] + R.BUY.cost[next] <= R.BUY.points;
-          put = `<span class="stepper"><button type="button" data-b="buy" data-id="${k}" data-v="-1" data-fk="buy-${k}-m" class="${cur <= 8 ? "off" : ""}" aria-label="${esc(L("Less"))}">\u2212</button><b>${cur}</b><button type="button" data-b="buy" data-id="${k}" data-v="1" data-fk="buy-${k}-p" class="${can ? "" : "off"}" aria-label="${esc(L("More"))}">+</button></span>`;
+          put = `<span class="stepper"><button type="button" data-b="buy" data-id="${k}" data-v="-1" data-fk="buy-${k}-m" class="${cur <= 8 ? "off" : ""}" aria-label="${esc(L("Less"))}">\u2212</button><b>${esc(cur)}</b><button type="button" data-b="buy" data-id="${k}" data-v="1" data-fk="buy-${k}-p" class="${can ? "" : "off"}" aria-label="${esc(L("More"))}">+</button></span>`;
         } else {
           let lit = false;
           put = `<span class="chips">${vals.map((v, i) => { const on = !lit && v === cur; if (on) lit = true; const taken = !on && takenCopies(s, vals, v) >= copiesUpTo(vals, i); return Number.isFinite(v) ? `<button type="button" class="chip${on ? " on" : taken ? " used" : ""}" data-b="score" data-id="${k}" data-v="${v}" data-fk="s-${k}-${i}" aria-pressed="${on}" aria-label="${esc(L(`Ab.${k}.Name`))} ${v}">${v}</button>` : ""; }).join("")}</span>`;
@@ -429,11 +447,10 @@ export function builderClass() {
     step_tal() {
       const s = this.s;
       if (!s.cls) return this.afterClass();
-      const c = R.classOf(s), g = this.groups.find(x => x.id === "talents"), sug = R.suggestion(s);
+      const c = R.classOf(s), sug = R.suggestion(s);
       const easy = tip(`<b>${esc(L("NewToGame"))}</b> ${esc(L("EasyTalents", { list: sug.talents.map(t => describe(c.talents.find(x => x.id === t).item, s).name).join(", ") }))}`, "", btn("suggest", L("UseThese")));
-      const subs = this.groups.filter(x => x.step === "tal" && x.parent);
       const [n, ok] = this.count("tal");
-      return this.head(n, ok, L("Step.tal.Intro", { cls: className(s), of: c.talents.length })) + this.body(`${easy}${subs.length ? `<div class="subs">${subs.map(x => this.section(x.id)).join("")}</div>` : ""}${this.section("talents", { label: L("Group.talents") })}${g.picks.length < 3 ? "" : ""}`);
+      return this.head(n, ok, L("Step.tal.Intro", { cls: className(s), of: c.talents.length })) + this.body(`${easy}${this.section("talents", { label: L("Group.talents"), under: o => this.groups.filter(x => x.step === "tal" && x.parent === o.id).map(x => `<div class="subs">${this.section(x.id)}</div>`).join("") })}`);
     }
 
     step_pow() {
@@ -461,13 +478,13 @@ export function builderClass() {
         const on = R.hasFeat(s, f.item, k);
         const c = !on && !needs && !full ? this.changed(x => { x.feats = [...x.feats, { item: f.item, key: k }]; }) : "";
         const lines = [c ? [L("Changes"), c, "ok"] : null];
-        return this.option({ id: f.item, key: k, b: "feat", name: d.name, html: t?.html ?? "", on, radio: st.slots.total === 1, full: !on && full && st.slots.total > 1, closed: needs ? L("Why.FeatNeeds", { what: d.name }) : "", lines });
+        return this.option({ id: f.item, key: k, b: "feat", name: d.name, html: t?.html ?? "", on, radio: st.slots.total === 1, full: !on && full && st.slots.total > 1, closed: !needs ? "" : f.spells ? L("Why.FeatSpells", { list: f.spells.map(x => describe(x, s).name).join(", ") }) : L("Why.FeatNeeds", { what: d.name }), lines });
       };
       const groups = ["class", "talent", "power", "feat", "kin", "any"].map(w => {
         const fs = list.open.filter(f => f.why === w);
         return fs.length ? `<div class="grp">${esc(L(`FeatFrom.${w}`))}</div><div class="opts">${fs.map(f => f.keys.map(k => row(f, k)).join("")).join("")}</div>` : "";
       }).join("");
-      const lost = st.lost.map(f => tip(`<b>${esc(describe(f.item, s).name)}:</b> ${esc(L("FeatLostText"))}`, "again", btn("featdrop", L("TakeOff"), `data-id="${f.item}" data-key="${f.key}"`))).join("");
+      const lost = st.lost.map(f => tip(`<b>${esc(describe(f.item, s).name)}:</b> ${esc(L("FeatLostText"))}`, "again", btn("featdrop", L("TakeOff"), `data-id="${esc(f.item)}" data-key="${esc(f.key)}"`))).join("");
       const notes = [st.slots.general > 1 ? L("FeatResourceful") : "", st.slots.wizard ? L("FeatProdigious") : ""].filter(Boolean).map(t => tip(esc(t))).join("");
       const free = R.freeFeats(s).map(f => describe(f.item, s).name);
       return this.head(L("PickedOf", { n: st.picks.length, of: st.slots.total }), st.left === 0 && !st.over && !st.lost.length) + this.body(`${lost}${notes}${free.length ? tip(esc(L("FeatFree", { list: free.join(", ") })), "ok") : ""}${full && st.slots.total > 1 ? `<p class="fullnote">${G.lock(12)}<span>${esc(L("ListFull"))}</span></p>` : ""}${groups}${list.closed.length ? `<div class="grp">${esc(L("FeatClosed"))} <i>${esc(L("FeatClosedWhy"))}</i></div><div class="opts">${list.closed.map(f => f.keys.map(k => row(f, k, true)).join("")).join("")}</div>` : ""}`);
@@ -485,7 +502,7 @@ export function builderClass() {
     step_bg() {
       const s = this.s, b = R.bgBudget(s), ok = this.st.bg.state === "done";
       const pts = Array.from({ length: b.total }, (_, i) => `<i class="pt ${i < b.spent ? "on" : ""}"></i>`).join("");
-      const rows = s.bgs.map((x, i) => `<div class="bgr"><input class="inp" type="text" data-in="bg" data-i="${i}" data-fk="bg-${i}" value="${esc(x.name)}" placeholder="${esc(L("BgPlaceholder"))}" aria-label="${esc(L("BgName", { n: i + 1 }))}"><span class="stepper"><button type="button" class="${x.pts <= 1 ? "off" : ""}" data-b="bg" data-i="${i}" data-v="-1" data-fk="bgm-${i}" aria-label="${esc(L("Less"))}">\u2212</button><b>+${x.pts}</b><button type="button" class="${b.left <= 0 || x.pts >= R.bgMax(s, i) ? "off" : ""}" data-b="bg" data-i="${i}" data-v="1" data-fk="bgp-${i}" aria-label="${esc(L("More"))}">+</button><button type="button" class="drop" data-b="bgdrop" data-i="${i}" data-fk="bgd-${i}" title="${esc(L("Remove"))}" aria-label="${esc(L("Remove"))}">${G.x(12)}</button></span></div>`).join("");
+      const rows = s.bgs.map((x, i) => `<div class="bgr"><input class="inp" type="text" data-in="bg" data-i="${i}" data-fk="bg-${i}" value="${esc(x.name)}" placeholder="${esc(L("BgPlaceholder"))}" aria-label="${esc(L("BgName", { n: i + 1 }))}"><span class="stepper"><button type="button" class="${x.pts <= 1 ? "off" : ""}" data-b="bg" data-i="${i}" data-v="-1" data-fk="bgm-${i}" aria-label="${esc(L("Less"))}">\u2212</button><b>+${esc(x.pts)}</b><button type="button" class="${b.left <= 0 || x.pts >= R.bgMax(s, i) ? "off" : ""}" data-b="bg" data-i="${i}" data-v="1" data-fk="bgp-${i}" aria-label="${esc(L("More"))}">+</button><button type="button" class="drop" data-b="bgdrop" data-i="${i}" data-fk="bgd-${i}" title="${esc(L("Remove"))}" aria-label="${esc(L("Remove"))}">${G.x(12)}</button></span></div>`).join("");
       const mayAdd = b.left > 0 && b.room > 0;
       const extra = [b.extra ? L("BgExtra") : "", b.lore ? L("BgLore") : ""].filter(Boolean).map(t => tip(esc(t))).join("");
       const ideas = s.cls ? L(`BgIdeas.${s.cls}`).split("|") : L("BgIdeas.any").split("|");
@@ -532,7 +549,7 @@ export function builderClass() {
       if (n.pen.all) notes.push(tip(esc(L("PenaltyAll", { n: signed(n.pen.all) })), "wait"));
       if (caster && n.pen.spells) notes.push(tip(esc(L("PenaltySpells", { n: signed(n.pen.spells) })), "wait"));
       if (["bard", "cleric", "sorcerer", "wizard"].includes(s.cls)) notes.push(tip(esc(L("FreeHand"))));
-      if (g.ranged.startsWith("thrown")) notes.push(tip(esc(L(s.cls === "rogue" ? "ThrownRogue" : "Thrown"))));
+      if (g.ranged.startsWith("thrown")) notes.push(tip(esc(L(R.thrownStr(s) ? "Thrown" : "ThrownDex"))));
       for (const i of this.st.gear.issues.filter(x => x.again)) notes.unshift(tip(esc(L(`Issue.${i.key}`)), "again"));
       const ok = this.st.gear.state === "done";
       const have = ["armor", "melee", "ranged"].filter(k => g[k]).length;
@@ -549,6 +566,7 @@ export function builderClass() {
       const gm = game.user.isGM && !this.actor ? `<div class="rv"><span class="k">${esc(L("GiveTo"))}</span><span><select data-set="owner" data-fk="owner" aria-label="${esc(L("GiveTo"))}"><option value="">${esc(L("Nobody"))}</option>${[...game.users].filter(u => !u.isGM).map(u => `<option value="${esc(u.id)}"${s.owner === u.id ? " selected" : ""}>${esc(u.name)}</option>`).join("")}</select></span><span></span></div>` : "";
       const notes = [];
       if (R.hasFeat(s, R.I.heritageSword)) notes.push(tip(esc(L("NoteHeritage")), "wait"));
+      if (/^\d/.test(n?.die ?? "")) notes.push(tip(esc(L("NoteTwoDice")), "wait"));
       if (R.talentsOf(s).includes("animal-companion") && !this.actor) notes.push(tip(esc(L("NoteCompanion"))));
       if (this.actor) notes.push(tip(esc(L("NoteUpdate")), "wait"));
       const ok = !fix.length;
@@ -603,7 +621,7 @@ export function builderClass() {
         if (parts) picks = `<div class="st">${esc(L("ChosenTitle"))}</div>${parts}`;
       }
       const why = k => (this.why && ready && k.includes(this.why) ? this.whyBox(this.why) : "");
-      const hint = `<p class="sumnote end">${esc(L(ready ? "ClickNumber" : s.cls ? "SetAbilities" : "PickClassFirst"))}</p>`;
+      const hint = ready || s.cls ? `<p class="sumnote end">${esc(L(ready ? "ClickNumber" : "SetAbilities"))}</p>` : "";
       return `<aside class="sum" aria-label="${esc(L("HeroSoFar"))}">${who}<div class="rest">${defs}${why(["ac", "pd", "md", "init"])}${note}${hp}${why(["hp"])}${atk}${why(["melee", "ranged"])}${abil}${picks}${hint}</div></aside>`;
     }
     whyBox(k) {
@@ -613,7 +631,7 @@ export function builderClass() {
       const mid = (ks, v) => row(L("MiddleOf"), signed(v), ks.map(Ab).join(", "));
       const lvl = row(L("Level"), "+1");
       let rows = "", title = "";
-      if (k === "ac") { title = `AC ${n.ac}`; rows = row(`${L(`Armor.${n.gear.armor}`)}, ${className(s)}`, n.acBase) + (n.acShield ? row(L("Gear.Shield"), "+1") : "") + mid(["con", n.acDex, "wis"], n.acMid) + lvl + tot("AC", n.ac); }
+      if (k === "ac") { title = `AC ${n.ac}`; rows = row(`${L(`Armor.${n.gear.armor}`)}, ${className(s)}`, n.acBase) + (n.acShield ? row(L("Gear.Shield"), "+1") : "") + (n.acDual ? row(L("Gear.SecondWeapon"), "+1") : "") + mid(["con", n.acDex, "wis"], n.acMid) + lvl + tot("AC", n.ac); }
       if (k === "pd") { title = `PD ${n.pd}`; rows = row(className(s), n.pdBase) + mid(["str", "con", n.pdDex], n.pdMid) + lvl + tot("PD", n.pd); }
       if (k === "md") { title = `MD ${n.md}`; rows = row(className(s), n.mdStart) + n.mdWhy.map(([w, v]) => row(L(`Part.${w}`), signed(v))).join("") + mid(["int", "wis", "cha"], n.mdMid) + lvl + tot("MD", n.md); }
       if (k === "init") { title = `${L("Init")} ${signed(n.init)}`; rows = row(L(`Ab.${n.pdDex}.Name`), signed(m[n.pdDex])) + lvl + (n.initExtra ? row(L("Part.Extra"), signed(n.initExtra)) : "") + tot(L("Init"), signed(n.init)); }
@@ -633,7 +651,7 @@ export function builderClass() {
 const ORDER = ["melee-s1", "melee-l1", "melee-h1", "melee-s2", "melee-l2", "melee-h2", "thrown-s", "thrown-l", "crossbow-s", "crossbow-l", "crossbow-h", "bow-l", "bow-h"];
 const tip = (html, kind = "", button = "") => `<div class="tip ${kind}"><span class="i">${kind === "again" || kind === "bad" ? G.again(14) : kind === "ok" ? G.check(14) : kind === "wait" ? G.wait(14) : G.info(14)}</span><span>${html}</span>${button || "<span></span>"}</div>`;
 const btn = (what, label, attrs = "") => `<button type="button" class="btn sm" data-b="${what}"${/data-fk/.test(attrs) ? "" : ` data-fk="b-${what}"`} ${attrs}>${esc(label)}</button>`;
-const feat = html => `<div class="ft"><span class="a">A</span><span>${esc(L("FeatLater"))} ${html}</span></div>`;
+const feat = html => `<div class="ft"><span class="a" title="${esc(L("AdventurerFeat"))}">A</span><span>${esc(L("FeatLater"))} ${html}</span></div>`;
 const tile = ({ b, id, on, name, tag = "", warn = "", lines = [] }) => `<button type="button" class="tile ${on ? "on" : ""}" data-b="${b}" data-id="${id}" data-fk="t-${id}" aria-pressed="${on}"><span class="mk rd"></span><span class="nm">${esc(name)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ""}${warn ? ` <span class="tag warn">${esc(warn)}</span>` : ""}</span>${lines.map(l => `<span class="ln">${esc(l)}</span>`).join("")}</button>`;
 /** Worth listing as "yours": not the basic attacks (they are in the hero's panel), and an entry that is only a feat when the hero has it. */
 const yours = (s, id) => { const n = lib(id)?.name ?? ""; return !/Basic (Melee|Ranged) Attack/.test(n) && (!/^\w+ Feat: /.test(n) || R.hasFeat(s, id, R.featKeys(id)[0])); };
@@ -643,10 +661,12 @@ const moved = (a, b) => (a?.ready && b?.ready ? Object.fromEntries(["ac", "pd", 
 const takenCopies = (s, vals, v) => R.AB.filter(a => s.ab.base[a] === v).length;
 const copiesUpTo = (vals, i) => vals.slice(0, i + 1).filter(x => x === vals[i]).length;
 
+/** A finished hero's own id: a copy of a hero carries the same state. */
+const windowId = (s, actor) => `lucd20-hero-builder-${actor?.id ?? s.id}`;
 /** Open the builder: a new hero, an unfinished one (its state), or a finished one (its actor). */
 export function openBuilder(state = null, { actor = null } = {}) {
   const s = state ?? R.newState(foundry.utils.randomID());
-  const id = `lucd20-hero-builder-${s.id}`;
+  const id = windowId(s, actor);
   const open = foundry.applications.instances?.get?.(id);
   if (open) { open.bringToFront?.(); return open; }
   const app = new (builderClass())(s, { actor });

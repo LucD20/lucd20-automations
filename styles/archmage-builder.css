@@ -285,7 +285,7 @@
 .l13a-bld .grp.bad { color: var(--l13a-miss); }
 .l13a-bld .grp select { margin-left: 2px; }
 .l13a-bld .todos, .l13a-bld .subs { display: grid; gap: 6px; }
-.l13a-bld .subs { padding: 0 8px 8px; border: 1px solid var(--l13a-line); background: var(--l13a-card); border-radius: 3px; }
+.l13a-bld .subs { margin: 2px 0 6px 20px; padding: 0 8px 8px; border: 1px solid var(--l13a-line); background: var(--l13a-card); border-radius: 3px; }
 .l13a-bld .orow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .l13a-bld .oh { grid-template-columns: 16px minmax(0, 1fr) auto; border-radius: 0; }
 .l13a-bld .oh .nm { white-space: normal; }
@@ -342,6 +342,14 @@
   .l13a-bld .foot .hint:not(.now) { display: none; }
   .l13a-bld .icr { grid-template-columns: 20px minmax(0, 1fr) auto auto; }
   .l13a-bld .icr .ln { grid-column: 2 / -1; grid-row: 2; }
+  .l13a-bld .abt { grid-template-columns: 96px 1fr 132px 40px 34px 38px; column-gap: 6px; }
+}
+/* Narrower still: the hero panel goes, the step keeps the room */
+@container (max-width: 720px) {
+  .l13a-bld .bld { grid-template-columns: 44px minmax(0, 1fr); }
+  .l13a-bld .sum { display: none; }
+  .l13a-bld .gcols { grid-template-columns: minmax(0, 1fr); }
+  .l13a-bld .foot { flex-wrap: wrap; }
 }
 
 /* ---------- Actors tab ---------- */

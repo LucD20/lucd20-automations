@@ -5420,7 +5420,7 @@ To check in Foundry **(verify)**: PF2e's blue fill shrinking while Q / E are pre
 (`_getCoveredGridSpaceOffsets` + `refreshGeometry`); Q / E not doing anything else while placing; the bar's place
 over the V14 hotbar; an emanation snapping to its caster (its base's x / y = the token's).
 
-## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — design chosen, Foundry checks next, nothing built
+## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — design chosen, Foundry checked, nothing built
 
 Order agreed with the owner: read and organise the rules, settle them, mock up the screen, then build.
 
@@ -5460,3 +5460,24 @@ in the middle, live hero on the right; dwarf fighter with Flexible Attack) and `
 numbered glowing slots and a picker beside it; human paladin with Evil Way). Recommended: A, with B's full text on
 every choice, "Needs / Changes" lines, and the name at the start instead of at Review. **Owner's pick (2026-12-30): A with those
 parts of B.**
+
+**Foundry checks done** (owner ran the macro, 2026-12-30: Foundry 14.368, archmage 1.42.1, core module 1.2.0):
+
+| Checked | Result | So the builder |
+|---|---|---|
+| Hero created with class and base stats together | Ours stay; the system fills nothing in | creates the hero in one call and writes every base itself |
+| Class name set later by an update | The system fills AC, hp, recoveries, die (fighter AC 16 = heavy and shield) | writes ours after the class in a separate update when an existing hero changes class |
+| Shield box | Does not change AC | adds the +1 to the AC base and ticks the box |
+| Current hp and recoveries | Stay at 10 and 8 | writes them to the maximum |
+| Items with effects (Shield of Faith, Extra Tough, Rage) | Listed as active, but no number changes | needs no protection against them |
+| Linked items | Come along by themselves when created by script, two steps deep, no window | empties `system.children` on the copies, adds only the chosen ones, then links them; else doubles and full menus |
+| `@rsc.frenzy`, `@rsc.smitebonus` missing | Count as 0, no error | needs nothing at level 1 |
+| Uses | Skulduggery 2, Ghost Sound 1, maximum stored as a formula | sets the uses from the formula |
+| `dexToCha`, `dexToInt`, `strongRecovery` | AC only; AC, PD and initiative; +3 on the recovery | ticks them where the rules say so |
+| Negative Con | hp ignores it (Con 8: 21, the book's sum is 18) | corrects it with `hp.extra` (only rolled or bought scores get there) |
+| `_stats.compendiumSource` | Kept | sets it and recognises its items by it |
+| Damage tables | "Sneak Attack Damage (2e)", "Rush Attack Damage (2e)" and "Sword Way Damage" exist; both old links resolve | may point to them by name |
+| Who may create actors | Assistant and GM only | lets the GM's client create a player's hero and gives the player ownership (`executeAsGM`); without a GM online the button says so |
+
+Still to try with a real player: opening the packs and the 13 items with a macro.
+

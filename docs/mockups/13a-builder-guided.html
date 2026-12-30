@@ -1,0 +1,355 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>13th Age 2e character builder, direction A: Guided (mockup)</title>
+<link rel="stylesheet" href="13a-base.css">
+<link rel="stylesheet" href="13a-builder-guided.css">
+</head><body class="mock">
+<h1 class="page">13th Age 2e character builder: direction A, "Guided"</h1>
+<p class="lead">One window. Left: the eleven steps and their state (done, open, can wait, look again). Middle: one step, with a short plain explanation; a choice opens in place to show its full text before you pick it. Right: the hero so far; every number is computed from the choices and can be opened to see why. Example hero through all screens: a level 1 dwarf fighter who takes Flexible Attack. Names, counts and numbers are from the 2e Hero's Handbook, effects in our own short words; the hero's name, backgrounds and One Unique Thing are ours. Portraits are neutral placeholders: the slot loads the owner's module art at runtime. Windows are 1000 wide and 720 high; a few long steps are drawn taller so nothing is cut off (in Foundry the middle column scrolls). A collapsed row shows one line and ends in an ellipsis when the text is longer; opening the row shows all of it.</p>
+<div id="root" class="screens"></div>
+<script>
+/* ---------- glyphs (inline SVG, currentColor) ---------- */
+const svg = (d, s = 14, x = "") => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${d}</svg>`;
+const G = {
+  done: s => svg(`<circle cx="8" cy="8" r="6.6" fill="currentColor" stroke="none"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" stroke="var(--l13a-paper)"/>`, s),
+  open: s => svg(`<circle cx="8" cy="8" r="6"/>`, s),
+  wait: s => svg(`<circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.3 1.6"/>`, s),
+  again: s => svg(`<path d="M8 1.8l6.6 11.6H1.4z"/><path d="M8 6.4v3.2M8 11.6v.2"/>`, s),
+  lock: s => svg(`<rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/>`, s),
+  info: s => svg(`<circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4M8 4.6v.2"/>`, s),
+  right: s => svg(`<path d="M6 3.5l4.5 4.5L6 12.5"/>`, s),
+  down: s => svg(`<path d="M3.5 6l4.5 4.5L12.5 6"/>`, s),
+  check: s => svg(`<path d="M3.2 8.4l3.1 3.1 6.4-7"/>`, s),
+  star: s => svg(`<path d="M8 1.8l1.9 4 4.3.5-3.2 3 .9 4.3L8 11.5l-3.9 2.1.9-4.3-3.2-3 4.3-.5z" fill="currentColor" stroke="none"/>`, s),
+  x: s => svg(`<path d="M4 4l8 8M12 4l-8 8"/>`, s),
+  user: s => svg(`<circle cx="8" cy="5.5" r="2.8" fill="currentColor" stroke="none"/><path d="M2.5 14c.4-3.4 2.6-4.8 5.5-4.8s5.100 1.400 5.500 4.800z" fill="currentColor" stroke="none"/>`, s),
+  hero: s => svg(`<circle cx="6.5" cy="5" r="2.6" fill="currentColor" stroke="none"/><path d="M1.500 14c.4-3.300 2.300-4.600 5-4.600 1.200 0 2.300.3 3.100.9" fill="none"/><path d="M12.200 8.500v5M9.700 11h5"/>`, s),
+  undo: s => svg(`<path d="M5.500 3L2.500 6l3 3"/><path d="M2.800 6h6.400a4 4 0 010 8H6"/>`, s),
+};
+const shieldSvg = w => { const h = Math.round(w * 1.14); return `<svg width="${w}" height="${h}" viewBox="0 0 40 46"><path d="M3 3.5 Q20 0.5 37 3.5 V20 C37 33 29 40 20 44.5 C11 40 3 33 3 20 Z" fill="none" stroke="var(--shape)" stroke-width="${(1.5 * 40 / w).toFixed(2)}"/></svg>`; };
+const portrait = (dk, s = 50) => `<svg width="${s}" height="${s}" viewBox="0 0 84 84"><rect width="84" height="84" fill="${dk ? "#3a2c36" : "#cdbf9f"}"/><circle cx="42" cy="34" r="15" fill="${dk ? "#9b8794" : "#6f6250"}"/><path d="M12 84c2-20 14-29 30-29s28 9 30 29z" fill="${dk ? "#9b8794" : "#6f6250"}"/></svg>`;
+const sg = n => (n >= 0 ? "+" : "\u2212") + Math.abs(n);
+
+/* ---------- rules data (level 1; from the private notes) ---------- */
+const STEPS = ["Class", "Kin", "Abilities", "Talents", "Powers", "Feat", "One Unique Thing", "Backgrounds", "Icons", "Gear", "Review"];
+const AB = ["str", "con", "dex", "int", "wis", "cha"], ABN = { str: "Strength", con: "Constitution", dex: "Dexterity", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
+const ARMOR = { none: ["No armor", 10], light: ["Light armor", 13], heavy: ["Heavy armor", 15] };          // fighter base AC
+const MELEE = { dagger: ["Dagger", "small, one-handed", 4, 1], shortsword: ["Shortsword or hand axe", "light, one-handed", 6, 1], longsword: ["Longsword", "heavy, one-handed", 8, 1], club: ["Big club", "small, two-handed", 6, 2], spear: ["Spear", "light, two-handed", 8, 2], greatsword: ["Greatsword or greataxe", "heavy, two-handed", 10, 2] };
+const RANGED = { tdagger: ["Throwing dagger", "thrown, nearby only", 4, "str"], javelin: ["Javelin or throwing axe", "thrown", 6, "str"], hcross: ["Hand crossbow", "nearby only", 4, "dex"], lcross: ["Light crossbow", "", 6, "dex"], shortbow: ["Shortbow", "", 6, "dex"], hvcross: ["Heavy crossbow", "reload: move action", 8, "dex"], longbow: ["Longbow", "", 8, "dex"] };
+const TALENTS = {
+  cleave: ["Cleave", "battle", "Once per battle, free action", "After one of your attacks drops an enemy, or kills two or more mooks of one mob, make another melee attack.", "Before that attack you may use your move action to reach an enemy you aren't engaged with.", "Simple"],
+  counter: ["Counter-Attack", "battle", "Once per battle, free action", "When an enemy misses you in melee with a natural odd roll, hit back for half damage.", "Full damage.", ""],
+  flex: ["Flexible Attack", "atwill", "At will", "A melee attack where you roll first, then pick one flexible power that fits the natural roll. You know every flexible power of your level; there is nothing to choose.", "", "More to track"],
+  heavy: ["Heavy Warrior", "battle", "Once per battle, free action", "In heavy armor or with a shield: take half damage from one attack that hit your AC.", "Once per arc you can use it twice in one battle, against different attacks.", "Simple"],
+  power: ["Power Attack", "battle", "Once per battle, quick action", "Escalation die 2 or more: your plain melee attack this turn takes \u22124 to hit but deals double damage, triple on a crit. Not with a maneuver or a flexible attack.", "Also works with a maneuver or a flexible attack (first attack roll only).", ""],
+  intercept: ["Skilled Intercept", "other", "Once per round, interrupt", "A save (11+) lets you break away from your enemies to block one that is moving past. If it then hits you, you take half damage in heavy armor or with a shield.", "Being hit by that enemy doesn't cost you Momentum, and the escalation die adds to the save.", ""],
+  tough: ["Tough as Iron", "battle", "Once per battle", "Rally with a quick action instead of a standard action.", "Once per arc you can rally twice in a battle as a quick action, with no save for the second.", "Simple"],
+};
+const MAN = {
+  swing: ["Big Swing", "battle", "Once per battle, standard and move action", ["Your crit range grows by the escalation die."], "Half damage.", "With a two-handed weapon: a second use if the first one of the battle misses.", "Simple"],
+  carve: ["Carve an Opening", "atwill", "At will, standard action", ["Your melee crit range grows by 1. It keeps growing with each hit this battle, until you score a melee crit."], "LEVEL", "Once per battle the crit range also grows on a miss.", "Simple"],
+  esc: ["Escalation Strike", "battle", "Twice per battle, standard action", ["+2 damage for each point on the escalation die."], "LEVEL", "+3 damage per point instead of +2.", "Simple"],
+  grit: ["Grit & Scrap", "battle", "Once per battle, standard action", ["You gain +2 to all defenses until the end of your next turn, and temporary hit points equal to your level plus the escalation die."], "LEVEL", "If the attack misses, you can use it again later this battle.", ""],
+  foot: ["Melee Footwork", "atwill", "At will, standard action", ["While several enemies are engaged with you, you add their number to the attack roll. After a hit you can't use it with your next standard-action attack."], "", "On a hit, you or an ally fighting one of the same enemies can try to disengage with that bonus, as a free action.", ""],
+};
+const FLEXP = {
+  defensive: ["Defensive Fighting", "atwill", "Natural odd hit or miss: +1 AC until the end of your next turn (+2 with a shield). Natural even hit: +2 AC (+3 with a shield).", "The bonus also applies to PD."],
+  hack: ["Hack & Slash", "atwill", "Natural 11+: damage equal to your Strength modifier to another enemy engaged with you. Natural 16+: instead, a free half-damage melee attack on that other enemy.", "If you have a move action left, you may move before the extra damage or attack."],
+  steady: ["Steady Iron", "battle", "Natural even hit: temporary hit points equal to your Constitution modifier. Natural even miss: you have Momentum next turn even if you get hit.", "Twice per battle."],
+};
+const KINS = [["Human", "all-round"], ["Dwarf", "Con, Wis, Str"], ["High Elf", "Int, Cha"], ["Silver Elf", "Int, Dex, Cha"], ["Wood Elf", "Dex, Wis"], ["Gnome", "Dex, Int"], ["Half-elf", "Cha, Con"], ["Halfling", "Dex, Con"], ["Troll-kin", "Str, Dex, Con"], ["Dragonic", "Str, Cha", 1], ["Forgeborn", "Con, Str, Dex", 1], ["Tiefling", "Int or Str", 1], ["Holy One", "Wis, Cha", 1]];
+const KINP = {
+  comrade: ["Comrade Defender", "Once per battle", "When you intercept an enemy that is heading for an ally, make a melee attack on it before it acts again.", "+2 to that attack."],
+  never: ["Never Give In", "Once per battle, free action", "When you heal using a recovery, also roll a save at +2 against one lasting effect on you.", "The first failed save each battle doesn't use the power up."],
+  shot: ["That's Your Best Shot?", "Once per battle, free action", "After an enemy hits you, heal using a recovery. While the escalation die is below 2 you heal only half. You roll the recovery, and you must still be above 0 hit points.", "Escalation die 2 or more: the recovery is free."],
+};
+const CLASSES = [["Barbarian", "Simple", "Rages and hits hard, in light armor.", "hp 7 \u00b7 AC 12 \u00b7 8 recoveries"], ["Bard", "Hardest", "Songs, spells and battle cries.", "hp 7 \u00b7 AC 12 \u00b7 8 or 9 recoveries"], ["Cleric", "Harder", "Heals and casts spells of the gods.", "hp 7 \u00b7 AC 11 or 14 \u00b7 8 recoveries"], ["Fighter", "Simple", "Tough weapon master with maneuvers.", "hp 8 \u00b7 AC 15 \u00b7 9 recoveries"], ["Paladin", "Simplest", "Armored champion who smites.", "hp 8 \u00b7 AC 16 \u00b7 8 recoveries"], ["Ranger", "Simple", "Hunter; can have an animal companion.", "hp 7 \u00b7 AC 13 \u00b7 8 or 9 recoveries"], ["Rogue", "Medium", "Quick striker with sneak attacks.", "hp 6 \u00b7 AC 12 \u00b7 8 recoveries"], ["Sorcerer", "Medium", "Gathers power for big, wild spells.", "hp 6 \u00b7 AC 10 \u00b7 8 recoveries"], ["Wizard", "Hardest", "Learned caster with many spells.", "hp 6 \u00b7 AC 10 \u00b7 8 recoveries"]];
+const ICONS = [["The Archmage", "Ar", "h", "The Empire's great wizard."], ["The Crusader", "Cr", "a", "Fist of the dark gods; hunts demons."], ["The Diabolist", "Di", "v", "Mistress of demons and cults."], ["The Dwarf King", "DK", "a", "Lord of Forge, who wants the lost halls back."], ["The Elf Queen", "EQ", "a", "Rules the court where all elves meet."], ["The Emperor", "Em", "h", "Rules the Dragon Empire."], ["The Great Gold Wyrm", "GW", "h", "The dragon who seals the Abyss."], ["The High Druid", "HD", "a", "Champion of the returning Wild."], ["The Lich King", "LK", "v", "Undead tyrant who wants his empire back."], ["The Priestess", "Pr", "h", "Voice of the gods of light."], ["The Prince of Shadows", "PS", "a", "Thief and trickster nobody can pin down."], ["The Three", "Th", "v", "Three ancient dragons: red, blue, black."]];
+const CAT = { h: ["Heroic", 3, 3, 1], a: ["Ambiguous", 3, 3, 2], v: ["Villainous", 1, 2, 2] };
+
+/* ---------- derived numbers ---------- */
+const mod = x => Math.floor((x - 10) / 2), mid = (a, b, c) => [a, b, c].sort((x, y) => x - y)[1];
+function calc(s) {
+  if (!s.cls) return null;
+  const r = { rec: 9, die: 10 };
+  if (!s.ab) return r;
+  const sc = { ...s.ab }; (s.plus || []).forEach(k => sc[k] += 2);
+  const m = {}; AB.forEach(k => m[k] = mod(sc[k]));
+  Object.assign(r, { sc, m, armor: s.armor || "heavy", assumed: !s.armor, sh: s.shield ? 1 : 0 });
+  r.acBase = ARMOR[r.armor][1]; r.acMid = mid(m.con, m.dex, m.wis); r.ac = r.acBase + r.sh + r.acMid + 1;
+  r.pdMid = mid(m.str, m.con, m.dex); r.pd = 10 + r.pdMid + 1;
+  r.mdMid = mid(m.int, m.wis, m.cha); r.md = 10 + r.mdMid + 1;
+  r.init = m.dex + 1; r.hp = (8 + m.con) * 3; r.stag = Math.floor(r.hp / 2);
+  r.matk = m.str + 1; r.ratk = m.dex + 1;
+  r.mw = s.melee ? MELEE[s.melee] : null; r.rw = s.ranged ? RANGED[s.ranged] : null;
+  r.mdmg = (r.mw ? "1d" + r.mw[2] : "weapon") + sg(m.str);
+  r.rdmg = r.rw ? "1d" + r.rw[2] + sg(m[r.rw[3]]) : "weapon" + sg(m.dex);
+  return r;
+}
+
+/* ---------- the example hero, step by step ---------- */
+const S = {};
+S.cls = { cls: "fighter" };
+S.kin = { ...S.cls, kin: "Dwarf", kinp: "shot" };
+S.ab = { ...S.kin, ab: { str: 17, con: 15, dex: 14, int: 10, wis: 13, cha: 12 }, plus: ["str", "con"] };
+S.tal = { ...S.ab, talents: ["flex", "heavy", "tough"] };
+S.pow = { ...S.tal, man: ["carve", "grit"] };
+S.feat = { ...S.pow, feat: ["Defensive Fighting", "power"] };
+S.out = { ...S.feat, out: "I am the only dwarf the mountains answer: when I knock on living rock, something knocks back." };
+S.bg = { ...S.out, bgs: [["Gate sergeant of a Forge outer hold", 4], ["Guard on the ale-wagon caravans", 3], ["Collector of clan debts", 1]] };
+S.ico = { ...S.bg, icons: { "The Dwarf King": ["c", 2], "The Emperor": ["p", 1] } };
+S.gear = { ...S.ico, armor: "heavy", shield: true, melee: "longsword", ranged: "javelin" };
+S.done = { ...S.gear, name: "Brenna Coalhand" };
+S.miss = { ...S.gear, out: "", icons: { "The Dwarf King": ["c", 2] } };
+S.again = { ...S.done, talents: ["cleave", "heavy", "tough"], featLost: true };
+
+/* ---------- rail ---------- */
+function railVal(i, s) {
+  const c = calc(s);
+  switch (i) {
+    case 0: return s.cls ? "Fighter" : "";
+    case 1: return s.kin ? s.kin + " \u00b7 " + KINP[s.kinp][0] : "";
+    case 2: return c && c.sc ? `Str ${c.sc.str}, Con ${c.sc.con}, Dex ${c.sc.dex}` : "";
+    case 3: return s.talents ? `${s.talents.length} of 3 picked` : "pick 3";
+    case 4: { const need = s.talents && s.talents.includes("flex") ? 2 : 3; return s.man ? `${s.man.length} of ${need} maneuvers` : (s.talents ? `pick ${need} maneuvers` : "pick 3 maneuvers"); }
+    case 5: return s.featLost ? "feat lost its power" : s.feat ? s.feat[0] : "pick 1";
+    case 6: return s.out ? "written" : (s.out === "" ? "left for later" : "");
+    case 7: return s.bgs ? "8 of 8 points" : "8 points";
+    case 8: { if (!s.icons) return "3 points"; const n = Object.values(s.icons).reduce((a, v) => a + v[1], 0); return `${n} of 3 points`; }
+    case 9: return s.armor ? "Heavy armor, shield" : "";
+    case 10: return "";
+  }
+}
+function rail(o) {
+  const cls = { d: "done", o: "open", w: "wait", a: "again" }, lab = { a: "Look again: " };
+  return `<nav class="steps" aria-label="Steps"><div class="st">Steps</div>${STEPS.map((n, i) => {
+    const k = o.st[i], cur = i === o.step;
+    const g = k === "d" ? G.done(16) : k === "w" ? G.wait(16) : k === "a" ? G.again(16) : G.open(16);
+    let v = railVal(i, o.s); if (k === "w" && i !== 6) v = "left for later"; if (k === "a") v = "Look again: " + v;
+    if (o.railNote && o.railNote[i]) v = o.railNote[i];
+    return `<button class="stp ${cls[k]}${cur ? " cur" : ""}"${cur ? ' aria-current="step"' : ""} title="${n}"><span class="g">${g}</span><span><span class="n"><small>${i + 1}</small><span class="nm">${n}</span></span>${v ? `<span class="v">${v}</span>` : ""}</span></button>`;
+  }).join("")}<div class="legend"><span class="d">${G.done(12)} done</span><span>${G.open(12)} open</span><span>${G.wait(12)} can wait</span><span class="a">${G.again(12)} look again</span></div></nav>`;
+}
+
+/* ---------- hero summary ---------- */
+function whyBox(key, s, c) {
+  const row = (a, b, n) => `<div class="r"><span>${a}${n ? ` <small>${n}</small>` : ""}</span><b>${b}</b></div>`;
+  const m3 = (ks, m) => ks.map(k => ABN[k].slice(0, 3) + " " + sg(m[k])).join(", ");
+  let t = "", rows = "";
+  if (key === "ac") { t = "Why AC " + c.ac; rows = row(ARMOR[c.armor][0] + ", fighter", c.acBase, c.assumed ? "(usual; set in Gear)" : "") + (c.sh ? row("Shield", "+1") : "") + row("Middle of", sg(c.acMid), m3(["con", "dex", "wis"], c.m)) + row("Level", "+1") + `<div class="r tot"><span>AC</span><b>${c.ac}</b></div>`; }
+  if (key === "hp") { t = "Why " + c.hp + " hit points"; rows = row("Fighter base", 8) + row("Constitution modifier", sg(c.m.con)) + row("Times 3 at level 1", "\u00d73", `(8 + ${c.m.con}) \u00d7 3`) + `<div class="r tot"><span>Hit points</span><b>${c.hp}</b></div>` + row("Staggered at half", c.stag, "rounded down"); }
+  if (key === "pd") { t = "Why PD " + c.pd; rows = row("Fighter base", 10) + row("Middle of", sg(c.pdMid), m3(["str", "con", "dex"], c.m)) + row("Level", "+1") + `<div class="r tot"><span>PD</span><b>${c.pd}</b></div>`; }
+  if (key === "melee") { t = "Why the melee attack"; rows = row("Attack: Strength + level", sg(c.matk), `${sg(c.m.str)} and +1`) + (c.mw ? row("Damage: " + c.mw[0].toLowerCase(), "1d" + c.mw[2], c.mw[1]) : row("Damage: weapon die", "?", "set in Gear")) + row("plus Strength", sg(c.m.str)) + row("Miss: your level", 1); }
+  return `<div class="whyb"><div class="h"><span>${t}</span><span>${G.x(10)}</span></div>${rows}</div>`;
+}
+function summary(o) {
+  const s = o.s, c = calc(s), dk = o.dark, ch = o.chg || {}, nw = o.nw || [];
+  const chip = k => ch[k] !== undefined ? `<span class="chg">was ${ch[k]}</span>` : "";
+  const isNew = k => nw.includes(k) || ch[k] !== undefined ? " new" : "";
+  const has = c && c.sc, dash = `<span class="none-yet">\u2013</span>`;
+  const who = `<div class="who"><div class="portrait" title="Portrait slot: the owner's module art loads here">${portrait(dk)}</div><div><div class="nm${s.name ? "" : " none"}">${s.name || "New hero"}</div><div class="sub">${s.cls ? (s.kin ? s.kin + " fighter" : "Fighter") + " \u00b7 level 1" : "Level 1"}</div></div></div>`;
+  const sh = (k, w, lab) => `<button class="shield ${k === "ac" ? "ac" : ""}${isNew(k)}" title="Why?">${chip(k)}<span class="v">${has ? c[k] : dash}</span>${shieldSvg(w)}<span class="lab">${lab}</span></button>`;
+  const defs = `<div class="st">Defenses</div><div class="defs" style="margin-top:${Object.keys(ch).length ? 9 : 0}px">${sh("pd", 36, "PD")}${sh("ac", 44, "AC")}${sh("md", 36, "MD")}<button class="init${isNew("init")}" title="Why?"><span class="c">${has ? sg(c.init) : dash}</span><span class="lab">Init</span></button></div>`;
+  const acNote = has && c.assumed ? `<p class="sumnote">AC assumes heavy armor, the usual for fighters. You choose in Gear.</p>` : "";
+  const hp = `<div class="st">Hit points</div><div class="hpr"><button class="big${isNew("hp")}" title="Why?">${has ? c.hp : dash}</button><div class="side">${has ? `staggered at <b>${c.stag}</b><br>` : ""}${c ? `<b>${c.rec}</b> recoveries${has ? `, each <b>1d${c.die}${sg(c.m.con)}</b>` : ` \u00b7 <b>d${c.die}</b>`}` : "Pick a class to start"}</div></div>`;
+  const atk = has ? `<div class="st">Basic attacks</div><div class="atk"><span class="lab">Melee</span><span><b class="cr${isNew("melee")}">${sg(c.matk)}</b> vs AC \u00b7 <b class="cr${isNew("melee")}">${c.mdmg}</b><small>${c.mw ? " " + c.mw[0].toLowerCase().replace(" or hand axe", "") + ", " : ", "}miss 1</small></span><span class="lab">Ranged</span><span><b class="cr${isNew("ranged")}">${sg(c.ratk)}</b> vs AC \u00b7 <b class="cr${isNew("ranged")}">${c.rdmg}</b>${c.rw ? ` <small>${c.rw[0].toLowerCase().replace(" or throwing axe", "")}${s.ranged === "javelin" ? ", far away " + sg(c.ratk - 2) : ""}</small>` : ""}</span></div>` : "";
+  const abil = has ? `<div class="st">Abilities</div><div class="abm">${AB.map(k => `<div><small>${k.toUpperCase()} ${c.sc[k]}</small><b>${sg(c.m[k])}</b></div>`).join("")}</div>` : "";
+  let picks = "";
+  if (s.kinp || s.talents) {
+    picks = `<div class="st">Chosen</div>` + (s.kinp ? `<p class="pk-l"><b>Kin power</b>${KINP[s.kinp][0]}</p>` : "") +
+      (s.talents ? `<p class="pk-l"><b>Talents</b>${s.talents.map(t => TALENTS[t][0]).join(", ")}</p>` : "") +
+      (s.man ? `<p class="pk-l"><b>Maneuvers</b>${s.man.map(t => MAN[t][0]).join(", ")}${s.featLost ? ` <span class="inl" style="color:var(--again)">1 more to pick</span>` : ""}</p>` : "") +
+      (s.talents && s.talents.includes("flex") ? `<p class="pk-l"><b>Flexible</b>Defensive Fighting, Hack &amp; Slash, Steady Iron</p>` : "") +
+      (s.feat ? `<p class="pk-l"><b>Feat</b>${s.featLost ? `<span class="was">${s.feat[0]}</span> <span class="inl" style="color:var(--again)">pick again</span>` : s.feat[0]}</p>` : "");
+  }
+  const why = o.why && has ? whyBox(o.why, s, c) : "";
+  const hint = !has ? `<p class="sumnote">${s.cls ? "Defenses, hit points and attacks appear once you set your abilities (step 3)." : ""}</p>` : `<p class="sumnote" style="margin-top:auto">Click any number to see where it comes from.</p>`;
+  return `<aside class="sum" aria-label="Your hero so far">${who}${defs}${o.why === "ac" || o.why === "pd" ? why : ""}${acNote}${hp}${o.why === "hp" ? why : ""}${atk}${o.why === "melee" ? why : ""}${abil}${picks}${hint}</aside>`;
+}
+
+/* ---------- pieces of the middle column ---------- */
+const head = (i, title, text, cnt, cc = "") => `<header class="sh"><div class="k"><span class="lab">Step ${i + 1} of 11</span>${cnt ? `<span class="cnt ${cc}">${cc === "full" ? G.check(12) : ""}${cnt}</span>` : ""}</div><h2>${title}</h2><p>${text}</p></header>`;
+const tip = (html, kind = "", btn = "") => `<div class="tip ${kind}"><span class="i">${kind === "again" ? G.again(14) : kind === "ok" ? G.check(14) : G.info(14)}</span><span>${html}</span>${btn || "<span></span>"}</div>`;
+const fld = (k, v) => `<p><b class="f">${k}:</b> ${v}</p>`;
+const feat = t => t ? `<div class="ft"><span class="a">A</span><span>Feat you could take later: ${t}</span></div>` : "";
+function opt(o) {
+  const st = o.on ? "on" : o.no ? "no" : o.auto ? "auto" : "";
+  const mk = o.auto ? `<span class="mk">${G.check(12)}</span>` : `<span class="mk ${o.radio ? "rd" : "ck"}">${o.on && !o.radio ? G.check(11) : ""}</span>`;
+  return `<div class="opt ${st} ${o.u ? "u-" + o.u : ""}"><button class="oh${o.kbd ? " kbd" : ""}" aria-expanded="${!!o.body}"${o.on ? ' aria-pressed="true"' : ""}>${mk}<span class="t"><span class="nm">${o.name}</span>${o.tag ? `<span class="tag ${o.tagc || ""}">${o.tag}</span>` : ""}${!o.body && o.line ? `<span class="ln">${o.line}</span>` : ""}</span><span class="r">${o.pv ? `<span class="pv">${o.pv}</span>` : ""}${o.on ? `<span class="pk">Chosen</span>` : o.auto ? "Yours" : ""}${o.r || ""}</span><span class="car">${o.nocar ? "" : o.body ? G.down(11) : G.right(11)}</span></button>${o.body ? `<div class="od">${o.body}</div>` : ""}${o.why ? `<div class="why-no">${G.lock(12)}<span>${o.why}</span></div>` : ""}</div>`;
+}
+const foot = (o, back, next, extra = "", pri = true) => `<footer class="foot"><button class="btn">Save and close</button><span class="hint">${extra ? "" : o.hint || "Saved as you go. Steps can be done in any order."}</span><span class="sp"></span>${extra}${back ? `<button class="btn">Back</button>` : ""}${next ? `<button class="btn ${pri ? "pri" : "off"}${o.kbdNext ? " kbd" : ""}">${next}</button>` : ""}</footer>`;
+
+/* ---------- the steps ---------- */
+const STEP = {};
+STEP.cls = o => head(0, "Class", "Your class is what you do in a fight and most of what your hero can do. Pick it first: everything else builds on it.", "1 of 1 picked", "full") +
+  `<div class="sc"><div class="tiles">${CLASSES.map(c => `<button class="tile ${c[0] === "Fighter" ? "on" : ""}"><span class="mk rd"></span><span class="nm">${c[0]} <span class="tag">${c[1]}</span></span><span class="ln">${c[2]}</span><span class="ln">${c[3]}</span></button>`).join("")}</div>
+  <div class="detail"><h3>Fighter <span class="lab">What you get</span></h3>
+  <p><b>Extra Tough.</b> 9 recoveries instead of 8.</p>
+  <p><b>Momentum.</b> You gain it at the end of your turn if nobody hit you since your last one. With it, your first melee attack each turn rolls two d20s and keeps the better. You lose it when you are hit.</p>
+  <p><b>Threatening.</b> Enemies who try to disengage from you take a penalty equal to your Dexterity or Constitution modifier, whichever is higher.</p>
+  <p><b>Maneuvers.</b> Special melee attacks. You pick them in step 5.</p>
+  <dl class="kv"><dt>You will pick</dt><dd>3 of 7 talents, 3 of 5 maneuvers, 1 feat</dd><dt>Best abilities</dt><dd>Strength first, then Constitution. Dexterity helps.</dd><dt>Numbers</dt><dd>Hit points (8 + Con modifier) &times; 3 &middot; PD 10 &middot; MD 10 &middot; recovery die d10</dd><dt>Armor</dt><dd>AC 15 in heavy armor, 13 in light, 10 in none; shield +1. No attack penalties, any weapon.</dd></dl></div></div>` +
+  foot(o, false, "Next: Kin");
+
+STEP.kin = o => head(1, "Kin", "Your kin is your people. It gives you one kin power and nothing else: no ability bonus, no limits on class.", "Kin and power picked", "full") +
+  `<div class="sc"><div class="tiles k4">${KINS.map(k => `<button class="tile ${k[0] === "Dwarf" ? "on" : ""}"><span class="mk rd"></span><span class="nm">${k[0]}</span><span class="ln">${k[2] ? `<span class="tag warn">Ask your GM</span>` : (k[1] === "all-round" ? "Good at anything" : "Often good at " + k[1])}</span></button>`).join("")}</div>
+  <div class="detail"><h3>Dwarf <span class="lab">Pick 1 of 3 kin powers</span></h3><p>Short, sturdy folk of the great underground cities, with big clans and long memories.</p>
+  <div class="opts" style="margin-top:5px">${Object.entries(KINP).map(([k, p]) => opt({ radio: 1, on: k === "shot", name: p[0], r: k === "shot" ? "" : p[1], line: k === "shot" ? "" : p[2], body: k === "shot" ? `<p class="use">${p[1]}</p><p>${p[2]}</p>${feat(p[3])}` : "" })).join("")}</div></div></div>` +
+  foot(o, true, "Next: Abilities");
+
+STEP.ab = o => { const c = calc(o.s); return head(2, "Abilities", "Six scores say what your hero is good at. Give each ability one number from the set, then add 2 to two of them. The modifier is what you add to rolls.", "6 of 6 placed \u00b7 +2 on 2 of 2", "full") +
+  `<div class="sc">${tip(`<b>Suggested for a fighter:</b> Str 17, Con 15, Dex 14, Wis 13, Cha 12, Int 10, then +2 to Strength and Constitution.`, "", `<button class="btn sm">Use this</button>`)}
+  <div class="grp">Scores to place <i><button class="dot-u">Standard set: 17, 15, 14, 13, 12, 10 ${G.down(10)}</button></i><span class="cnt">Other sets: all 14 or 15, point buy, rolled</span></div>
+  <div class="abt"><span class="h">Ability</span><span class="h">A fighter uses it for</span><span class="h">Score</span><span class="h">Add 2</span><span class="h" style="text-align:center">Final</span><span class="h" style="text-align:center">Modifier</span>
+  ${[["str", "Melee attack and damage, PD", 1], ["con", "Hit points, recoveries, PD, AC", 1], ["dex", "Initiative, ranged attack, AC, PD", 1], ["int", "MD"], ["wis", "AC, MD"], ["cha", "MD"]].map(([k, use, st]) => `<span class="c an">${ABN[k]}${st ? `<span class="star" title="Suggested for fighters">${G.star(11)}</span>` : ""}</span><span class="c use">${use}</span><span class="c"><span class="chips">${[17, 15, 14, 13, 12, 10].map(v => `<button class="chip ${o.s.ab[k] === v ? "on" : ""}">${v}</button>`).join("")}</span></span><span class="c"><button class="p2 ${o.s.plus.includes(k) ? "on" : "none"}" ${o.s.plus.includes(k) ? "" : 'title="Both +2 are placed. Take one off first."'}>+2</button></span><span class="c fin">${c.sc[k]}</span><span class="c mod">${sg(c.m[k])}</span>`).join("")}</div>
+  ${tip(`<b>Middle of three.</b> AC uses the middle modifier of Constitution, Dexterity and Wisdom; PD the middle of Strength, Constitution, Dexterity; MD the middle of Intelligence, Wisdom, Charisma. One high score alone doesn't raise a defense.`)}
+  ${tip(`Both +2 are placed (Strength, Constitution). To move one, click a filled +2 first.`, "ok")}</div>` +
+  foot(o, true, "Next: Talents"); };
+
+function talentRows(sel, openKey, o) {
+  const full = sel.length >= 3;
+  return Object.entries(TALENTS).map(([k, t]) => {
+    const on = sel.includes(k), open = k === openKey;
+    const body = open ? `<p class="use">${t[2]}</p><p>${t[3]}</p>${k === "flex" ? `<p>You get three flexible powers now: <b>Defensive Fighting</b>, <b>Hack &amp; Slash</b> and <b>Steady Iron</b>. Feats belong to those powers, not to the talent.</p><div class="cons"><div class="ch">${G.again(12)} This changes step 5, Powers</div>You know <b><span class="was">3</span> 2 maneuvers</b>: Flexible Attack takes the place of one. The three flexible powers come with it, with nothing to pick.</div>` : feat(t[4])}` : "";
+    return opt({ on, no: !on && full, name: t[0], tag: t[5], tagc: t[5] === "More to track" ? "warn" : "", u: t[1], line: t[3], body, r: on || open ? "" : t[2].split(",")[0], kbd: o && o.kbdKey === k });
+  }).join("");
+}
+STEP.tal = o => head(3, "Talents", "Talents are what make your fighter different from other fighters. Pick 3 of the 7. Click a name to read it in full.", "3 of 3 picked", "full") +
+  `<div class="sc">${tip(`<b>New to the game?</b> Cleave, Heavy Warrior and Tough as Iron are the easiest three.`, "", `<button class="btn sm">Use these</button>`)}
+  <div class="opts">${talentRows(o.s.talents, "flex", o)}</div>
+  <div class="why-no" style="padding-left:7px">${G.lock(12)}<span>Dashed boxes: you have your 3. Unpick one to take another.</span></div></div>` +
+  foot(o, true, "Next: Powers");
+
+function manBody(k, c) { const m = MAN[k]; const hit = `<span class="cr">${c.mdmg}</span> damage. `; return `<p class="use">Melee attack. ${m[2]}.</p>${fld("Target", "One enemy.")}${fld("Attack", `<span class="cr">${sg(c.matk)}</span> vs AC`)}${fld("Hit", hit + m[3][0])}${m[4] ? fld("Miss", m[4] === "LEVEL" ? `<span class="cr">1</span> damage (your level).` : m[4]) : fld("Miss", "No damage.")}${feat(m[5])}`; }
+function flexRows(c) {
+  return opt({ auto: 1, u: "atwill", name: "Flexible attack", line: `<b class="cr" style="color:var(--l13a-crimson)">${sg(c.matk)}</b> vs AC, ${c.mdmg}, miss 1. Roll, then use one power below that fits the natural roll.`, nocar: 1 }) +
+    Object.values(FLEXP).map(p => opt({ auto: 1, u: p[1], name: p[0], line: p[2].replace("your Strength modifier", `${c.m.str} (your Strength modifier)`).replace("equal to your Constitution modifier", `equal to ${c.m.con} (your Constitution modifier)`) })).join("");
+}
+STEP.pow = o => { const c = calc(o.s), need = 2; return head(4, "Powers", "Maneuvers are special melee attacks you can choose in place of a basic attack. A fighter picks 3 of the 5; yours picks 2, because Flexible Attack takes one place.", `${o.s.man.length} of ${need} picked`, "full") +
+  `<div class="sc"><div class="grp">Maneuvers <i>pick 2, not 3</i><span class="cnt">because of Flexible Attack</span></div>
+  <div class="opts">${Object.entries(MAN).map(([k, m]) => { const on = o.s.man.includes(k); return opt({ on, no: !on, u: m[1], name: m[0], tag: m[6], line: m[3][0], r: on ? "" : m[2].split(",")[0], body: k === "grit" ? manBody(k, c) : "" }); }).join("")}</div>
+  <div class="why-no" style="padding-left:7px">${G.lock(12)}<span>Dashed boxes: you have your 2. Unpick one to take another.</span></div>
+  <div class="grp">From Flexible Attack <i>yours automatically, nothing to pick</i></div>
+  <div class="opts">${flexRows(c)}</div></div>` + foot(o, true, "Next: Feat"); };
+
+const FEATS = s => [
+  ["From your class", [["Extra Tough", "One more recovery.", "Recoveries 9 \u2192 10"], ["Threatening", "In light armor only: keep contact with enemies as a ranger does.", "", "No use in heavy armor"]]],
+  ["From your talents", [["Heavy Warrior", TALENTS.heavy[4]], ["Tough as Iron", TALENTS.tough[4]]]],
+  ["From your powers", [["Carve an Opening", MAN.carve[5]], ["Grit & Scrap", MAN.grit[5]], ["Defensive Fighting", FLEXP.defensive[3]], ["Hack & Slash", FLEXP.hack[3]], ["Steady Iron", FLEXP.steady[3]]]],
+  ["From your kin power", [["That's Your Best Shot?", KINP.shot[3]]]],
+];
+const UNI = [["Toughness", "More hit points.", "hp 41"], ["Improved Initiative", "Act sooner.", "init +7"], ["Further Backgrounding", "More background points; one can go to 6.", "10 pts"], ["Strong Recovery", "+3 whenever you roll recovery dice."], ["Skill Escalation", "Twice per arc, add the escalation die to a skill check."], ["Improved Connections", "Once per level, a failed icon die counts as a 6."], ["Precise Shot", "Ranged attacks never hit an ally engaged with the target."], ["Rapid Reload", "Crossbows reload faster."], ["Reach Tricks", "Once per battle, a stunt with a reach weapon."], ["Linguist", "Get by in the common languages."], ["Ritual Casting", "Cast spells you know as rituals."]];
+STEP.feat = o => head(5, "Feat", "A feat makes one thing you already have a little better, or adds a small general benefit. Pick 1. You can leave this for later.", "1 of 1 picked", "full") +
+  `<div class="sc">${FEATS(o.s).map(([g, rows]) => `<div class="grp">${g}</div><div class="opts">${rows.map(f => { const on = f[0] === "Defensive Fighting"; return opt({ radio: 1, on, name: f[0].replace("&", "&amp;"), line: on ? "" : f[1], pv: f[2], tag: f[3], tagc: "warn", nocar: !on, body: on ? `<p>${f[1]} Defensive Fighting: ${FLEXP.defensive[2]}</p>` : "" }); }).join("")}</div>`).join("")}
+  <div class="grp">For any hero</div><div class="opts cols2">${UNI.map(f => `<div class="opt"><button class="oh" title="${f[1]}"><span class="mk rd"></span><span class="t"><span class="nm">${f[0]}</span></span><span class="r">${f[2] ? `<span class="pv">${f[2]}</span>` : ""}</span></button></div>`).join("")}</div>
+  <div class="why-no" style="padding-left:7px">${G.lock(12)}<span>Not offered: feats of Cleave, Counter-Attack, Power Attack, Skilled Intercept, Big Swing, Escalation Strike and Melee Footwork. A feat needs its talent or maneuver, and you didn't take those.</span></div></div>` +
+  foot(o, true, "Next: One Unique Thing", `<button class="btn">Leave for later</button>`);
+
+STEP.out = o => head(6, "One Unique Thing", "One fact that is true of your hero and of nobody else in the world. You make it up. It costs nothing and gives no bonus in a fight; it gives the GM stories to tell about you.", "Written", "full") +
+  `<div class="sc"><div class="inp area kbd">${o.s.out}</div>
+  ${tip(`<b>Good:</b> it hints at a story, ties you to people or places, and may leave its meaning open. <b>Not allowed:</b> a combat bonus, or a clear power such as reading minds or seeing the future.`)}
+  <div class="grp">Stuck? Questions to start from</div>
+  <div class="pr2"><div><b>Origin</b>Were you born, made or summoned? What was odd about it?</div><div><b>The only one</b>What have you done that no one of your kin or trade has?</div><div><b>Loss</b>What was taken from you, and what took its place?</div><div><b>Senses</b>What do you hear, see or dream that nobody else does?</div><div><b>Destiny</b>What are you fated to do or to prevent?</div><div><b>Icons</b>Which icon has a secret that involves you?</div></div>
+  <div class="grp">Sentence starters</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${["I am the only \u2026 who \u2026", "Nobody knows that I \u2026", "Ever since \u2026, I \u2026", "I was once \u2026, until \u2026"].map(t => `<button class="btn sm">${t}</button>`).join("")}</div>
+  ${tip(`Many groups settle this after the first session or two. <b>Leave for later</b> keeps the step on your list without blocking Create.`)}</div>` +
+  foot(o, true, "Next: Backgrounds", `<button class="btn">Leave for later</button>`);
+
+STEP.bg = o => head(7, "Backgrounds", "Backgrounds are what your hero did before adventuring. They are your skills: when one fits what you are trying, you add its points to the roll. Spend 8 points on two or more, at most 5 in one.", "8 of 8 points spent", "full") +
+  `<div class="sc"><div class="grp">Your backgrounds <span class="cnt"><span class="pts">${Array(8).fill('<i class="pt on"></i>').join("")}</span></span></div>
+  <div>${o.s.bgs.map(([t, n], i) => `<div class="bgr"><div class="inp">${t}</div><span class="stepper"><button ${n === 1 ? 'class="off" title="1 is the lowest. Remove the background to free the point."' : ""}>\u2212</button><b>+${n}</b><button class="off" title="No points left">+</button></span></div>`).join("")}
+  <div class="bgr"><div class="inp empty">Add a background \u2026</div><span class="stepper"><button class="off">\u2212</button><b class="none-yet" style="color:var(--l13a-muted)">0</b><button class="off">+</button></span></div></div>
+  <div class="why-no" style="padding-left:0">${G.lock(12)}<span>Plus buttons are off: all 8 points are spent. Lower one background to raise another.</span></div>
+  ${tip(`<b>Skill check:</b> d20 + ability modifier + level + the points of one background that fits. Two backgrounds never add up.`)}
+  ${tip(`<b>Write a job with a place, not a trait.</b> Say what kind of fighter you were, for whom and where. A narrow background is often useful more widely.`)}
+  <div class="grp">Ideas for fighters <i>click to add</i></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${["Mercenary captain", "City guardsman", "Former gladiator", "Caravan guard", "Shieldwall spearman", "Bankrupt nobleman"].map(t => `<button class="btn sm">${t}</button>`).join("")}</div></div>` +
+  foot(o, true, "Next: Icons");
+
+STEP.ico = o => { const ic = o.s.icons, n = Object.values(ic).reduce((a, v) => a + v[1], 0), left = 3 - n;
+  return head(8, "Icons", "The icons are the twelve great powers of the world. Place 3 points on one to three of them and say what kind of tie each is. At the start of each arc you roll a d6 per point: every 5 or 6 is a favor you can call on.", `${n} of 3 points placed`, left ? "short" : "full") +
+  `<div class="sc"><div class="opts">${ICONS.map(([nm, ab, cat, ln]) => { const r = ic[nm], C = CAT[cat], fits = ["The Dwarf King", "The Emperor", "The Crusader"].includes(nm);
+    const seg = r ? `<span class="seg">${[["p", "Positive"], ["c", "Conflicted"], ["n", "Negative"]].map(([k, w]) => `<button class="${r[0] === k ? "on" : ""}">${w}</button>`).join("")}</span>` : "";
+    const pts = `<span class="pts" title="${r ? "" : left ? "Click to place a point" : "All 3 points are placed. Take one off first."}">${[1, 2, 3].map(i => `<i class="pt ${r && i <= r[1] ? "on" : ""}" ${!r && !left ? 'style="border-style:dashed;border-color:var(--l13a-muted)"' : ""}></i>`).join("")}</span>`;
+    const maxNow = r ? C[{ p: 1, c: 2, n: 3 }[r[0]]] : 0;
+    const exp = r ? `<div class="icx">${nm === "The Dwarf King" ? "Conflicted: things went sour between you and his court, but you kept the knowledge and the contacts." : "Positive: you served the Empire, loosely enough to go adventuring."}<small>${C[0]} icon: up to ${C[1]} points positive, ${C[2]} conflicted, ${C[3]} negative. ${r[1]} of ${maxNow} used.</small></div>` : "";
+    return `<div class="icr ${r ? "on" : ""}"><span class="med">${ab}</span><span class="nm">${nm}</span><span class="ln"><span class="tag">${C[0]}</span>${r ? "" : ln}${fits && !r ? ` <span class="tag warn" style="color:var(--l13a-gold)">\u00b7 fits fighters</span>` : ""}</span>${seg || "<span></span>"}${pts}${exp}</div>`; }).join("")}</div>
+  <div class="why-no" style="padding-left:7px">${G.lock(12)}<span>${left ? `1 point still to place.` : `Dashed points: all 3 are placed. Take one off to move it.`} A villainous icon takes at most 1 positive point; a heroic one at most 1 negative.</span></div></div>` +
+  foot(o, true, "Next: Gear"); };
+
+STEP.gear = o => { const s = o.s, c = calc(s); const acOf = (a, sh) => ARMOR[a][1] + (sh ? 1 : 0) + c.acMid + 1;
+  return head(9, "Gear", "Pick what you wear and carry. Nothing costs money at the start. A weapon's damage die depends on your class and the weapon's size, so the numbers here are a fighter's.", "All picked", "full") +
+  `<div class="sc"><div class="gcols"><div><div class="grp">Armor</div>${Object.entries(ARMOR).reverse().map(([k, a]) => `<div class="gr ${s.armor === k ? "on" : ""}"><span class="mk rd"></span><span class="nm">${a[0]}${k === "heavy" ? "<small>usual for fighters, no penalty</small>" : ""}</span><span class="v">AC ${acOf(k, s.shield)}</span></div>`).join("")}
+  <div class="grp">Shield</div><div class="gr on"><span class="mk ck">${G.check(11)}</span><span class="nm">Shield<small>+1 AC; one-handed weapons only</small></span><span class="v">AC ${acOf(s.armor, 0)} \u2192 ${acOf(s.armor, 1)}</span></div>
+  <div class="grp">Also yours</div><div class="gr"><span class="mk" style="border:0;color:var(--ok)">${G.check(12)}</span><span class="nm">Healing potion<small>free: heal using a recovery, +1d8</small></span><span class="v"></span></div>
+  <div class="gr"><span class="mk" style="border:0;color:var(--l13a-muted)">+</span><span class="nm" style="font-weight:400">Add a second melee weapon or other gear</span><span class="v"></span></div></div>
+  <div><div class="grp">Melee weapon <i>attack ${sg(c.matk)}</i></div>${Object.entries(MELEE).map(([k, w]) => { const no = w[3] === 2; return `<div class="gr ${s.melee === k ? "on" : ""} ${no ? "no" : ""}"><span class="mk rd"></span><span class="nm">${w[0]}<small>${w[1]}</small></span><span class="v">1d${w[2]}${sg(c.m.str)}</span></div>`; }).join("")}
+  <div class="why-no" style="padding-left:5px">${G.lock(12)}<span>Two-handed weapons are off while you carry a shield.</span></div>
+  <div class="grp">Ranged weapon <i>attack ${sg(c.ratk)}</i></div>${Object.entries(RANGED).map(([k, w]) => `<div class="gr ${s.ranged === k ? "on" : ""}"><span class="mk rd"></span><span class="nm">${w[0]}${w[1] ? `<small>${w[1]}</small>` : ""}</span><span class="v">1d${w[2]}${sg(c.m[w[3]])}</span></div>`).join("")}</div></div>
+  ${tip(`<b>Heavy Warrior</b> needs heavy armor or a shield. You have both, so it works.`, "ok")}
+  ${tip(`Thrown weapons use Dexterity to hit and Strength for damage, so a javelin does more for you than a bow (${sg(c.m.str)} against ${sg(c.m.dex)}). Thrown far away: \u22122 to hit.`)}</div>` +
+  foot(o, true, "Next: Review"); };
+
+function reviewRows(s, c) {
+  const ic = Object.entries(s.icons).map(([n, v]) => `${n}, ${{ p: "positive", c: "conflicted", n: "negative" }[v[0]]} ${v[1]}`).join(" \u00b7 ");
+  const e = `<button class="lnk">Change</button>`;
+  return [["Class and kin", `Dwarf fighter, level 1 <small>\u00b7 kin power: That's Your Best Shot?</small>`], ["Abilities", AB.map(k => `${k[0].toUpperCase() + k.slice(1)} ${c.sc[k]} <small>(${sg(c.m[k])})</small>`).join(" \u00b7 ")], ["Talents", s.talents.map(t => TALENTS[t][0]).join(" \u00b7 ")], ["Powers", `${s.man.map(t => MAN[t][0].replace("&", "&amp;")).join(" \u00b7 ")} <small>\u00b7 flexible: Defensive Fighting, Hack &amp; Slash, Steady Iron</small>`], ["Feat", `Defensive Fighting <small>its AC bonus also applies to PD</small>`], ["Unique thing", s.out ? `<i>${s.out}</i>` : `<small>Left for later</small>`], ["Backgrounds", s.bgs.map(b => `${b[0]} +${b[1]}`).join(" \u00b7 ")], ["Icons", ic], ["Gear", `Heavy armor, shield, longsword, javelin, healing potion`]].map(r => `<div class="rv"><span class="k">${r[0]}</span><span>${r[1]}</span>${e}</div>`).join("");
+}
+STEP.rev = o => { const s = o.s, c = calc(s), miss = !s.name;
+  const id = `<div class="idr"><button class="slot" title="Portrait: pick an image; module art is offered here">Pick<br>image</button><div><div class="lab" style="margin-bottom:3px">Name</div><div class="inp ${miss ? "empty bad" : ""}">${s.name || "Your hero's name"}</div></div></div>`;
+  if (miss) return head(10, "Review", "Almost there. Two things must be settled before the hero can be created. One more can wait until after you start playing.", "2 to fix \u00b7 1 can wait", "short") +
+    `<div class="sc">${id}<div class="grp" style="color:var(--l13a-miss)">Fix before Create</div>
+    <div class="todo"><span class="i">${G.again(15)}</span><div><b>Your hero has no name</b><span>Type one in the box above.</span></div><span></span></div>
+    <div class="todo"><span class="i">${G.again(15)}</span><div><b>Icons: 1 of 3 points not placed</b><span>All 3 points must be placed. You have 2 on the Dwarf King.</span></div><button class="btn sm kbd">Go to Icons</button></div>
+    <div class="grp">Can wait</div>
+    <div class="todo wait"><span class="i">${G.wait(15)}</span><div><b>One Unique Thing</b><span>Left for later. It will show as open on the sheet until you write it.</span></div><button class="btn sm">Write it now</button></div>
+    <div class="grp">Everything else is done</div><div>${reviewRows(s, c).split('<div class="rv">').filter((x, i) => [1, 2, 3, 4, 5, 9].includes(i)).map(x => '<div class="rv">' + x).join("")}</div></div>` +
+    foot({ hint: "You can close now and finish later: the hero is saved as unfinished." }, true, "Create hero: 2 things to fix", "", false);
+  return head(10, "Review", "Everything is chosen. Read it through, change anything, then create the hero. The builder adds the class, talents, powers and feat from the rulebook module and fills in the numbers.", "Ready", "full") +
+    `<div class="sc">${id}<div>${reviewRows(s, c)}</div>
+    ${tip(`<b>Numbers on the sheet:</b> AC ${c.ac}, PD ${c.pd}, MD ${c.md}, ${c.hp} hit points, ${c.rec} recoveries of 1d${c.die}${sg(c.m.con)}, initiative ${sg(c.init)}. Melee ${sg(c.matk)}, ${c.mdmg}. Ranged ${sg(c.ratk)}, ${c.rdmg}.`, "ok")}</div>` +
+    foot({ hint: "The builder can be reopened from the sheet.", kbdNext: 1 }, true, "Create hero"); };
+
+STEP.again = o => { const c = calc(o.s); return head(4, "Powers", "Maneuvers are special melee attacks you can choose in place of a basic attack. A fighter picks 3 of the 5.", "2 of 3 picked", "short") +
+  `<div class="sc">${tip(`<b>You swapped Flexible Attack for Cleave.</b> You now know 3 maneuvers, not 2: <b>pick 1 more</b>. The three flexible powers are gone, and so is the feat on Defensive Fighting: step 6 needs a new pick. Everything else stays.`, "again", `<button class="btn sm">${G.undo(12)} Undo the swap</button>`)}
+  <div class="grp">Maneuvers <i>pick 3, not 2</i><span class="cnt" style="color:var(--again)">1 more to pick</span></div>
+  <div class="opts">${Object.entries(MAN).map(([k, m]) => { const on = o.s.man.includes(k); return opt({ on, u: m[1], name: m[0], tag: m[6], line: m[3][0], r: on ? "" : m[2].split(",")[0], kbd: k === "esc" }); }).join("")}</div>
+  <div class="grp">From Flexible Attack <i>removed with the talent</i></div>
+  <div class="opts">${["Flexible attack", "Defensive Fighting", "Hack &amp; Slash", "Steady Iron"].map(n => `<div class="opt no"><div class="oh"><span class="mk ck"></span><span class="t"><span class="nm was">${n}</span></span><span class="r">Removed</span><span></span></div></div>`).join("")}</div></div>` +
+  foot({ hint: "2 steps need another look: Powers and Feat." }, true, "Next: Feat (look again)"); };
+
+/* ---------- screens ---------- */
+function win(o) {
+  const title = o.s.name ? "Character Builder: " + o.s.name : "Character Builder: new hero";
+  return `<div class="win l13a ${o.dark ? "theme-dark" : ""} ${o.w820 ? "w820" : ""}"><div class="win-h">${G.hero(16)}<span class="ttl">${title}</span><span class="saved">${o.view === "again" ? "Changes saved; 2 steps to look at" : "Unfinished hero, saved"}</span><button class="ctl" aria-label="Close">&times;</button></div><div class="band"></div><div class="bld">${rail(o)}<main class="main">${STEP[o.view](o)}</main>${summary(o)}</div></div>`;
+}
+const sidebar = lt => `<div class="fsb ${lt ? "lt" : ""}"><div class="tabs">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i class="${i === 2 ? "on" : ""}">${i === 2 ? G.user(15) : G.open(13)}</i>`).join("")}</div>
+  <div class="hd"><div class="two"><button class="fb">${G.user(13)} Create Actor</button><button class="fb">Create Folder</button></div>
+  <button class="fb ours">${G.hero(16)} Build a Hero</button>
+  <div class="cont"><b>New hero</b><small>Unfinished \u00b7 dwarf fighter \u00b7 step 5 of 11, Powers</small><button class="go">Continue</button></div></div>
+  <div class="srch">Search Actors</div>
+  <div class="fold">${G.down(11)} Heroes</div>
+  ${[["Corin Vale", ""], ["Torvi Ashgrip", ""], ["New hero (dwarf fighter)", "Unfinished"]].map(a => `<div class="act"><span class="im">${G.user(18)}</span><span>${a[0]}</span>${a[1] ? `<span class="dr">${a[1]}</span>` : "<span></span>"}</div>`).join("")}
+  <div class="fold">${G.right(11)} Monsters</div></div>`;
+
+const SCREENS = [
+  { label: "0 \u00b7 Actors sidebar: the entry button", html: `<div class="sbrow">${sidebar(false)}${sidebar(true)}</div>`, note: "Under Foundry's own Create buttons. \"Build a Hero\" opens the builder on step 1. An unfinished hero shows a Continue card that reopens it at the step where the player stopped; the hero also sits in the list marked Unfinished, and opening it there opens the builder, not the sheet. Players see the button if they may create actors; otherwise the GM starts the hero and hands it over." },
+  { label: "1 \u00b7 Class", view: "cls", step: 0, s: S.cls, st: "doooooooooo", note: "Nine classes with the book's ease rating and base numbers. The chosen class opens below with everything it gives. The hero panel has only what a class alone settles: 9 recoveries, d10." },
+  { label: "2 \u00b7 Kin", view: "kin", step: 1, s: S.kin, st: "ddooooooooo", note: "Thirteen kin; four are marked Ask your GM. Picking one opens its kin powers; the open one shows its full text and the feat that could go with it later." },
+  { label: "3 \u00b7 Abilities", view: "ab", step: 2, s: S.ab, st: "dddoooooooo", nw: ["ac", "pd", "md", "init", "hp", "melee", "ranged"], why: "hp", note: "One click takes the class suggestion. The panel fills in at this step (gold underline = just changed); here the player opened the hit points to see why." },
+  { label: "4 \u00b7 Talents: Flexible Attack changes a later step", view: "tal", step: 3, s: S.tal, st: "ddddooooooo", kbdKey: "flex", railNote: { 4: "pick 2 maneuvers (was 3)" }, note: "The open talent shows its full text and, in the amber box, what it does to step 5. The step list shows the same: Powers now says pick 2 (was 3). The blue outline is keyboard focus." },
+  { label: "5 \u00b7 Powers", view: "pow", step: 4, s: S.pow, st: "dddddoooooo", why: "melee", note: "Two picks, not three. The flexible powers are listed as already owned. Attack and damage in the cards are this hero's own numbers; the weapon die appears once gear is chosen." },
+  { label: "6 \u00b7 Feat", view: "feat", step: 5, s: S.feat, st: "ddddddooooo", note: "Only feats this hero can use, grouped by where they come from. Feats that change a number say so in green before you pick. What is not offered, and why, is in the last line." },
+  { label: "7 \u00b7 One Unique Thing", view: "out", step: 6, s: S.out, st: "dddddddoooo", note: "Free text with help for a blank page. Leave for later marks the step with the clock and never blocks Create." },
+  { label: "8 \u00b7 Backgrounds", view: "bg", step: 7, s: S.bg, st: "ddddddddooo", note: "Free text and a point stepper per background; the eight squares are the budget." },
+  { label: "9 \u00b7 Icons", view: "ico", step: 8, s: S.ico, st: "dddddddddoo", note: "Twelve icons with their usual category (the GM can change it). An icon with points shows the kind of tie and its limit." },
+  { label: "10 \u00b7 Gear: the shield raises AC", view: "gear", step: 9, s: S.gear, st: "ddddddddddo", chg: { ac: 18 }, nw: ["melee", "ranged"], why: "ac", note: "Each armor row shows the AC it would give. Ticking the shield moved AC from 18 to 19 and switched off the two-handed weapons, with the reason underneath." },
+  { label: "11a \u00b7 Review with something missing", view: "rev", step: 10, s: S.miss, st: "ddddddwdodo", note: "Here the player skipped ahead: no name yet, one icon point unplaced, One Unique Thing left for later. Must-fix and can-wait are separate lists; each row jumps to its step. Create is off and says why." },
+  { label: "11b \u00b7 Review, ready", view: "rev", step: 10, s: S.done, st: "ddddddddddd", note: "Every choice on one page, each with Change. Create hero makes the actor and opens the sheet." },
+  { label: "12 \u00b7 Look again: an earlier choice changed", view: "again", step: 4, s: S.again, st: "ddddaaddddo", railNote: { 4: "Look again: pick 1 more", 5: "Look again: feat lost" }, note: "What if: on the finished hero the player went back to Talents and swapped Flexible Attack for Cleave. Powers and Feat turn amber in the list; the step says in one sentence what changed and what to do, and the swap can be undone. Nothing else is touched." },
+  { label: "13 \u00b7 820 wide", view: "pow", step: 4, s: S.pow, st: "dddddoooooo", w820: true, note: "At 820 the step list folds to numbers with the state glyph (names in tooltips); the step and the hero keep their widths." },
+  { label: "14 \u00b7 Dark: Talents", view: "tal", step: 3, s: S.tal, st: "ddddooooooo", dark: true, railNote: { 4: "pick 2 maneuvers (was 3)" } },
+  { label: "15 \u00b7 Dark: Review, ready", view: "rev", step: 10, s: S.done, st: "ddddddddddd", dark: true },
+];
+document.getElementById("root").innerHTML = SCREENS.map(o => `<section class="screen"><p class="mock-label">${o.label}</p>${o.html || win(o)}${o.note ? `<p class="mock-note" style="max-width:${o.w820 ? 820 : 1000}px">${o.note}</p>` : ""}</section>`).join("");
+</script>
+</body></html>

@@ -5453,3 +5453,8 @@ and shield attack penalties also apply to spells; a paladin's scimitar is d8 hea
 makes level 1 heroes only, levelling up comes later; the private notes are on the branch
 `claude/13th-age-builder-notes` of `lucd20-personal`, not on its `main` (which deploys). Smaller gaps: plainest
 reading, the GM can override.
+
+**Mockups** (2026-12-30, `docs/mockups/13a-builder-*.html` / `.png`): `13a-builder-guided` (A: step list, one step
+in the middle, live hero on the right; dwarf fighter with Flexible Attack) and `13a-builder-sheet` (B: the sheet with
+numbered glowing slots and a picker beside it; human paladin with Evil Way). Recommended: A, with B's full text on
+every choice, "Needs / Changes" lines, and the name at the start instead of at Review. Waiting for the owner's pick.

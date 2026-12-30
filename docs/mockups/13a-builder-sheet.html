@@ -1,0 +1,795 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>13th Age 2e character builder, direction B: build on the sheet (mockup)</title>
+<link rel="stylesheet" href="13a-base.css">
+<style>
+/* ---------- page ---------- */
+h1.page { margin: 0 0 4px; font: 22px "Almendra SC", serif; color: #f0e2c0; letter-spacing: .03em; }
+p.lead { margin: 0 0 18px; color: #c8c8c8; max-width: 1900px; font: 13px/1.45 "Sofia Sans Condensed", sans-serif; }
+.grid { display: grid; grid-template-columns: repeat(3, 1000px); gap: 22px 24px; align-items: start; }
+.cell .mock-note { max-width: 1000px; margin: 6px 0 0; }
+.cell .mock-label { font-size: 12px; color: #e4d9bd; }
+.row2 { display: flex; gap: 20px; align-items: flex-start; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+/* ---------- Foundry V14 window stand-in (as 13a-sheet-rail) ---------- */
+.win { width: 1000px; height: 720px; display: flex; flex-direction: column; border: 1px solid #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 14px #000b; box-sizing: border-box; }
+.win.w820 { width: 820px; }
+.win-h { flex: none; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 600 13.5px/1 var(--l13a-f-ui); background: #DCD6CA; color: #1d1a16; border-bottom: 1px solid #A89F8C; }
+.theme-dark .win-h, .win.theme-dark .win-h { background: color-mix(in srgb, var(--l13a-paper) 55%, #000); color: var(--l13a-ink); border-bottom-color: var(--l13a-line); }
+.win-h .ttl { flex: 1; white-space: nowrap; }
+.win-h .ctl { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; border: 0; background: transparent; color: inherit; font: 700 16px/1 sans-serif; }
+.band { flex: none; height: 6px; background-color: var(--l13a-plum); background-image: radial-gradient(circle at 3px 3px, #ffffff14 0 2px, transparent 2.5px), radial-gradient(circle at 9px 3px, #0000001a 0 1.5px, transparent 2px); background-size: 12px 6px; }
+.theme-dark .band { height: 8px; border-bottom: 1px solid var(--l13a-gold);
+  background-image: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--l13a-navy) 55%, transparent) 0 .9px, transparent 1.4px),
+    linear-gradient(45deg, transparent 44%, color-mix(in srgb, var(--l13a-navy) 34%, transparent) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, color-mix(in srgb, var(--l13a-navy) 34%, transparent) 44% 56%, transparent 56%),
+    linear-gradient(#0000 0 50%, #00000026 50% 100%);
+  background-size: 8px 8px, 8px 8px, 8px 8px, 100% 100%; background-position: 4px 0, 0 0, 0 0, 0 0; }
+.l13a { --shape: var(--l13a-navy); --focus: #1F4F99; --glow: color-mix(in srgb, var(--l13a-crit) 38%, transparent); }
+.l13a.theme-dark { --focus: #C9B6F0; --glow: color-mix(in srgb, var(--l13a-crit) 30%, transparent); }
+
+/* ---------- builder frame: sheet | panel, footer ---------- */
+.main { flex: 1; min-height: 0; display: grid; grid-template-columns: 500px 1fr; }
+.w820 .main { grid-template-columns: 400px 1fr; }
+.sheet { min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--l13a-muted); }
+.hdr { flex: none; min-height: 96px; box-sizing: border-box; display: grid; grid-template-columns: 90px 1fr auto; gap: 10px; align-items: center; padding: 6px 10px 6px 10px; border-bottom: 1px solid var(--l13a-line); }
+.portrait { position: relative; width: 84px; height: 84px; padding: 2px; border: 1px solid var(--l13a-gold); background: var(--l13a-paper); box-sizing: content-box; }
+.portrait svg { display: block; }
+.portrait.empty { border-style: dashed; border-color: var(--l13a-muted); }
+.portrait .art { position: absolute; left: 2px; right: 2px; bottom: 2px; padding: 2px 0; text-align: center; font: 600 9px/1 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; background: color-mix(in srgb, var(--l13a-paper) 86%, transparent); color: var(--l13a-ink); }
+.who { min-width: 0; display: grid; gap: 4px; }
+.who .nm { justify-self: start; font: 21px/1.05 var(--l13a-f-head); color: var(--l13a-ink); -webkit-text-stroke: .025em currentColor; letter-spacing: .02em; display: flex; align-items: center; gap: 7px; }
+.who .nm.plh { color: var(--l13a-muted); -webkit-text-stroke: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.out { font: italic 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-ink); }
+.out .lbl { font: 600 9.5px/1 var(--l13a-f-ui); font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--l13a-gold); margin-right: 5px; }
+.lvl { position: relative; width: 46px; height: 46px; margin-bottom: 10px; }
+.lvl b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 20px/1 var(--l13a-f-ui); color: var(--l13a-ink); }
+.lvl small { position: absolute; left: 0; right: 0; bottom: -11px; text-align: center; font: 600 9.5px/1 var(--l13a-f-ui); color: var(--l13a-muted); text-transform: uppercase; letter-spacing: .06em; }
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px 1fr; }
+.w820 .body { grid-template-columns: 196px 1fr; } .w820 .hdr { grid-template-columns: 62px 1fr auto; } .w820 .hdr .portrait { width: 56px; height: 56px; } .w820 .hdr .portrait svg { width: 56px; height: 56px; } .w820 .hdr .portrait .art { display: none; } .w820 .foot .prog { display: none; }
+.rail { border-right: 1px solid var(--l13a-line); padding: 8px 9px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.pane { min-width: 0; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+.panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--l13a-card); position: relative; }
+.foot { flex: none; height: 46px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-top: 1px solid var(--l13a-muted); background: var(--l13a-paper-2); }
+
+/* ---------- status badge: the slot number ---------- */
+.sb { flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; display: inline-grid; place-items: center; font: 700 11px/1 var(--l13a-f-ui); font-style: normal; letter-spacing: 0; -webkit-text-stroke: 0; }
+.sb.open { background: var(--l13a-crit); color: var(--l13a-on-crit); box-shadow: 0 0 0 3px var(--glow); }
+.sb.done { border: 1.5px solid var(--shape); color: var(--l13a-ink); }
+.sb.wait { border: 1.5px dashed var(--l13a-muted); color: var(--l13a-ink); }
+.sb.look { background: var(--l13a-crimson); color: var(--l13a-paper); }
+.sb.none { border: 1px dotted var(--l13a-muted); color: var(--l13a-muted); }
+.stx { display: inline-flex; align-items: center; gap: 3px; font: 700 10px/1 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.stx.done { color: var(--l13a-hit); } .stx.wait { color: var(--l13a-muted); } .stx.look { color: var(--l13a-crimson); } .stx.open { color: var(--l13a-ink); } .stx.none { color: var(--l13a-muted); }
+
+/* ---------- slots on the sheet ---------- */
+.slot { display: flex; align-items: center; gap: 6px; text-align: left; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--l13a-ink); padding: 2px 4px; position: relative; }
+.slot.open { border: 1.5px dashed var(--l13a-gold-rule); box-shadow: 0 0 0 3px var(--glow); background: color-mix(in srgb, var(--l13a-crit) 9%, var(--l13a-paper)); }
+.slot.look { border: 1.5px solid var(--l13a-crimson); }
+.slot.act { background: var(--l13a-paper-2); border: 1.5px solid var(--l13a-ink); box-shadow: none; }
+.slot.act::after { content: ""; position: absolute; right: -7px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left-color: var(--l13a-ink); border-right: 0; }
+.hdr .slot.act::after { display: none; }
+.slot.focus, .focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chip { font: 600 12.5px/1.15 var(--l13a-f-ui); min-height: 22px; box-sizing: border-box; }
+.chip .plh { color: var(--l13a-ink); font-weight: 500; }
+.outslot { width: 100%; box-sizing: border-box; align-items: flex-start; }
+.outslot .sb { margin-top: 0; }
+/* a section that is a slot: title row + its rows */
+.sec { border: 1.5px solid transparent; border-radius: 3px; padding: 1px 4px 2px; position: relative; }
+.sec.open { border: 1.5px dashed var(--l13a-gold-rule); box-shadow: 0 0 0 3px var(--glow); background: color-mix(in srgb, var(--l13a-crit) 9%, var(--l13a-paper)); }
+.sec.look { border: 1.5px solid var(--l13a-crimson); }
+.sec.act { background: var(--l13a-paper-2); border: 1.5px solid var(--l13a-ink); box-shadow: none; }
+.sec.act::after { content: ""; position: absolute; right: -7px; top: 13px; margin-top: -6px; border: 6px solid transparent; border-left-color: var(--l13a-ink); border-right: 0; z-index: 2; }
+.rail .sec.act::after { display: none; }
+.sech { width: 100%; display: flex; align-items: center; gap: 6px; height: 23px; border: 0; border-bottom: 1.5px solid var(--l13a-gold-rule); background: transparent; padding: 0; color: var(--l13a-ink); text-align: left; }
+.sech .gn { font: 14px/1 var(--l13a-f-head); letter-spacing: .03em; }
+.sech .r { margin-left: auto; }
+.sec.none .sech { border-bottom-color: var(--l13a-line); }
+.hint { font: 12.5px/1.3 var(--l13a-f-body); color: var(--l13a-muted); padding: 3px 0 0; font-style: italic; }
+.prow { display: flex; align-items: baseline; gap: 6px; min-height: 17px; padding: 2px 0 1px; border-bottom: 1px solid var(--l13a-line); font: 600 12.5px/1.2 var(--l13a-f-body); }
+.prow:last-child { border-bottom: 0; }
+.prow .s { font: 500 11.5px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+.prow .rt { margin-left: auto; font: 600 11.5px/1.2 var(--l13a-f-ui); color: var(--l13a-ink); white-space: nowrap; text-align: right; }
+.prow.empty { font: italic 400 12.5px/1.2 var(--l13a-f-body); color: var(--l13a-muted); }
+.prow.empty::before { content: ""; width: 9px; height: 9px; border: 1.5px dashed var(--l13a-muted); box-sizing: border-box; align-self: center; flex: none; }
+.cr { color: var(--l13a-crimson); font-weight: 700; font-family: var(--l13a-f-ui); }
+.st { display: flex; align-items: center; gap: 6px; font: 13px/1 var(--l13a-f-head); color: var(--l13a-gold); letter-spacing: .06em; margin: 1px 0 2px; white-space: nowrap; }
+.st::before, .st::after { content: ""; flex: 1; height: 8px; min-width: 10px; background: var(--l13a-gold-rule);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat, linear-gradient(#000, #000) 7px 4px / calc(100% - 7px) 1px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M8 4.5H4.4C2 4.5 1 3 1.6 1.9 2.2.9 3.9 1.1 4 2.3 4.1 3.2 3.1 3.4 2.7 2.9'/%3E%3C/svg%3E") left center / 8px 8px no-repeat, linear-gradient(#000, #000) 7px 4px / calc(100% - 7px) 1px no-repeat; }
+.st::after { transform: scaleX(-1); }
+button.st { width: 100%; border: 0; background: transparent; padding: 0; }
+.lab { font: 600 10.5px/1 var(--l13a-f-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--l13a-muted); }
+
+/* ---------- rail numbers (as the approved sheet) ---------- */
+.hp-top { display: flex; align-items: baseline; gap: 6px; }
+.hp-top .big { font: 500 26px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
+.hp-sub { font: 500 11px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+.hp-sub b { color: var(--l13a-ink); font-weight: 600; }
+.mk { font: 700 10.5px/1 var(--l13a-f-ui); color: var(--l13a-hit); white-space: nowrap; }
+.mk.q { color: var(--l13a-crimson); }
+.rec { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
+.pips { display: inline-flex; gap: 3px; align-items: center; }
+.sq { width: 11px; height: 11px; border: 1.5px solid var(--shape); box-sizing: border-box; }
+.sq.on { background: var(--shape); }
+.sq.ghost { border-style: dashed; border-color: var(--l13a-muted); }
+.rdie { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--l13a-ink); padding: 0; }
+.rdie .c { width: 30px; height: 30px; border: 1.5px solid var(--shape); border-radius: 50%; display: grid; place-items: center; text-align: center; line-height: .9; }
+.rdie .c b { font: 600 13px/1 var(--l13a-f-ui); display: block; }
+.rdie .c small { font: 600 7.5px/1 var(--l13a-f-ui); text-transform: uppercase; color: var(--l13a-muted); display: block; }
+.rdie .f { font: 500 12px/1.1 var(--l13a-f-ui); text-align: left; }
+.defs { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2px; position: relative; }
+.shield { position: relative; display: grid; justify-items: center; gap: 2px; border: 0; background: transparent; padding: 0; color: var(--l13a-ink); }
+.shield .v { position: absolute; left: 0; right: 0; top: 9px; text-align: center; font: 500 18px/1 var(--l13a-f-ui); color: var(--l13a-ink); font-variant-numeric: tabular-nums; }
+.shield.ac .v { font-size: 22px; top: 11px; }
+.shield .v.plh, .init .c.plh { color: var(--l13a-muted); }
+.shield .mk { position: absolute; right: -9px; top: -4px; }
+.shield.asm .lab { border-bottom: 1px dotted var(--l13a-muted); padding-bottom: 1px; }
+.init { display: grid; justify-items: center; gap: 2px; border: 0; background: transparent; padding: 0; color: var(--l13a-ink); }
+.init .c { width: 34px; height: 34px; border: 1.5px solid var(--shape); border-radius: 50%; display: grid; place-items: center; font: 500 16px/1 var(--l13a-f-ui); margin-bottom: 7px; }
+.asmnote { font: 500 10.5px/1.25 var(--l13a-f-ui); color: var(--l13a-muted); margin-top: -3px; }
+.abil { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 0; margin-top: 4px; }
+.ab { position: relative; display: grid; justify-items: center; color: var(--l13a-ink); }
+.ab .md { position: relative; width: 40px; height: 40px; }
+.ab .md b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 17px/1 var(--l13a-f-ui); }
+.ab .sc { position: absolute; left: 7px; top: -1px; min-width: 15px; height: 13px; padding: 0 1px; box-sizing: border-box; display: grid; place-items: center; font: 600 9.5px/1 var(--l13a-f-ui); background: var(--l13a-paper); border: 1px solid var(--shape); color: var(--l13a-ink); }
+.ab .k { font: 600 10px/1 var(--l13a-f-ui); letter-spacing: .06em; color: var(--l13a-muted); margin-top: 1px; }
+.ab.plh .md b { color: var(--l13a-muted); }
+.brk { grid-column: 1 / -1; position: relative; height: 13px; margin: 4px 6px 4px; }
+.brk::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 4px; border: 1px solid var(--shape); border-top: 0; }
+.brk span { position: absolute; left: -2px; top: -1px; padding: 0 3px; background: var(--l13a-paper); font: 700 10px/1 var(--l13a-f-ui); color: var(--shape); letter-spacing: .06em; }
+.sec.open .brk span { background: color-mix(in srgb, var(--l13a-crit) 9%, var(--l13a-paper)); } .sec.act .brk span, .sec.act .ab .sc { background: var(--l13a-paper-2); }
+.brk i { position: absolute; top: 3.5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--shape); }
+.icons { display: grid; gap: 2px; margin-top: 3px; }
+.ic { display: flex; align-items: center; gap: 5px; min-height: 22px; border-bottom: 1px solid var(--l13a-line); font: 14px/1.1 var(--l13a-f-body); color: var(--l13a-ink); }
+.ic:last-child { border-bottom: 0; }
+.med { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--l13a-gold); display: grid; place-items: center; color: var(--l13a-gold); flex: none; }
+.rel { font: 700 12px/1 var(--l13a-f-ui); width: 9px; text-align: center; }
+.rel.p { color: var(--l13a-hit); } .rel.c { color: var(--l13a-gold); } .rel.n { color: var(--l13a-miss); }
+.ic .dd { margin-left: auto; display: inline-flex; gap: 2px; }
+.d6 { width: 10px; height: 10px; border: 1.3px solid var(--l13a-gold); box-sizing: border-box; border-radius: 1.5px; background: var(--l13a-gold); }
+.d6.off { background: transparent; border-color: var(--l13a-muted); }
+
+/* "why" breakdown */
+.why { position: absolute; z-index: 5; width: 192px; padding: 7px 9px 8px; background: var(--l13a-card); border: 1px solid var(--l13a-muted); border-radius: 3px; box-shadow: 0 2px 8px #0006; font: 500 12px/1.3 var(--l13a-f-ui); color: var(--l13a-ink); }
+.why h5 { margin: 0 0 4px; font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-muted); }
+.why .wr { display: flex; gap: 8px; justify-content: space-between; padding: 1px 0; }
+.why .wr b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.why .wr.tot { border-top: 1px solid var(--l13a-muted); margin-top: 3px; padding-top: 3px; font-weight: 700; }
+.why .new { color: var(--l13a-hit); }
+.why::before { content: ""; position: absolute; left: var(--ax, 40px); top: -6px; width: 10px; height: 10px; background: var(--l13a-card); border: 1px solid var(--l13a-muted); border-right: 0; border-bottom: 0; transform: rotate(45deg); }
+
+/* ---------- panel ---------- */
+.ph { flex: none; padding: 8px 14px 7px; border-bottom: 1.5px solid var(--l13a-gold-rule); display: grid; gap: 4px; }
+.ph .t { display: flex; align-items: center; gap: 8px; }
+.ph .t h3 { margin: 0; font: 19px/1 var(--l13a-f-head); letter-spacing: .03em; color: var(--l13a-ink); font-weight: 400; }
+.ph .t .cnt { margin-left: auto; font: 700 11.5px/1 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--l13a-ink); }
+.ph .t .x { width: 22px; height: 22px; border: 1px solid var(--l13a-muted); border-radius: 3px; background: transparent; color: var(--l13a-ink); font: 700 14px/1 sans-serif; padding: 0; }
+.ph p { margin: 0; font: 13.5px/1.3 var(--l13a-f-body); color: var(--l13a-ink); }
+.pb { flex: 1; min-height: 0; padding: 7px 14px 8px; display: flex; flex-direction: column; gap: 4px; font: 13px/1.3 var(--l13a-f-body); color: var(--l13a-ink); }
+.pb p { margin: 0; }
+.gt { font: 700 10.5px/1 var(--l13a-f-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--l13a-gold); margin: 4px 0 0; display: flex; align-items: baseline; gap: 8px; }
+.gt .cnt { margin-left: auto; color: var(--l13a-ink); }
+.gt small { font: 500 11px/1 var(--l13a-f-ui); text-transform: none; letter-spacing: 0; color: var(--l13a-muted); }
+/* a choice */
+.op { display: grid; grid-template-columns: 16px 1fr; column-gap: 8px; padding: 3px 8px 3px 6px; border: 1px solid var(--l13a-line); border-left: 3px solid var(--l13a-line); background: var(--l13a-card); border-radius: 2px; }
+.op.on { border-color: var(--l13a-gold-rule); border-left-color: var(--l13a-gold-rule); background: color-mix(in srgb, var(--l13a-crit) 15%, var(--l13a-card)); }
+.op.off { border-style: dashed; }
+.op.off .nm, .op.off .tx { color: var(--l13a-muted); }
+.tick { width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid var(--shape); border-radius: 2px; margin-top: 2px; display: grid; place-items: center; color: var(--l13a-paper); }
+.tick.r { border-radius: 50%; }
+.op.on .tick { background: var(--shape); }
+.op.on .tick.r { background: transparent; box-shadow: inset 0 0 0 2.5px var(--l13a-card), inset 0 0 0 8px var(--shape); }
+.op.off .tick { border: 0; color: var(--l13a-muted); }
+.op.inc .tick { border: 0; color: var(--l13a-hit); }
+.oh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.oh .nm { font: 600 13.5px/1.2 var(--l13a-f-body); color: var(--l13a-ink); }
+.oh .mt { font: 500 11.5px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+.oh .rt { margin-left: auto; font: 700 10px/1.2 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--l13a-ink); white-space: nowrap; }
+.tx { font: 13px/1.25 var(--l13a-f-body); color: var(--l13a-ink); }
+.tx.clip { max-height: 2lh; overflow: hidden; -webkit-mask-image: linear-gradient(#000 50%, transparent 98%); mask-image: linear-gradient(#000 50%, transparent 98%); position: relative; }
+.more { font: 600 10.5px/1 var(--l13a-f-ui); color: var(--l13a-link); border: 0; background: transparent; padding: 0; text-transform: uppercase; letter-spacing: .05em; }
+.xr { display: grid; grid-template-columns: 58px 1fr; gap: 6px; margin-top: 2px; font: 500 12px/1.3 var(--l13a-f-ui); color: var(--l13a-ink); }
+.xr .xl { font: 700 10px/1.55 var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-muted); }
+.xr.need .xl, .xr.need b { color: var(--l13a-crimson); }
+.xr.ok .xl, .xr.ok b { color: var(--l13a-hit); }
+.term { border-bottom: 1px dotted var(--l13a-muted); cursor: help; }
+.ban { display: grid; grid-template-columns: 18px 1fr; gap: 8px; padding: 6px 9px; border: 1px solid var(--l13a-muted); border-left: 4px solid var(--l13a-muted); border-radius: 2px; background: var(--l13a-paper-2); font: 500 12.5px/1.3 var(--l13a-f-ui); color: var(--l13a-ink); }
+.ban.ok { border-left-color: var(--l13a-hit); } .ban.ok svg { color: var(--l13a-hit); }
+.ban.bad { border-left-color: var(--l13a-crimson); } .ban.bad svg { color: var(--l13a-crimson); }
+.ban.wait svg { color: var(--l13a-muted); }
+.ban b { font-weight: 700; }
+.btn { height: 28px; padding: 0 11px; border: 1px solid var(--l13a-muted); border-radius: 3px; background: var(--l13a-card); color: var(--l13a-ink); font: 700 11.5px/1 var(--l13a-f-ui); letter-spacing: .05em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.btn.pri { background: var(--l13a-plum); border-color: var(--l13a-plum); color: var(--l13a-on-band); }
+.theme-dark .btn.pri { border-color: var(--l13a-gold); }
+.btn.dis { border-style: dashed; background: transparent; color: var(--l13a-muted); cursor: not-allowed; }
+.btn.sm { height: 22px; padding: 0 7px; font-size: 10.5px; }
+.lnk { color: var(--l13a-link); font: 600 12px/1.2 var(--l13a-f-ui); border: 0; background: transparent; padding: 0; text-decoration: underline; }
+.fld { height: 26px; box-sizing: border-box; border: 1px solid var(--l13a-muted); border-radius: 3px; background: var(--l13a-paper); color: var(--l13a-ink); padding: 0 7px; font: 14px/24px var(--l13a-f-body); display: flex; align-items: center; min-width: 0; }
+.fld.phd { color: var(--l13a-muted); font-style: italic; }
+.fld.area { height: auto; padding: 6px 8px; font: italic 14.5px/1.35 var(--l13a-f-body); display: block; }
+.fld .car { margin-left: auto; color: var(--l13a-muted); font: 10px/1 var(--l13a-f-ui); padding-left: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--l13a-muted); border-radius: 3px; overflow: hidden; }
+.seg span { padding: 4px 8px; font: 600 11.5px/1.1 var(--l13a-f-ui); color: var(--l13a-ink); border-left: 1px solid var(--l13a-muted); background: var(--l13a-card); white-space: nowrap; }
+.seg span:first-child { border-left: 0; }
+.seg span.on { background: var(--shape); color: var(--l13a-paper); }
+/* trail */
+.trail { display: flex; align-items: center; gap: 5px; }
+.trail .sb { width: 20px; height: 20px; } .trail button.sb.done, .trail button.sb.wait, .trail button.sb.none { background: transparent; } .trail button.sb.open, .trail button.sb.look { border: 0; }
+.trail .sb.open { box-shadow: none; }
+.trail .cur { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border: 1.5px solid var(--l13a-ink); border-radius: 12px; font: 700 11.5px/1 var(--l13a-f-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--l13a-ink); background: var(--l13a-paper); }
+.foot .sp { flex: 1; }
+.foot .prog { font: 600 11.5px/1 var(--l13a-f-ui); color: var(--l13a-ink); white-space: nowrap; }
+
+/* tables in panels */
+.tb { display: grid; align-items: center; column-gap: 8px; row-gap: 0; }
+.tb > * { padding: 4px 0; border-bottom: 1px solid var(--l13a-line); min-height: 20px; display: flex; align-items: center; }
+.tb .th { font: 700 10px/1 var(--l13a-f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--l13a-muted); min-height: 0; padding: 2px 0 4px; }
+.tb .n { font: 600 14px/1.1 var(--l13a-f-body); }
+.tb .u { font: 500 12px/1.2 var(--l13a-f-ui); color: var(--l13a-muted); }
+.tb .num { font: 600 15px/1 var(--l13a-f-ui); font-variant-numeric: tabular-nums; justify-content: center; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font: 500 12.5px/1.35 var(--l13a-f-ui); }
+.kv b { font-weight: 700; white-space: nowrap; }
+.kv span { color: var(--l13a-ink); }
+.kv .eq { color: var(--l13a-muted); }
+.tiles { display: grid; gap: 4px; }
+.tile { height: 26px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 7px; border: 1px solid var(--l13a-muted); border-radius: 3px; background: var(--l13a-card); font: 600 13.5px/1 var(--l13a-f-body); color: var(--l13a-ink); }
+.tile.on { background: var(--shape); border-color: var(--shape); color: var(--l13a-paper); }
+.art { flex: none; width: 30px; height: 30px; border: 1px dashed var(--l13a-muted); display: grid; place-items: center; color: var(--l13a-muted); grid-row: span 2; }
+.opc { grid-template-columns: 16px 30px 1fr; }
+.stp { display: inline-flex; align-items: center; gap: 3px; }
+.stp .sq { width: 13px; height: 13px; }
+.stp button { width: 18px; height: 18px; padding: 0; border: 1px solid var(--l13a-muted); border-radius: 3px; background: var(--l13a-card); color: var(--l13a-ink); font: 700 12px/1 var(--l13a-f-ui); }
+.icrow { display: grid; grid-template-columns: 18px 128px 1fr auto auto; gap: 7px; align-items: center; min-height: 26px; border-bottom: 1px solid var(--l13a-line); font: 12px/1.2 var(--l13a-f-ui); }
+.icrow .n { font: 600 13.5px/1.1 var(--l13a-f-body); }
+.icrow .c { color: var(--l13a-muted); }
+.icrow.on { background: color-mix(in srgb, var(--l13a-crit) 15%, var(--l13a-card)); box-shadow: -6px 0 0 color-mix(in srgb, var(--l13a-crit) 15%, var(--l13a-card)), 6px 0 0 color-mix(in srgb, var(--l13a-crit) 15%, var(--l13a-card)); }
+.icx { padding: 3px 0 5px 25px; border-bottom: 1px solid var(--l13a-line); font: 12.5px/1.3 var(--l13a-f-body); background: color-mix(in srgb, var(--l13a-crit) 15%, var(--l13a-card)); box-shadow: -6px 0 0 color-mix(in srgb, var(--l13a-crit) 15%, var(--l13a-card)), 6px 0 0 color-mix(in srgb, var(--l13a-crit) 15%, var(--l13a-card)); }
+.rvl { display: grid; grid-template-columns: 20px 92px 1fr auto; gap: 7px; align-items: baseline; padding: 2px 0; border-bottom: 1px solid var(--l13a-line); font: 13px/1.2 var(--l13a-f-body); }
+.rvl .k { font: 600 12px/1.2 var(--l13a-f-ui); }
+.rvl .sb { align-self: center; }
+
+/* ---------- Foundry sidebar stand-in ---------- */
+.sbar { width: 300px; border: 1px solid #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 14px #000b; font: 14px/1.2 "Sofia Sans Condensed", sans-serif; --bg: #E9E4D8; --fg: #1d1a16; --mut: #5c5548; --ln: #A89F8C; --ctl: #F7F3EA; background: var(--bg); color: var(--fg); }
+.sbar.dk { --bg: #1b1a1f; --fg: #EDE6D8; --mut: #B4AC9C; --ln: #45424c; --ctl: #2a2830; }
+.sbar .tabs { display: flex; gap: 2px; padding: 5px 6px; border-bottom: 1px solid var(--ln); }
+.sbar .tabs i { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 4px; color: var(--mut); font-style: normal; }
+.sbar .tabs i.on { background: var(--ctl); color: var(--fg); box-shadow: inset 0 0 0 1px var(--ln); }
+.sbar .dh { padding: 8px; display: grid; gap: 6px; border-bottom: 1px solid var(--ln); }
+.sbar .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sbar .fb { height: 30px; border: 1px solid var(--ln); border-radius: 4px; background: var(--ctl); color: var(--fg); font: 600 13.5px/1 "Sofia Sans Condensed", sans-serif; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sbar .fb.ours { background: #5B2D51; border-color: #5B2D51; color: #FFF8EC; }
+.sbar.dk .fb.ours { border-color: #D4B062; }
+.sbar .cont { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 5px 7px; border: 1.5px dashed #977219; border-radius: 4px; background: var(--ctl); text-align: left; color: var(--fg); }
+.sbar.dk .cont { border-color: #D4B062; }
+.sbar .cont b { display: block; font: 600 13.5px/1.15 "Sofia Sans Condensed", sans-serif; }
+.sbar .cont small { display: block; font: 500 12px/1.2 "Sofia Sans Condensed", sans-serif; color: var(--mut); }
+.sbar .cont .go { font: 700 11px/1 "Sofia Sans Condensed", sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.sbar .srch { height: 28px; border: 1px solid var(--ln); border-radius: 4px; background: var(--ctl); color: var(--mut); padding: 0 8px; display: flex; align-items: center; font-size: 13px; }
+.sbar .fold { padding: 6px 8px; font: 600 13.5px/1 "Sofia Sans Condensed", sans-serif; background: color-mix(in srgb, var(--fg) 9%, var(--bg)); border-bottom: 1px solid var(--ln); display: flex; gap: 6px; align-items: center; }
+.sbar .ent { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--ln); }
+.sbar .th { width: 40px; height: 40px; background: color-mix(in srgb, var(--fg) 14%, var(--bg)); display: grid; place-items: center; color: var(--mut); }
+.sbar .ent.unf .th { background: transparent; border: 1.5px dashed var(--mut); box-sizing: border-box; }
+.sbar .ent small { display: block; color: var(--mut); font-size: 12px; margin-top: 2px; }
+.sbar .ent .go { font: 700 11px/1 "Sofia Sans Condensed", sans-serif; letter-spacing: .05em; text-transform: uppercase; border: 1px solid var(--ln); border-radius: 3px; padding: 5px 7px; background: var(--ctl); color: var(--fg); }
+.sbar .pad { height: 34px; }
+.sidecap { font: 12px/1.45 "Sofia Sans Condensed", sans-serif; color: #ccc; max-width: 330px; }
+.sidecap b { color: #e4d9bd; }
+</style></head>
+<body class="mock">
+<h1 class="page">13th Age 2e character builder, direction B: build on the sheet</h1>
+<p class="lead">The hero's sheet is the builder. Every choice is a numbered slot on the sheet (1 Class to 11 Review); an open slot glows, a click opens its choices in the panel beside the sheet, and Next always goes to the next open slot. The left half is the approved sheet (13a-sheet-rail): same header, rail and shapes, so the numbers a player watches while building are in the place they will stay. One example hero through every screen: Kessa Thorne, human paladin, level 1 (name and One Unique Thing are ours). Names, counts and numbers are from the 2e Heroes' Handbook notes; effects are in our own short words. Portraits and class or kin pictures are neutral stand-ins: the dashed frames are where art from the owner's module loads at runtime. Window 1000 × 720; screen 15 is 820 wide; screens 6 and 18 are dark.</p>
+<div id="out" class="grid"></div>
+
+<script>
+/* ===== SVG kit (shapes as in 13a-sheet-rail) ===== */
+const starPts = (cx, cy, R, r, n = 8) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, d = i % 2 ? r : R; return `${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`; }).join(" ");
+const star8 = (s = 46) => `<svg width="${s}" height="${s}" viewBox="0 0 46 46"><polygon points="${starPts(23, 23, 22, 17.5)}" fill="none" stroke="var(--shape)" stroke-width="1.5"/></svg>`;
+const shieldSvg = (w, dash) => { const h = Math.round(w * 1.14); return `<svg width="${w}" height="${h}" viewBox="0 0 40 46"><path d="M3 3.5 Q20 0.5 37 3.5 V20 C37 33 29 40 20 44.5 C11 40 3 33 3 20 Z" fill="none" stroke="${dash ? "var(--l13a-muted)" : "var(--shape)"}" stroke-width="${(1.5 * 40 / w).toFixed(2)}" ${dash ? 'stroke-dasharray="3 2.5"' : ""}/></svg>`; };
+const medal = dash => { const pts = []; for (let i = 0; i < 96; i++) { const a = 2 * Math.PI * i / 96; const dd = [45, 135, 225, 315].map(x => Math.abs(((a * 180 / Math.PI - x + 540) % 360) - 180)); const m = Math.min(...dd); const r = m < 7 ? 17.5 - (7 - m) * 0.45 : 17.5; pts.push(`${(20 + r * Math.cos(a)).toFixed(2)},${(20 + r * Math.sin(a)).toFixed(2)}`); } return `<svg width="40" height="40" viewBox="0 0 40 40"><polygon points="${pts.join(" ")}" fill="none" stroke="${dash ? "var(--l13a-muted)" : "var(--shape)"}" stroke-width="1.5" ${dash ? 'stroke-dasharray="3 2.5"' : ""}/></svg>`; };
+const G = {
+  user: `<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 15c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5z"/></svg>`,
+  check: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2.5 8.5l3.8 3.8L13.5 4"/></svg>`,
+  hour: `<svg width="10" height="11" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 1.5h10M2 14.5h10M3.5 1.5c0 4 3.5 4.5 3.5 6.5S3.5 10.5 3.5 14.5M10.5 1.5c0 4-3.5 4.5-3.5 6.5s3.5 2.5 3.5 6.5"/></svg>`,
+  flag: `<svg width="10" height="11" viewBox="0 0 14 16" fill="currentColor"><path d="M2 1h1.6v14H2zM4.6 2h7.9l-2.2 3 2.2 3H4.6z"/></svg>`,
+  lock: `<svg width="12" height="13" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="10" height="7.5" rx="1"/><path d="M4.3 7V4.7a2.7 2.7 0 0 1 5.4 0V7"/></svg>`,
+  info: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.6"/><path d="M8 7.2v4.3M8 4.3v1.3" stroke-width="1.8"/></svg>`,
+  okc: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.6"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" stroke-width="1.8"/></svg>`,
+  warn: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.8l6.6 12H1.4z" stroke-linejoin="round"/><path d="M8 6.3v3.6M8 11.4v1.2" stroke-width="1.8"/></svg>`,
+  arrow: `<svg width="12" height="10" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6h13M9.5 1.5L14 6l-4.5 4.5"/></svg>`,
+  hat: `<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l2 2.2 2.8.3-.9 2.6 1.3 2.5-2.7.8L9.2 12 8 9.6 6.8 12 5.5 9.4l-2.7-.8 1.3-2.5-.9-2.6L6 3.2z" opacity="0"/><path d="M3 14.5h10v-1.6H3zM4 12h8l-1-6.2L8 1.5 5 5.8z"/></svg>`,
+  plus: `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 2v12M2 8h12"/></svg>`,
+  sil: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5.4" r="3"/><path d="M2.2 15c.3-3.6 2.6-5.3 5.8-5.3s5.5 1.7 5.8 5.3z"/></svg>`,
+};
+const ICONSYM = {
+  crusader: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M6.7 1h2.6v4.2H14v2.6H9.3V15H6.7V7.8H2V5.2h4.7z"/></svg>`,
+  wyrm: `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13V5l3 3 3-5 3 5 3-3v8z"/></svg>`,
+  dot: `<svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><polygon points="${starPts(8, 8, 7.5, 3, 4)}"/></svg>`,
+};
+const portrait = (theme, s = 84) => { const dk = theme === "dark"; return `<svg width="${s}" height="${s}" viewBox="0 0 84 84"><rect width="84" height="84" fill="${dk ? "#33262f" : "#DCCDB0"}"/><circle cx="42" cy="34" r="15" fill="${dk ? "#8f7f89" : "#7a6a55"}"/><path d="M12 84c2-20 14-29 30-29s28 9 30 29z" fill="${dk ? "#8f7f89" : "#7a6a55"}"/></svg>`; };
+
+/* ===== the rules this mockup needs (level 1 paladin), computed, not typed ===== */
+const NAMES = { 1: "Class", 2: "Kin", 3: "Abilities", 4: "Talents", 5: "Powers", 6: "Feats", 7: "One Unique Thing", 8: "Backgrounds", 9: "Icons", 10: "Gear", 11: "Review" };
+const ABK = ["str", "con", "dex", "int", "wis", "cha"];
+const mod = s => Math.floor((s - 10) / 2);
+const sg = n => (n >= 0 ? "+" : "−") + Math.abs(n);
+const mid = (a, b, c) => [a, b, c].sort((x, y) => x - y)[1];
+function calc(S) {
+  const o = { lvl: 1 };
+  if (S.sc) { o.sc = {}; o.m = {}; for (const k of ABK) { o.sc[k] = S.sc[k] + (S.plus2.includes(k) ? 2 : 0); o.m[k] = mod(o.sc[k]); } }
+  o.feats = S.feats || []; o.talents = S.talents || [];
+  o.featSlots = 1 + (S.kinPower === "Resourceful" ? 1 : 0);
+  o.assumed = !S.gear;
+  const armor = S.gear ? S.gear.armor : "heavy"; o.acBase = { none: 10, light: 12, heavy: 16 }[armor]; o.shield = S.gear && S.gear.shield ? 1 : 0;
+  if (S.cls && o.m) { const m = o.m;
+    o.hpCore = (8 + m.con) * 3; o.hpExtra = o.feats.includes("Toughness") ? 8 : 0; o.hp = o.hpCore + o.hpExtra;      // (base 8 + Con) × 3; Toughness: + class base hp
+    o.acMid = mid(m.con, m.cha, m.wis); o.ac = o.acBase + o.shield + o.acMid + 1;                                    // Blessing of Heaven: Cha in place of Dex
+    o.pdMid = mid(m.str, m.con, m.dex); o.pd = 10 + o.pdMid + 1;
+    o.mdMid = mid(m.int, m.wis, m.cha); o.md = 12 + o.mdMid + 1;
+    o.init = m.dex + 1; o.recN = 8; o.recF = `1d10${sg(m.con)}`; o.recAvg = 6 + m.con;                              // one d10 averages 5.5, rounded up
+    o.melee = m.str + 1; o.ranged = m.dex + 1;
+    o.smiteArc = m.cha + (o.talents.includes("Evil Way") ? 1 : 0); o.tod = m.cha + 1;
+  }
+  o.bgSum = (S.bgs || []).reduce((a, b) => a + b[1], 0);
+  o.icSum = (S.icons || []).reduce((a, b) => a + b[2], 0);
+  const evil = o.talents.includes("Evil Way"), evilOk = (S.icons || []).some(i => i[3] && i[1] !== "n" && i[2] > 0);
+  const st = {};
+  st[1] = S.cls ? "done" : "open";
+  st[2] = S.kin ? "done" : "open";
+  st[3] = S.sc ? "done" : "open";
+  st[4] = o.talents.length < 3 ? "open" : evil && !S.icons ? "wait" : evil && !evilOk ? "look" : "done";
+  st[5] = S.cls ? "none" : "open";
+  st[6] = o.feats.length > o.featSlots ? "look" : o.feats.length === o.featSlots ? "done" : "open";
+  st[7] = S.out ? "done" : "open";
+  st[8] = o.bgSum === 8 && S.bgs.length >= 2 ? "done" : "open";
+  st[9] = o.icSum === 3 ? "done" : "open";
+  st[10] = S.gear ? "done" : "open";
+  st[11] = S.name && [1, 2, 3, 4, 6, 7, 8, 9, 10].every(i => st[i] === "done") ? "done" : "open";
+  o.st = st; return o;
+}
+/* the example hero, one stage per step */
+const S0 = {};
+const S1 = { cls: "Paladin" };
+const S2 = { ...S1, kin: "Human", kinPower: "Resourceful" };
+const S3 = { ...S2, sc: { str: 17, con: 15, dex: 13, int: 10, wis: 12, cha: 14 }, plus2: ["str", "con"] };
+const S4 = { ...S3, talents: ["Bold", "Paladin's Challenge", "Evil Way"] };
+const S6 = { ...S4, feats: ["Paladin's Challenge", "Toughness"] };
+const OUT = "The Crusader released her from the oath. The oath has not released her.";
+const S7 = { ...S6, out: OUT };
+const S8 = { ...S7, bgs: [["Chaplain in the Crusader's siege camps", 4], ["Gravedigger's apprentice in Santa Cora", 2]] };
+const S9 = { ...S8, icons: [["The Crusader", "c", 2, true, "crusader"], ["The Great Gold Wyrm", "c", 1, false, "wyrm"]] };
+const S10 = { ...S9, gear: { armor: "heavy", shield: true, melee: ["Longsword", "1d8"], ranged: ["Light crossbow", "1d6"] } };
+const S11 = { ...S10, bgs: [...S8.bgs, ["Toll-bridge warden", 2]], name: "Kessa Thorne" };
+const SLOOK = { ...S11, kinPower: "Quick to Fight" };
+
+/* ===== sheet half ===== */
+const sb = (n, st) => `<i class="sb ${st}">${n}</i>`;
+const stx = (st, t) => st === "done" ? `<span class="stx done" title="Done">${G.check}</span>` : st === "wait" ? `<span class="stx wait">${G.hour}${t || "Waiting"}</span>` : st === "look" ? `<span class="stx look">${G.flag}${t || "Look again"}</span>` : st === "none" ? `<span class="stx none">${t || "No picks"}</span>` : `<span class="stx open">${t || ""}</span>`;
+const cls = (st, n, c) => `${st}${c.active === n ? " act" : ""}`;
+function header(S, o, c) {
+  const st = o.st;
+  return `<div class="hdr">
+    <div class="portrait${S.name ? "" : " empty"}">${portrait(c.theme)}<span class="art">${S.cls ? "class art" : "art"}</span></div><!-- actor.img; art from the owner's module loads here -->
+    <div class="who">
+      <button class="slot nm${S.name ? "" : " plh"} ${cls(st[11], 11, c)}" title="Review: name, portrait, a last check, and Create">${sb(11, st[11])}<span>${S.name || "New hero"}</span></button><!-- actor.name (step 11) -->
+      <div class="chips">
+        <button class="slot chip ${cls(st[1], 1, c)}" title="Class: what you do in a fight">${sb(1, st[1])}${S.cls || `<span class="plh">Class</span>`}</button><!-- system.details.class.value -->
+        <button class="slot chip ${cls(st[2], 2, c)}" title="Kin: your people, and one kin power">${sb(2, st[2])}${S.kin ? `${S.kin} · ${S.kinPower}` : `<span class="plh">Kin</span>`}</button><!-- system.details.race.value + kin power item -->
+      </div>
+      <button class="slot outslot ${cls(st[7], 7, c)}" title="One Unique Thing: one fact true of your hero only">${sb(7, st[7])}<span class="out">${S.out ? `<span class="lbl">One unique thing</span>${S.out}` : `<span class="lbl">One unique thing</span><span style="color:var(--l13a-muted)">one fact true of your hero only</span>`}</span></button><!-- system.details.out.value -->
+    </div>
+    <div class="lvl">${star8(46)}<b>1</b><small>Level</small></div>
+  </div>`;
+}
+function whyBox(kind, o, S) {
+  const m = o.m; const r = (a, b, x) => `<div class="wr${x ? " " + x : ""}"><span>${a}</span><b>${b}</b></div>`;
+  if (kind === "ac") return `<div class="why" style="left:0;top:70px;--ax:74px"><h5>Why AC ${o.ac}</h5>${r(`${S.gear.armor[0].toUpperCase() + S.gear.armor.slice(1)} armor, paladin`, o.acBase)}${r("Shield", "+1", "new")}${r(`Middle of Con ${sg(m.con)}, Cha ${sg(m.cha)}, Wis ${sg(m.wis)}`, sg(o.acMid))}${r("Level", "+1")}${r("Armor Class", o.ac, "tot")}<div style="margin-top:4px;color:var(--l13a-muted)">Blessing of Heaven: Charisma stands in for Dexterity (${sg(m.dex)}). Without it: ${o.acBase + o.shield + mid(m.con, m.dex, m.wis) + 1}.</div></div>`;
+  if (kind === "hp") return `<div class="why" style="left:0;top:52px;--ax:14px"><h5>Why ${o.hp} hit points</h5>${r("Paladin base", 8)}${r(`Constitution modifier`, sg(m.con))}${r("× 3 at level 1", o.hpCore)}${r("Toughness (feat)", "+8", "new")}${r("Hit points", o.hp, "tot")}${r("Staggered at half", Math.floor(o.hp / 2))}</div>`;
+  if (kind === "pd") return `<div class="why" style="left:0;top:70px;--ax:16px"><h5>Why PD ${o.pd}</h5>${r("Paladin base", 10)}${r(`Middle of Str ${sg(m.str)}, Con ${sg(m.con)}, Dex ${sg(m.dex)}`, sg(o.pdMid))}${r("Level", "+1")}${r("Physical Defense", o.pd, "tot")}<div style="margin-top:4px;color:var(--l13a-muted)">Middle means the second-best of the three, not the average.</div></div>`;
+  return "";
+}
+function rail(S, o, c) {
+  const st = o.st, has = !!o.m, ch = c.changed || {};
+  const mk = k => ch[k] ? `<span class="mk${ch[k] === "?" ? " q" : ""}" title="${ch[k] === "?" ? "May change: see the flagged slot" : "Changed by your last choice"}">${ch[k] === "?" ? "?" : "▲" + ch[k]}</span>` : "";
+  const base = S.cls;
+  const hpB = `<div style="position:relative">
+    <div class="hp-top"><span class="lab">Hit points</span></div>
+    <div class="hp-top" style="margin-top:2px"><button class="big" style="border:0;background:none;padding:0;cursor:pointer" title="Click a number to see why">${has ? o.hp : "—"}</button>${mk("hp")}<!-- system.attributes.hp.base 8, hp.extra (Toughness), hp.max derived -->
+      <span class="hp-sub" style="margin-left:auto">${has ? `staggered at <b>${Math.floor(o.hp / 2)}</b>` : base ? `(<b>8</b> + Con) × <b>3</b>` : "from class and Con"}</span></div>
+    ${c.why === "hp" ? whyBox("hp", o, S) : ""}
+  </div>`;
+  const rec = `<div class="rec">
+    <div><div class="lab" style="margin-bottom:4px">Recoveries</div><span class="pips">${Array.from({ length: 8 }, () => `<i class="sq ${base ? "on" : "ghost"}"></i>`).join("")}</span></div><!-- recoveries.base 8, recoveries.dice d10 -->
+    <span class="rdie"><span class="c"><span><small>${has ? "avg" : "die"}</small><b>${has ? o.recAvg : base ? "d10" : "—"}</b></span></span><span class="f">${has ? o.recF : base ? "1d10 + Con" : ""}</span></span>
+  </div>`;
+  const dv = (v, b) => has ? v : base ? b : "—";
+  const defs = `<div class="st">Defenses</div>
+  <div class="defs">
+    <button class="shield" title="Physical Defense: click to see why"><span class="v${has ? "" : " plh"}">${dv(o.pd, 10)}</span>${mk("pd")}${shieldSvg(36, !base)}<span class="lab">PD</span></button>
+    <button class="shield ac${o.assumed && base ? " asm" : ""}" title="Armor Class: click to see why"><span class="v${has ? "" : " plh"}">${dv(o.ac, 16)}</span>${mk("ac")}${shieldSvg(44, !base)}<span class="lab">AC</span></button>
+    <button class="shield" title="Mental Defense: click to see why"><span class="v${has ? "" : " plh"}">${dv(o.md, 12)}</span>${mk("md")}${shieldSvg(36, !base)}<span class="lab">MD</span></button>
+    <button class="init" title="Initiative: click to see why"><span class="c${has ? "" : " plh"}">${has ? sg(o.init) : "—"}</span><span class="lab">Init</span></button>
+    ${c.why && c.why !== "hp" ? whyBox(c.why, o, S) : ""}
+  </div>
+  ${base && !has ? `<div class="asmnote">Class bases. Your ability scores (3) add to them.</div>` : o.assumed && has ? `<div class="asmnote">AC assumes heavy armor, no shield, until Gear (10).</div>` : ""}`;
+  const ab = k => has ? `<span class="ab"><span class="md">${medal()}<b>${sg(o.m[k])}</b><span class="sc">${o.sc[k]}</span></span><span class="k">${k.toUpperCase()}</span></span>` : `<span class="ab plh"><span class="md">${medal(true)}<b>—</b></span><span class="k">${k.toUpperCase()}</span></span>`;
+  const pos = (ks, v) => [16.67, 50, 83.33][ks.findIndex(k => o.m[k] === v)];
+  const abil = `<div class="sec ${cls(st[3], 3, c)}"><button class="st" title="Abilities: six scores, from Strength to Charisma">${sb(3, st[3])}Abilities</button>
+    <div class="abil">${ab("str")}${ab("con")}${ab("dex")}
+      <div class="brk"><span>PD</span>${has ? `<i style="left:${pos(["str", "con", "dex"], o.pdMid)}%"></i>` : ""}</div>
+      ${ab("int")}${ab("wis")}${ab("cha")}
+      <div class="brk"><span>MD</span>${has ? `<i style="left:${pos(["int", "wis", "cha"], o.mdMid)}%"></i>` : ""}</div></div>
+    ${has ? "" : `<div class="hint" style="padding:0">Six scores. They set most numbers above.</div>`}</div>`;
+  const R = { p: ["+", "positive"], c: ["±", "conflicted"], n: ["−", "negative"] };
+  const icons = `<div class="sec ${cls(st[9], 9, c)}"><button class="st" title="Icons: ties to the great powers of the world">${sb(9, st[9])}Icons</button>
+    ${S.icons ? `<div class="icons">${S.icons.map(i => `<div class="ic"><span class="med">${ICONSYM[i[4]]}</span><span class="rel ${i[1]}" title="${R[i[1]][1]}">${R[i[1]][0]}</span>${i[0]}<span class="dd">${Array.from({ length: i[2] }, () => `<i class="d6"></i>`).join("")}</span></div>`).join("")}</div><!-- system.icons.i1..i5 -->`
+      : `<div class="hint" style="padding:0">Ties to the great powers of the world. 3 points.</div>`}</div>`;
+  return `<div class="rail">${hpB}${rec}${defs}${abil}${icons}</div>`;
+}
+function pane(S, o, c) {
+  const st = o.st, has = !!o.m;
+  const sec = (n, right, body, extra = "") => `<div class="sec ${cls(st[n], n, c)}${extra}"><button class="sech" title="${NAMES[n]}">${sb(n, st[n])}<span class="gn">${n === 10 ? "Gear & attacks" : NAMES[n]}</span><span class="r">${right}</span></button>${body}</div>`;
+  const row = (n, s, rt) => `<div class="prow"><span>${n}${s ? ` <span class="s">${s}</span>` : ""}</span>${rt ? `<span class="rt">${rt}</span>` : ""}</div>`;
+  const empty = t => `<div class="prow empty">${t}</div>`;
+  // 4 talents
+  const tal = o.talents.length ? o.talents.map(t => row(t, "", t === "Evil Way" ? (st[4] === "wait" ? `<span class="stx wait">${G.hour}needs an icon (9)</span>` : st[4] === "look" ? `<span class="stx look">${G.flag}icon missing</span>` : `<span class="stx done" title="Icon requirement met">${G.check}</span>`) : "")).join("")
+    : `<div class="hint">Three things that set you apart in your class.</div>${empty("Talent")}${empty("Talent")}${empty("Talent")}`;
+  const talR = stx(st[4], st[4] === "open" ? `Pick 3` : st[4] === "wait" ? "Waiting" : "");
+  // 5 powers
+  const pow = !S.cls ? `<div class="hint">Spells or maneuvers, if your class picks any.</div>`
+    : `${row("Smite", has ? `+6 damage` : "", has ? `1/battle + ${o.smiteArc}/arc` : "1/battle + Cha/arc")}${o.talents.includes("Evil Way") ? row("Touch of Death", has ? `${sg(o.tod)} vs MD or PD` : "", "1/arc") : row("Lay on Hands", "heal", "1/arc")}`;
+  // 6 feats
+  const fn = Math.max(o.featSlots, o.feats.length);
+  const feats = Array.from({ length: fn }, (_, i) => o.feats[i] ? row(o.feats[i] === "Paladin's Challenge" ? "Paladin's Challenge feat" : o.feats[i], "", o.feats[i] === "Toughness" ? "+8 hp" : "") : empty(i ? "Feat (Resourceful)" : "Feat")).join("");
+  const featR = stx(st[6], st[6] === "open" ? `Pick ${o.featSlots - o.feats.length}` : st[6] === "look" ? "1 too many" : "");
+  // 8 backgrounds
+  const bgs = S.bgs ? S.bgs.map(b => row(b[0], "", `+${b[1]}`)).join("") + (o.bgSum < 8 ? empty(`${8 - o.bgSum} points left`) : "") : `<div class="hint">Past jobs. They work as your skills. 8 points.</div>`;
+  const bgR = stx(st[8], S.bgs ? `${o.bgSum} of 8` : "8 points");
+  // 10 gear & attacks
+  const g = S.gear;
+  const gear = S.cls ? `${g ? row(`${g.armor[0].toUpperCase() + g.armor.slice(1)} armor${g.shield ? ", shield" : ""}`, "", `AC ${has ? o.ac : ""}`) : empty("Armor and shield")}
+    ${has ? row(g ? g.melee[0] : "Melee attack", "", `<span class="cr">${sg(o.melee)}</span> vs AC · <span class="cr">${g ? g.melee[1] : "weapon"}${sg(o.m.str)}</span>`) : ""}
+    ${has ? row(g ? g.ranged[0] : "Ranged attack", "", `<span class="cr">${sg(o.ranged)}</span> vs AC · <span class="cr">${g ? g.ranged[1] : "weapon"}${sg(o.m.dex)}</span>`) : ""}
+    ${g ? row("Healing potion", "free", "1") : ""}` : `<div class="hint">Armor and weapons. They set AC and attacks.</div>`;
+  return `<div class="pane">
+    ${sec(4, talR, tal)}
+    ${sec(5, S.cls ? stx("none", "Nothing to pick") : "", pow)}
+    ${sec(6, featR, feats)}
+    ${sec(8, bgR, bgs)}
+    ${sec(10, stx(st[10], st[10] === "open" && S.cls ? "Pick" : ""), gear)}
+  </div>`;
+}
+function foot(S, o, c) {
+  const st = o.st, cur = c.active || 0;
+  const nextOf = from => { for (let i = 1; i <= 11; i++) { const n = ((from + i - 1) % 11) + 1; if (n !== 11 && (st[n] === "open" || st[n] === "look")) return n; } return 11; };
+  const nx = c.next === undefined ? nextOf(cur) : c.next;
+  const trail = Object.keys(NAMES).map(Number).map(n => n === cur ? `<span class="cur">${sb(n, st[n])}${NAMES[n]}</span>` : `<button class="sb ${st[n]}${c.focusTrail === n ? " focus" : ""}" title="${NAMES[n]}: ${st[n] === "none" ? "nothing to pick" : st[n] === "look" ? "look again" : st[n] === "wait" ? "waiting" : st[n]}" style="padding:0">${n}</button>`).join("");
+  const done = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11].filter(n => st[n] === "done").length, tot = S.cls ? 10 : 11;
+  const nextBtn = c.create ? `<button class="btn pri${c.create === "dis" ? " dis" : ""}${c.focusNext ? " focus" : ""}"${c.create === "dis" ? ' aria-disabled="true"' : ""}>Create hero</button>`
+    : nx === null ? "" : `<button class="btn pri${c.focusNext ? " focus" : ""}">Next: ${nx} ${NAMES[nx]} ${G.arrow}</button>`;
+  return `<div class="foot"><div class="trail" role="navigation" aria-label="Steps">${trail}</div><span class="prog">${done} of ${tot} done</span><span class="sp"></span>
+    <button class="btn">Save and close</button>${nextBtn}</div>`;
+}
+function win(c) {
+  const S = c.S, o = calc(S);
+  if (c.st) Object.assign(o.st, c.st);
+  return `<div class="win l13a${c.theme === "dark" ? " theme-dark" : ""}${c.w === 820 ? " w820" : ""}">
+    <div class="win-h">${G.user}<span class="ttl">Hero builder: ${S.name || (S.cls ? `${S.kin ? S.kin + " " : ""}${S.cls.toLowerCase()} (unfinished)`.replace(/^./, x => x.toUpperCase()) : "new hero")}</span><button class="ctl" title="Close">×</button></div>
+    <div class="band"></div>
+    <div class="main"><div class="sheet">${header(S, o, c)}<div class="body">${rail(S, o, c)}${pane(S, o, c)}</div></div>
+      <div class="panel">${c.panel(o, S, c)}</div></div>
+    ${foot(S, o, c)}</div>`;
+}
+
+/* ===== panel pieces ===== */
+const phd = (n, st, title, cnt, line) => `<div class="ph"><div class="t">${n ? sb(n, st) : ""}<h3>${title}</h3><span class="cnt">${cnt || ""}</span><button class="x" title="Back to the sheet">×</button></div><p>${line}</p></div>`;
+const term = (t, tip) => `<span class="term" title="${tip}">${t}</span>`;
+const ESC = term("escalation die", "A die the GM sets out from the second round of a battle. It counts up, and heroes add it to their attacks.");
+function op(p) {
+  const tk = p.off ? `<span class="tick">${G.lock}</span>` : p.inc ? `<span class="tick">${G.check}</span>` : `<span class="tick${p.radio ? " r" : ""}">${p.on && !p.radio ? G.check : ""}</span>`;
+  return `<div class="op${p.on ? " on" : ""}${p.off ? " off" : ""}${p.inc ? " inc" : ""}${p.focus ? " focus" : ""}${p.art ? " opc" : ""}" ${p.off ? 'aria-disabled="true"' : ""}>${tk}${p.art ? `<span class="art" title="Art from your module loads here">${G.sil(18)}</span>` : ""}
+    <div><div class="oh"><span class="nm">${p.n}</span>${p.mt ? `<span class="mt">${p.mt}</span>` : ""}${p.rt ? `<span class="rt">${p.rt}</span>` : p.on ? `<span class="rt">Chosen</span>` : ""}</div>
+    ${p.t ? `<div class="tx${p.clip ? " clip" : ""}">${p.t}</div>` : ""}${p.clip ? `<button class="more">Read all</button>` : ""}${(p.x || []).map(x => `<div class="xr ${x[2] || ""}"><span class="xl">${x[0]}</span><span>${x[1]}</span></div>`).join("")}</div></div>`;
+}
+const ban = (kind, html) => `<div class="ban ${kind}">${kind === "ok" ? G.okc : kind === "bad" ? G.warn : kind === "wait" ? G.hour.replace('width="10" height="11"', 'width="14" height="16"') : G.info}<div>${html}</div></div>`;
+
+/* ----- 0 start ----- */
+const LINES = { 1: "What you do in a fight. Pick this first.", 2: "Your people, and one kin power.", 3: "Six scores, from Strength to Charisma.", 4: "Three things that set you apart in your class.", 5: "Spells or maneuvers, if your class picks any.", 6: "A small upgrade to something you have. Can wait.", 7: "One fact true of your hero only. Can wait.", 8: "Past jobs. They work as your skills.", 9: "Ties to the great powers of the world.", 10: "Armor and weapons.", 11: "Name, portrait, a last check, and Create." };
+const pStart = (o) => `${phd(0, "", "Build your hero", "Level 1", "This is your hero's sheet. Each glowing slot is a choice. Go in number order with Next, or click any slot on the sheet.")}
+  <div class="pb">
+    <div class="gt">The eleven slots, in the suggested order</div>
+    ${Object.keys(NAMES).map(Number).map(n => `<div class="rvl" style="grid-template-columns:20px 124px 1fr"><span>${sb(n, "open")}</span><span class="k" style="font-size:13px">${NAMES[n]}</span><span>${LINES[n]}</span></div>`).join("")}
+    <div class="gt" style="margin-top:8px">What the marks mean</div>
+    <div class="kv" style="grid-template-columns:auto 1fr;gap:5px 10px;align-items:center">
+      <span>${sb(4, "open")}</span><span><b>Open.</b> A choice is still missing here.</span>
+      <span>${sb(4, "done")}</span><span><b>Done.</b> You can still click it and change your mind.</span>
+      <span>${sb(4, "wait")}</span><span><b>Waiting.</b> Put off for later, or it depends on a later slot.</span>
+      <span>${sb(4, "look")}</span><span><b>Look again.</b> An earlier change made this choice no longer fit.</span>
+    </div>
+    <p style="margin-top:auto;color:var(--l13a-muted);font:500 12px/1.35 var(--l13a-f-ui)">Know the game already? Click the slots in any order; nothing is locked. Numbers on the left fill in as you choose, and a click on any number shows where it comes from. Save and close keeps an unfinished hero.</p>
+  </div>`;
+
+/* ----- 1 class ----- */
+const CLASSES = [
+  ["Paladin", "Simplest", "Armored holy warrior. One strong melee attack each turn, made stronger by Smite.", "hp 8 · AC 16 · PD 10 · MD 12"],
+  ["Barbarian", "Simple", "Raging brawler. Hits very hard and makes few decisions.", "hp 7 · AC 12 · PD 11 · MD 10"],
+  ["Fighter", "Simple", "Weapon master with maneuvers. More to track if you take Flexible Attack.", "hp 8 · AC 15 · PD 10 · MD 10"],
+  ["Ranger", "Simple to play", "Hunter with a bow or two blades. Easy at the table, more to decide while building.", "hp 7 · AC 13 · PD 11 · MD 10"],
+  ["Rogue", "Medium", "Quick skirmisher. Keeps an eye on Bravado and on when a sneak attack applies.", "hp 6 · AC 12 · PD 12 · MD 10"],
+  ["Sorcerer", "Medium", "Wild, inborn magic. Easy to play, harder to play well.", "hp 6 · AC 10 · PD 11 · MD 10"],
+  ["Cleric", "Complex", "Healer and battle priest with spells and domains.", "hp 7 · AC 11 or 14 · PD 11 · MD 11"],
+  ["Wizard", "Most complex", "Scholar of spells, with the widest set of tools.", "hp 6 · AC 10 · PD 10 · MD 12"],
+  ["Bard", "Most complex", "Songs, spells and battle cries; the most to keep track of. (Bard, ranger and cleric ask one more question here.)", "hp 7 · AC 12 · PD 10 · MD 11"],
+];
+const pClass = (o) => `${phd(1, "done", "Class", "Pick 1 · 1 chosen", "What you do in a fight. It sets most of your numbers. Simplest classes come first.")}
+  <div class="pb">
+    ${CLASSES.map((k, i) => op({ radio: 1, art: 1, n: k[0], mt: k[1], rt: i ? k[3] : "Chosen", on: !i, t: k[2],
+      x: i ? [] : [["Numbers", "Hit points (8 + Con) × 3 · AC 16 in heavy armor, +1 shield · 8 recoveries of 1d10 + Con"],
+        ["Scores", "Strength first, then Constitution and Charisma."], ["You get", "Smite, Lay on Hands, Fearless, Blessing of Heaven. You pick 3 talents; no powers to choose."]] })).join("")}
+  </div>`;
+
+/* ----- 2 kin ----- */
+const KINS = ["Human", "Dwarf", "High Elf", "Silver Elf", "Wood Elf", "Gnome", "Half-elf", "Halfling", "Troll-kin"], KINS2 = ["Dragonic", "Forgeborn", "Holy One", "Tiefling"];
+const pKin = (o) => `${phd(2, "done", "Kin", "1 kin · 1 kin power", "Your people. Kin doesn't change your ability scores; it gives you one kin power.")}
+  <div class="pb">
+    <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${KINS.map((k, i) => `<button class="tile${i ? "" : " on"}"${i ? "" : ' aria-pressed="true"'}>${k}</button>`).join("")}</div>
+    <div class="gt">Unusual kin <small>ask your GM first</small></div>
+    <div class="tiles" style="grid-template-columns:repeat(4,1fr)">${KINS2.map(k => `<button class="tile">${k}</button>`).join("")}</div>
+    <div style="display:grid;grid-template-columns:44px 1fr;gap:9px;align-items:center;margin-top:5px"><span class="art" style="width:44px;height:44px;grid-row:auto" title="Art from your module loads here">${G.sil(26)}</span>
+      <p><b style="font-weight:600">Human.</b> The most common people of the Dragon Empire, at home in every city and every trade. Other kin measure themselves against them.</p></div>
+    <div class="gt">Kin power <span class="cnt">Pick 1 of 3 · 1 chosen</span></div>
+    ${op({ radio: 1, n: "Push It", mt: "once per battle · free action", t: `When the ${ESC} is 2 or more and your attack hits without a crit, you may roll the attack again. A hit doubles the damage, a crit triples it, a miss halves it, and a natural 1 loses it all.` })}
+    ${op({ radio: 1, n: "Quick to Fight", mt: "every battle", t: "Roll initiative twice and keep the roll you want.", x: [["Feat", "Has an adventurer feat you could take in slot 6."]] })}
+    ${op({ radio: 1, on: 1, n: "Resourceful", mt: "always on", t: "One extra feat.", x: [["Changes", "<b>Feats (6): 1 → 2</b> at level 1.", "ok"]] })}
+  </div>`;
+
+/* ----- 3 abilities ----- */
+const ABN = { str: ["Strength", "Melee attack and damage. Your key score."], con: ["Constitution", "Hit points and healing."], dex: ["Dexterity", "Initiative and ranged attacks."], int: ["Intelligence", "Only counts toward MD."], wis: ["Wisdom", "Counts toward AC and MD."], cha: ["Charisma", "Smite uses; stands in for Dex in AC."] };
+const pAbil = (o, S) => { const m = o.m; return `${phd(3, "done", "Abilities", "6 of 6 placed · +2 on 2 of 2", "Put one number on each ability, then add +2 to two of them. Bigger is better; the small tag is the modifier you roll with.")}
+  <div class="pb">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="seg"><span class="on">17, 15, 14, 13, 12, 10</span><span>All-rounder</span><span>Point buy</span><span>Roll</span></span>
+      <button class="btn sm" style="margin-left:auto">${G.check} Paladin suggestion used</button></div>
+    <div class="tb" style="grid-template-columns:86px 1fr 54px 34px 40px 36px">
+      <span class="th">Ability</span><span class="th">For a paladin</span><span class="th">Score</span><span class="th">+2</span><span class="th" style="justify-content:center">Final</span><span class="th" style="justify-content:center">Mod</span>
+      ${ABK.map(k => `<span class="n">${ABN[k][0]}</span><span class="u">${ABN[k][1]}</span><span><span class="fld" style="width:50px;height:22px;font:600 14px/20px var(--l13a-f-ui)">${S.sc[k]}<span class="car">▾</span></span></span><span><span class="op${S.plus2.includes(k) ? " on" : ""}" style="display:inline-grid;border:0;padding:0;background:none;grid-template-columns:auto"><span class="tick" style="margin:0">${S.plus2.includes(k) ? G.check : ""}</span></span></span><span class="num">${o.sc[k]}</span><span class="num cr" style="font-size:15px">${sg(m[k])}</span>`).join("")}
+    </div>
+    <div class="gt">What these scores give you <small>the sheet on the left shows the same; click a number there to see this</small></div>
+    <div class="kv">
+      <b>Hit points ${o.hp}</b><span><span class="eq">=</span> (8 paladin + ${m.con} Con) × 3</span>
+      <b>AC ${o.ac}</b><span><span class="eq">=</span> 16 heavy armor + ${o.acMid} (middle of Con ${sg(m.con)}, Cha ${sg(m.cha)}, Wis ${sg(m.wis)}) + 1 level</span>
+      <b>PD ${o.pd}</b><span><span class="eq">=</span> 10 + ${o.pdMid} (middle of Str ${sg(m.str)}, Con ${sg(m.con)}, Dex ${sg(m.dex)}) + 1 level</span>
+      <b>MD ${o.md}</b><span><span class="eq">=</span> 12 + ${o.mdMid} (middle of Int ${sg(m.int)}, Wis ${sg(m.wis)}, Cha ${sg(m.cha)}) + 1 level</span>
+      <b>Initiative ${sg(o.init)}</b><span><span class="eq">=</span> ${m.dex} Dex + 1 level</span>
+      <b>Recovery ${o.recF}</b><span><span class="eq">=</span> one d10 per level + ${m.con} Con, eight times between full rests</span>
+      <b>Melee ${sg(o.melee)}</b><span><span class="eq">=</span> ${m.str} Str + 1 level to hit; weapon die ${sg(m.str)} damage</span>
+    </div>
+    <p style="margin-top:auto;color:var(--l13a-muted);font:500 12px/1.35 var(--l13a-f-ui)">A defense uses the middle one of its three modifiers, so one low score rarely hurts. Kin and class give no ability bonuses in this edition.</p>
+  </div>`; };
+
+/* ----- 4 talents ----- */
+const pTal = (o, S, c) => `${phd(4, o.st[4], "Talents", "Pick 3 of 8 · 3 chosen", "What sets your paladin apart from other paladins. The text shown is the whole rule.")}
+  <div class="pb">
+    ${op({ n: "Bastion", mt: "once per battle, +3 per arc (Con) · free action", t: "When a nearby ally is hit, you lose hit points equal to half the damage and the ally takes only half." })}
+    ${op({ on: 1, n: "Bold", mt: "always on", t: "+1 to melee attacks against enemies no ally is engaged with. Each arc, also +1 to attacks against one kind of enemy: demons, devils, dragons, giants or undead." })}
+    ${op({ n: "Divine Domain", mt: "adds a pick", t: "Take one of the cleric's 12 domains, with its benefits and once-per-arc invocation." })}
+    ${op({ on: 1, focus: c.focusOp, n: "Evil Way", mt: "changes Smite and Lay on Hands", rt: o.st[4] === "wait" ? `<span class="stx wait">${G.hour}Chosen · waiting</span>` : "Chosen", t: "One more Smite per arc. Once per battle, spend the recovery of a nearby dying ally to turn a Smite hit into a crit. Touch of Death replaces Lay on Hands.",
+      x: [["Needs", "<b>1 or more positive or conflicted points with a villainous icon</b> (Crusader, Diabolist, Lich King, the Three). Icons are slot 9: the talent waits until then. The GM can waive it.", "need"],
+        ["Changes", `Smite per arc 2 → <b>3</b> · Lay on Hands → <b>Touch of Death</b> · the Lay on Hands feat closes`, "ok"], ["Note", "Ask your group before you play an evil paladin."]] })}
+    ${op({ n: "God-Touched", mt: "adds a pick in Powers (5)", t: "Know one limited-use cleric spell, cast with Charisma. 8 to choose from." })}
+    ${op({ on: 1, n: "Paladin's Challenge", mt: "when you hit in melee", t: "Challenge the enemy you hit: you each take −4 to attack anyone else and −4 to disengage from each other. One Challenge at a time." })}
+    ${op({ n: "Undaunted", mt: "always on", t: "When a temporary effect hits you, roll a save against it at once." })}
+    ${op({ n: "Voice of Song", mt: "adds a pick in Powers (5)", t: "Know one limited-use bard spell or song, cast with Charisma. 8 to choose from." })}
+  </div>`;
+
+/* ----- 5 powers: nothing to pick ----- */
+const pPow = (o) => `${phd(5, "none", "Powers", "Nothing to pick", "A paladin doesn't choose powers. Next skips this slot. These come with your class and talents and will be on your sheet:")}
+  <div class="pb">
+    ${op({ inc: 1, n: "Smite", mt: `class · free action · once per battle, plus ${o.smiteArc} more per arc`, t: "Call it before a melee attack. If the attack hits, add 6 damage (or roll 1d10).", x: [["Why 3", "Charisma modifier +2, and +1 from Evil Way."]] })}
+    ${op({ inc: 1, n: "Touch of Death", mt: "from Evil Way · quick action · once per arc", t: `Spend a recovery (two while the ${ESC} is under 3). Attack <span class="cr">${sg(o.tod)}</span> against the lower of MD and PD of one enemy engaged with you. Hit: damage equal to a recovery roll (<span class="cr">${o.recF}</span>), and you heal half of it. Miss: half damage.`, x: [["Replaces", "Lay on Hands."], ["Why " + sg(o.tod), "Charisma +2, level +1."]] })}
+    ${op({ inc: 1, n: "Fearless", mt: "class · always on", t: "Fear abilities, and the non-damage effects of fear attacks, don't work on you." })}
+    ${op({ inc: 1, n: "Blessing of Heaven", mt: "class · always on", t: "Charisma can stand in for Dexterity in your AC. In use: it gives AC 19, not 18." })}
+    ${op({ inc: 1, n: "Basic attacks", mt: "every class", t: `Melee <span class="cr">${sg(o.melee)}</span> vs AC, weapon die <span class="cr">+4</span> damage, 1 damage on a miss. Ranged <span class="cr">${sg(o.ranged)}</span> vs AC, weapon die <span class="cr">+1</span>. The weapon comes with Gear (10).` })}
+    ${ban("info", "<b>When this slot does glow.</b> Bard 2, cleric 3, fighter 3, rogue 3, sorcerer 4 and wizard 5 picks at level 1. For a paladin only if you take God-Touched or Voice of Song: the borrowed spell is picked here.")}
+  </div>`;
+/* wizard example, panel only */
+const pWiz = () => `${phd(5, "open", "Powers", "Pick 5 · 4 chosen", "A wizard knows 2 at-will spells and 3 others. You can swap them at every full rest, so nothing here is forever.")}
+  <div class="pb">
+    <div class="gt">At-will spells <small>cast as often as you like</small><span class="cnt">2 of 2</span></div>
+    ${op({ on: 1, n: "Mana Storm", mt: "standard action · ranged", t: `<span class="cr">+5</span> vs PD. ${term("Escalation die", "A die the GM sets out from the second round of a battle. It counts up, and heroes add it to their attacks.")} even or 0: one nearby enemy, <span class="cr">2d8</span> force, 1 on a miss. Odd: 1d3 nearby enemies in a group, <span class="cr">3d4</span> lightning.` })}
+    ${op({ on: 1, n: "Ray of Frost", mt: "standard action · ranged", t: `<span class="cr">+5</span> vs PD, one nearby or far-away enemy. <span class="cr">2d8</span> cold. Miss: 1.` })}
+    ${op({ off: 1, n: "Shocking Grasp", mt: "move action · close-quarters", t: `<span class="cr">+5</span> vs PD, one enemy engaged with you, as your first action of the turn. <span class="cr">1d3</span> lightning and the target pops free.`, x: [["Closed", "Both at-will picks are used. Untick one to take this instead.", "need"]] })}
+    <div class="gt">Other spells <small>limited use</small><span class="cnt">2 of 3</span></div>
+    ${op({ n: "Acid Arrow", mt: "once per arc · ranged", t: `<span class="cr">+5</span> vs PD. <span class="cr">2d12</span> acid and 5 ongoing acid. A miss still deals the ongoing damage, and the spell comes back at the next quick rest.` })}
+    ${op({ n: "Blur", mt: "once per arc · quick action", t: "You or a nearby ally: for this battle, attacks against the target miss 20% of the time." })}
+    ${op({ on: 1, n: "Color Spray", mt: "cyclic · close-quarters", t: `<span class="cr">+5</span> vs MD, 1d4 nearby enemies in a group. <span class="cr">2d8</span> psychic; a target left at 10 hit points or fewer is weakened until the end of your next turn.`, x: [["Cyclic", `Not used up when you cast it while the ${ESC} is even.`]] })}
+    ${op({ focus: 1, n: "Force Salvo", mt: "once per arc · ranged", t: `<span class="cr">+5</span> vs PD, up to four nearby enemies, one bolt each: <span class="cr">4d6</span> force.` })}
+    ${op({ n: "Rebuke", mt: "cyclic · ranged", t: `<span class="cr">+5</span> vs MD, one nearby enemy with 70 hit points or fewer. 1 psychic damage, hit or miss; on a hit it is also weakened (easy save ends).` })}
+    ${op({ on: 1, n: "Shield", mt: "recharge 11+ · free action", t: "When an attack hits your AC, the attacker rolls again and you take the result that is better for you." })}
+    ${op({ n: "Utility Spell", mt: "once per arc · can be picked twice", t: "One cast from the utility list (Disguise Self, Feather Fall, Hold Portal), chosen at the moment you cast." })}
+  </div>`;
+
+/* ----- 6 feats ----- */
+const pFeat = (o) => `${phd(6, "done", "Feats", "Pick 2 · 2 chosen", "A feat is a small upgrade, usually to something you already have. You get 1 at level 1, and 1 more for Resourceful.")}
+  <div class="pb">
+    <div style="display:flex;gap:8px;align-items:center"><span class="seg"><span class="on">Open 15</span><span>Closed 6</span></span><span class="fld phd" style="flex:1;height:24px;font-size:13px">Find a feat…</span><button class="btn sm">Decide later</button></div>
+    <div class="gt">For what your hero has</div>
+    ${op({ on: 1, n: "Paladin's Challenge", mt: "talent feat · once per battle", t: `When the ${ESC} is 1 or more, Challenging an enemy also deals 10 damage.` })}
+    ${op({ n: "Smite", mt: "class feat", t: "A Smite that drops a non-mook enemy to 0 hit points isn't used up." })}
+    ${op({ n: "Bold", mt: "talent feat · once per battle · interrupt", t: `When the ${ESC} is 2 or more and a nearby ally misses, they reroll the attack and are immune to fear for the battle.` })}
+    ${op({ n: "Evil Way", mt: "talent feat · once per arc", t: `When the ${ESC} is 3 or more, the ally only has to be staggered, not dying. If that Smite misses, the ally gains a Skull.` })}
+    ${op({ off: 1, n: "Lay on Hands", mt: "class feat", t: "Two uses per arc.", x: [["Closed", "<b>Evil Way replaced Lay on Hands</b> with Touch of Death. Change talents (4) to open it.", "need"]] })}
+    <div class="gt">General feats <small>anyone can take these</small></div>
+    ${op({ on: 1, n: "Toughness", t: "More hit points: your class's base, 8.", x: [["Changes", "<b>Hit points 33 → 41</b>, staggered at 16 → 20.", "ok"]] })}
+    ${op({ n: "Improved Initiative", t: "+4 initiative.", rt: "would be +2 → +6" })}
+    ${op({ n: "Strong Recovery", t: "+3 whenever you roll recovery dice.", rt: "would be 1d10+6" })}
+    <button class="lnk" style="text-align:left">Show 8 more general feats</button>
+  </div>`;
+
+/* ----- 7 one unique thing ----- */
+const pOut = () => `${phd(7, "done", "One Unique Thing", "Free text", "One fact that is true of your hero and of nobody else in the world. It gives no bonus; it gives your GM stories to tell.")}
+  <div class="pb">
+    <div class="fld area focus">${OUT}</div>
+    <div style="display:flex;gap:8px;align-items:center"><span style="font:500 12px/1.3 var(--l13a-f-ui);color:var(--l13a-muted)">Not sure yet? Many groups settle it after a session or two.</span><button class="btn sm" style="margin-left:auto">Decide later</button></div>
+    <div class="gt">A good one</div>
+    <div class="kv" style="grid-template-columns:14px 1fr"><span style="color:var(--l13a-hit)">${G.check}</span><span>hints at a story you and the GM can find out together</span><span style="color:var(--l13a-hit)">${G.check}</span><span>ties you to a person, a place or an icon</span><span style="color:var(--l13a-hit)">${G.check}</span><span>may be small, as long as it is yours alone</span>
+      <span style="color:var(--l13a-crimson);font:700 12px/1.3 var(--l13a-f-ui)">×</span><span>no combat bonus, and no sure power such as reading minds or seeing the future</span></div>
+    <div class="gt">Stuck? Start from one of these <small>click to copy it into the box</small></div>
+    ${["I am the only … who …", "Nobody knows that I …", "Ever since …, I …", "I was once …, until …", "What was taken from you, and what took its place?", "Which icon has a secret that involves you?", "What do people always notice about you, for better or worse?"].map(t => `<button class="prow" style="width:100%;border-width:0 0 1px;background:none;font:italic 400 13.5px/1.3 var(--l13a-f-body);color:var(--l13a-ink);text-align:left">${t}</button>`).join("")}
+    <p style="margin-top:auto;color:var(--l13a-muted);font:500 12px/1.35 var(--l13a-f-ui)">It shows under your hero's name, at the top of the sheet.</p>
+  </div>`;
+
+/* ----- 8 backgrounds ----- */
+const stp = (n, max = 5) => `<span class="stp"><button title="One point less">−</button>${Array.from({ length: max }, (_, i) => `<i class="sq${i < n ? " on" : ""}"></i>`).join("")}<button title="One point more">+</button></span>`;
+const pBg = (o, S) => `${phd(8, "open", "Backgrounds", `${o.bgSum} of 8 points · ${8 - o.bgSum} left`, "A background is a job or a life you have had. There is no skill list: when you try something, you add the points of one background that fits.")}
+  <div class="pb">
+    <div class="tb" style="grid-template-columns:1fr auto 22px">
+      <span class="th">What you were, and where</span><span class="th">Points (1 to 5)</span><span class="th"></span>
+      ${S.bgs.map(b => `<span><span class="fld" style="width:100%">${b[0]}</span></span><span>${stp(b[1])}</span><span><button class="btn sm" style="width:22px;padding:0;justify-content:center" title="Remove">×</button></span>`).join("")}
+      <span><span class="fld phd focus" style="width:100%">Add a background…</span></span><span>${stp(0)}</span><span></span>
+    </div>
+    ${ban("info", `<b>${8 - o.bgSum} points left.</b> Spend all 8, on at least 2 backgrounds, 1 to 5 in each. You can go on and come back: this slot stays open.`)}
+    <div class="gt">How it is used</div>
+    <p>Skill check <span class="eq" style="color:var(--l13a-muted)">=</span> d20 + ability modifier + level + one background. Talking a siege captain into opening a gate: d20 + 2 Cha + 1 level + 4 Chaplain <span style="color:var(--l13a-muted)">= d20 + 7</span>, if the GM agrees it fits.</p>
+    <div class="gt">Tips</div>
+    <div class="kv" style="grid-template-columns:14px 1fr"><span style="color:var(--l13a-hit)">${G.check}</span><span>Say what you did, for whom and where. A narrow one often covers more than you would think.</span><span style="color:var(--l13a-hit)">${G.check}</span><span>Don't just repeat your class: what kind of paladin were you?</span></div>
+    <div class="gt">Ideas for a paladin <small>click to add, then make it yours</small></div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 14px">${["Toll-bridge warden", "Plague-ward orderly", "Bodyguard to a debt collector", "Squire who never got knighted", "Pilgrim-road escort"].map(t => `<button class="lnk">${t}</button>`).join("")}</div>
+  </div>`;
+
+/* ----- 9 icons ----- */
+const ICONS = [["The Archmage", "heroic", "The Empire's greatest wizard."], ["The Crusader", "ambiguous", "Fist of the dark gods; kills demons."], ["The Diabolist", "villainous", "Mistress of demons and cults."], ["The Dwarf King", "ambiguous", "Lord of the dwarves."], ["The Elf Queen", "ambiguous", "Ruler of the Court of Stars."], ["The Emperor", "heroic", "Ruler of the Dragon Empire."], ["The Great Gold Wyrm", "heroic", "The dragon who seals the Abyss."], ["The High Druid", "ambiguous", "Champion of the reborn Wild."], ["The Lich King", "villainous", "Undead tyrant of a fallen empire."], ["The Priestess", "heroic", "Voice of the gods of light."], ["The Prince of Shadows", "ambiguous", "Unseen thief and trickster."], ["The Three", "villainous", "Three ancient evil dragons."]];
+const relSeg = r => `<span class="seg">${[["p", "+ Positive"], ["c", "± Conflicted"], ["n", "− Negative"]].map(x => `<span class="${x[0] === r ? "on" : ""}" style="padding:3px 6px;font-size:11px">${x[1]}</span>`).join("")}</span>`;
+const dice = n => `<span class="stp"><button title="One point less">−</button>${Array.from({ length: 3 }, (_, i) => `<i class="d6${i < n ? "" : " off"}" style="width:13px;height:13px"></i>`).join("")}<button title="One point more"${n ? "" : ""}>+</button></span>`;
+const pIcon = (o, S) => { const pick = Object.fromEntries(S.icons.map(i => [i[0], i])); return `${phd(9, "done", "Icons", "3 of 3 points placed", "Icons are the great powers of the world; twelve are listed here. Give 3 points to the ones your story is tied to, and say how: friendly, hostile, or both.")}
+  <div class="pb" style="gap:4px">
+    ${ban("ok", "<b>Evil Way is satisfied.</b> It needs a positive or conflicted point with a villainous icon: the Crusader, conflicted, counts. Talents (4) is done now.")}
+    <div>${ICONS.map(i => { const p = pick[i[0]]; return `<div class="icrow${p ? " on" : ""}"><span class="med">${p ? ICONSYM[p[4]] : ICONSYM.dot}</span><span class="n">${i[0]}</span><span class="c">${i[1]}${p ? "" : " · " + i[2].replace(/\.$/, "")}</span>${p ? relSeg(p[1]) : `<span></span>`}${dice(p ? p[2] : 0)}</div>${i[0] === "The Crusader" ? `<div class="icx">Fist of the dark gods, who kills demons so those gods can own the world. <b style="font-weight:600">Conflicted:</b> useful to the Crusader's army, not liked by it. Counts as villainous for Evil Way. Most points with an ambiguous icon: positive 3, conflicted 3, negative 2.</div>` : i[0] === "The Great Gold Wyrm" ? `<div class="icx">The dragon who seals the Abyss and guides holy warriors. <b style="font-weight:600">Conflicted:</b> a trained follower who fell away.</div>` : ""}`; }).join("")}</div>
+    <p style="margin-top:auto;color:var(--l13a-muted);font:500 12px/1.35 var(--l13a-f-ui)">At the start of each arc you roll one d6 per point. Every 5 or 6 is a favor from that icon. The GM decides which icons count as heroic or villainous.</p>
+  </div>`; };
+
+/* ----- 10 gear ----- */
+const wr = (cat, die, ex, on, note) => `<span class="n" style="font-size:13.5px">${on ? `<span class="op on" style="display:inline-grid;border:0;padding:0;background:none;grid-template-columns:auto;margin-right:6px"><span class="tick r" style="margin:0"></span></span>` : `<span class="tick r" style="display:inline-grid;margin:0 6px 0 0"></span>`}${cat}</span><span class="num cr">${die}</span><span class="u" style="${on ? "color:var(--l13a-ink)" : ""}"><span>${ex}${note ? ` <span style="color:var(--l13a-crimson);font-weight:600;white-space:nowrap">· ${note}</span>` : ""}</span></span>`;
+const pGear = (o, S) => `${phd(10, "done", "Gear", "Armor · shield · 2 weapons", "No shopping: take what fits your hero. A paladin has no penalty with any armor or weapon, so heavier is simply better.")}
+  <div class="pb">
+    <div class="gt">Armor <small>sets your AC</small></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="seg"><span>None · AC base 10</span><span>Light · 12</span><span class="on">Heavy · 16</span></span>
+      <span class="op on" style="display:inline-grid;grid-template-columns:16px auto;padding:3px 8px 3px 6px;align-items:center"><span class="tick" style="margin:0">${G.check}</span><span style="font:600 12px/1.1 var(--l13a-f-ui)">Shield · +1 AC</span></span></div>
+    <div class="gt">Melee weapon <small>the die depends on your class and the weapon's size</small></div>
+    <div class="tb" style="grid-template-columns:150px 46px 1fr">
+      ${wr("Small, one-handed", "d4", "dagger, knife, small club")}
+      ${wr("Light, one-handed", "d6", "mace, shortsword, hand axe")}
+      ${wr("Heavy, one-handed", "d8", `<span class="fld" style="height:22px;font:600 13px/20px var(--l13a-f-body);width:150px">Longsword<span class="car">▾</span></span>`, 1)}
+      ${wr("Light, two-handed", "d8", "spear, staff", 0, "no shield")}
+      ${wr("Heavy, two-handed", "d10", "greatsword, greataxe, halberd", 0, "no shield: AC 20 → 19")}
+    </div>
+    <div class="gt">Ranged weapon</div>
+    <div class="tb" style="grid-template-columns:150px 46px 1fr">
+      ${wr("Thrown, small", "d4", "dagger; nearby only")}
+      ${wr("Thrown, light", "d6", "javelin, hand axe; far away at −2")}
+      ${wr("Crossbow", "d6", `<span class="fld" style="height:22px;font:600 13px/20px var(--l13a-f-body);width:150px">Light crossbow<span class="car">▾</span></span>`, 1)}
+      ${wr("Bow", "d6, d8", "shortbow d6, longbow d8")}
+    </div>
+    <div class="gt">Your attacks now</div>
+    <div class="kv">
+      <b>Longsword</b><span><span class="cr">${sg(o.melee)}</span> vs AC <span class="eq">(Str 4 + level 1)</span> · <span class="cr">1d8+4</span> damage · 1 damage on a miss</span>
+      <b>Light crossbow</b><span><span class="cr">${sg(o.ranged)}</span> vs AC <span class="eq">(Dex 1 + level 1)</span> · <span class="cr">1d6+1</span> damage · reload is a quick action</span>
+      <b>Also yours</b><span>1 healing potion, free. Travel gear as your story needs; money isn't tracked at the start.</span>
+    </div>
+  </div>`;
+
+/* ----- 11 review ----- */
+const whyTable = (o) => `<div class="kv">
+  <b>Hit points ${o.hp}</b><span><span class="eq">=</span> (8 + 3 Con) × 3 = 33, + 8 Toughness · staggered at ${Math.floor(o.hp / 2)}</span>
+  <b>AC ${o.ac}</b><span><span class="eq">=</span> 16 heavy armor + 1 shield + 2 (middle of Con, Cha, Wis) + 1 level</span>
+  <b>PD ${o.pd} · MD ${o.md}</b><span><span class="eq">=</span> 10 + 3 + 1 · 12 + 1 + 1</span>
+  <b>Initiative ${sg(o.init)}</b><span><span class="eq">=</span> 1 Dex + 1 level</span>
+  <b>Recoveries 8</b><span><span class="eq">of</span> ${o.recF} (average ${o.recAvg})</span>
+  <b>Longsword</b><span><span class="cr">${sg(o.melee)}</span> vs AC · <span class="cr">1d8+4</span> · miss 1</span>
+  <b>Light crossbow</b><span><span class="cr">${sg(o.ranged)}</span> vs AC · <span class="cr">1d6+1</span></span>
+  <b>Smite</b><span>+6 damage · once per battle, plus ${o.smiteArc} per arc</span></div>`;
+const rvRows = (o, S, fix) => { const st = o.st; const L = {
+  1: "Paladin", 2: `${S.kin}, ${S.kinPower}`, 3: "Str 19 · Con 17 · Dex 13 · Int 10 · Wis 12 · Cha 14", 4: o.talents.join(", "), 5: "Nothing to pick: Smite, Touch of Death",
+  6: o.feats.map(f => f === "Paladin's Challenge" ? "Paladin's Challenge feat" : f).join(", "), 7: "Written", 8: S.bgs.map(b => `${b[0].split(" ")[0]} +${b[1]}`).join(", ") + (o.bgSum < 8 ? ` · <b style="color:var(--l13a-crimson)">${8 - o.bgSum} points not spent</b>` : ""),
+  9: S.icons.map(i => `${i[0].replace("The ", "")} ${i[2]} ${i[1] === "c" ? "conflicted" : ""}`).join(", "), 10: "Heavy armor, shield, longsword, light crossbow" };
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<div class="rvl"><span>${sb(n, st[n])}</span><span class="k">${NAMES[n]}</span><span>${L[n]}</span>${st[n] === "open" || st[n] === "look" ? `<button class="btn sm">Fix</button>` : `<span></span>`}</div>`).join(""); };
+const pRevBad = (o, S) => `${phd(11, "open", "Review", "2 things left", "The last look. Name your hero, check the list, then Create.")}
+  <div class="pb">
+    ${ban("bad", `<b>Two things before you can create this hero:</b><br>1. Your hero has no name yet.<br>2. Backgrounds (8): ${8 - o.bgSum} of 8 points are not spent. <button class="lnk">Go to Backgrounds</button>`)}
+    <div style="display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center">
+      <div class="portrait empty" style="width:54px;height:54px">${portrait("light", 54)}</div>
+      <div style="display:grid;gap:4px"><span class="lab">Name</span><span class="fld phd focus" style="border-color:var(--l13a-crimson)">Name your hero…</span>
+        <span style="font:500 11.5px/1.3 var(--l13a-f-ui);color:var(--l13a-muted)">Portrait: the paladin picture from your 13th Age module, if it has one. Click the frame to choose another.</span></div></div>
+    <div class="gt">Your choices</div>
+    <div>${rvRows(o, S)}</div>
+    <p style="margin-top:auto;color:var(--l13a-muted);font:500 12px/1.35 var(--l13a-f-ui)">Out of time? Save and close keeps this hero in the Actors list, marked unfinished, with a Continue button.</p>
+  </div>`;
+const pRevOk = (o, S, c) => `${phd(11, "done", "Review", "Ready", "Everything is in place. You can reopen the builder from the finished sheet.")}
+  <div class="pb">
+    ${ban("ok", `<b>Ready to create.</b> Create adds the hero with her class features, kin power, talents, feats and gear from your 13th Age 2e module, then opens the sheet.`)}
+    <div style="display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center">
+      <div class="portrait" style="width:54px;height:54px">${portrait(c.theme, 54)}</div>
+      <div style="display:grid;gap:4px"><span class="lab">Name</span><span class="fld" style="font:600 15px/24px var(--l13a-f-body)">${S.name}</span></div></div>
+    <div class="gt">Your choices</div>
+    <div>${rvRows(o, S)}</div>
+    <div class="gt">Her numbers, and where they come from</div>
+    ${whyTable(o)}
+  </div>`;
+
+/* ----- look again ----- */
+const pLook = (o) => `${phd(6, "look", "Feats", "Keep 1 of 2", "A feat is a small upgrade, usually to something you already have.")}
+  <div class="pb">
+    ${ban("bad", `<b>Look again.</b> You changed your kin power (2) from Resourceful to Quick to Fight. Resourceful gave the second feat, so you now have <b>1 feat, not 2</b>. Choose the one to keep. <button class="lnk">Or go back to Resourceful</button>`)}
+    <div class="gt">Keep one <span class="cnt">0 of 1 chosen</span></div>
+    ${op({ radio: 1, focus: 1, n: "Paladin's Challenge", mt: "talent feat · once per battle", t: `When the ${ESC} is 1 or more, Challenging an enemy also deals 10 damage.`, x: [["If kept", "Toughness goes: <b>hit points 41 → 33</b>, staggered at 20 → 16.", "need"]] })}
+    ${op({ radio: 1, n: "Toughness", mt: "general feat", t: "More hit points: your class's base, 8.", x: [["If kept", "Hit points stay at 41. Challenging an enemy no longer adds 10 damage."]] })}
+    <div class="gt">New with Quick to Fight</div>
+    ${op({ radio: 1, n: "Quick to Fight", mt: "kin feat", t: "If your initiative beats every enemy's, +2 to all defenses in the first round.", x: [["Or", "Take this instead of both."]] })}
+    <div class="gt">Nothing else changed</div>
+    <p>Talents, backgrounds, icons and gear still fit. Hit points show a red mark on the sheet until you decide here.</p>
+    <p style="margin-top:auto;color:var(--l13a-muted);font:500 12px/1.35 var(--l13a-f-ui)">The builder checks every later slot each time you change an earlier one, and flags only the ones that no longer fit. Create stays off while a slot is flagged.</p>
+  </div>`;
+
+/* ===== sidebar ===== */
+const sidebar = dk => `<div class="sbar${dk ? " dk" : ""}">
+  <div class="tabs">${["💬", "", "", "", "", ""].map((_, i) => `<i class="${i === 2 ? "on" : ""}">${[`<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v8H7l-3 3v-3H2z"/></svg>`, `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13L13 3M9 3h4v4M3 3l4 4M10 10l3 3"/></svg>`, G.user, `<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 5l5-3 5 3v6l-5 3-5-3z"/></svg>`, `<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h8l2 2v10H3z"/></svg>`, `<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3" stroke="currentColor" stroke-width="2"/></svg>`][i]}</i>`).join("")}</div>
+  <div class="dh">
+    <div class="two"><button class="fb">${G.user} Create Actor</button><button class="fb"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3h5l1.5 2H15v8H1z"/></svg> Create Folder</button></div>
+    <button class="fb ours">${G.plus} Build a hero</button><!-- our button; players see it too if they may create actors -->
+    <button class="cont"><span class="th" style="width:34px;height:34px;border:1.5px dashed var(--mut);box-sizing:border-box;display:grid;place-items:center;color:var(--mut)">${G.sil(18)}</span><span><b>Continue: human paladin</b><small>Unfinished · 3 of 10 done · next: Talents</small></span><span class="go">Continue</span></button>
+    <div class="srch">Search Actors</div>
+  </div>
+  <div class="fold">▾ Heroes</div>
+  <div class="ent"><span class="th">${G.sil(22)}</span><span>Corin Vale<small>Human wizard 3</small></span><span></span></div>
+  <div class="ent"><span class="th">${G.sil(22)}</span><span>Torvi Ashgrip<small>Dwarf fighter 5</small></span><span></span></div>
+  <div class="ent unf"><span class="th">${G.sil(22)}</span><span>Human paladin<small>Unfinished hero</small></span><button class="go">Continue</button></div>
+  <div class="pad"></div></div>`;
+
+/* ===== screens ===== */
+const out = document.getElementById("out");
+const cell = (label, html, note) => `<div class="cell"><p class="mock-label">${label}</p>${html}${note ? `<p class="mock-note">${note}</p>` : ""}</div>`;
+const SCREENS = [
+  ["1 · Actors sidebar: the way in", `<div class="row2">${sidebar(false)}${sidebar(true)}<div class="sidecap"><p><b>Build a hero</b> sits under Foundry's own Create Actor button, in the Actors tab (light and dark interface shown). It opens the builder on an empty sheet.</p><p><b>Continue</b> appears while the user has an unfinished hero: one card under the button, and the same hero in the list with a dashed frame and its own Continue button. It says how far the hero is and which slot comes next.</p><p>A finished hero's sheet gets a small "Open in builder" entry in its header menu (not drawn).</p></div></div>`, ""],
+  ["2 · The empty sheet", win({ S: S0, next: 1, panel: pStart }), "Every slot glows and carries its number. The panel lists the eleven slots with one line each; the same line is the slot's tooltip. Numbers are dashes until a class and scores exist."],
+  ["3 · Class (slot 1)", win({ S: S1, active: 1, panel: pClass }), "A click on a row opens it with its full details before anything is chosen; the round mark picks it. Paladin is picked: the sheet shows the class bases at once (PD 10, AC 16, MD 12, 8 recoveries, d10) and the Powers slot stops glowing."],
+  ["4 · Kin (slot 2)", win({ S: S2, active: 2, panel: pKin }), "Kin tiles, then the kin powers in full. Resourceful says what it changes: the Feats slot on the sheet now has two rows. Dotted words (escalation die) have a one-line explanation as tooltip."],
+  ["5 · Abilities (slot 3)", win({ S: S3, active: 3, changed: { pd: "4", ac: "3", md: "2" }, panel: pAbil }), "The class suggestion fills the standard array and both +2s in one click (Str 17+2, Con 15+2, Cha 14, Dex 13, Wis 12, Int 10); every field can be changed. The sheet fills in; green marks show what just went up. AC is counted with the class's usual armor until Gear."],
+  ["6 · Talents (slot 4), dark", win({ S: S4, active: 4, theme: "dark", focusOp: 1, panel: pTal }), "The dependency case. Evil Way can be chosen now, though it needs an icon relationship from slot 9: the choice says so in red, the slot turns to Waiting (dashed 4), and Next moves on. Keyboard focus is the mauve ring."],
+  ["7 · Talents (slot 4), light", win({ S: S4, active: 4, panel: pTal }), "Same screen in light. Chosen talents have a gold bar and a filled box; Evil Way also lists what it changes on the sheet (Smite 1/battle + 3/arc, Touch of Death in place of Lay on Hands)."],
+  ["8 · Powers (slot 5) for a class with no picks", win({ S: S4, active: 5, panel: pPow }), "The slot is grey with a dotted number and never glows; Next skips it. Clicking it still shows what the class and talents put on the sheet, with the reason for each number."],
+  ["9 · Powers for a class that picks: wizard (panel only, example wizard with Int 19)", `<div class="row2"><div class="win l13a" style="width:500px;height:auto"><div class="panel" style="min-height:636px">${pWiz()}</div></div><div class="sidecap"><p><b>Same panel, other class.</b> Groups carry their own counters (2 of 2, 2 of 3). When a group is full, the rest of it closes and says why.</p><p>Each spell shows its real level 1 numbers with the wizard's own attack bonus already added (+5 = Int 4 + level 1).</p><p>Force Salvo has keyboard focus.</p></div></div>`, ""],
+  ["10 · Feats (slot 6)", win({ S: S6, active: 6, changed: { hp: "8" }, why: "hp", panel: pFeat }), "Two feats because of Resourceful. Feats for things the hero has come first; a closed feat says what closed it. Toughness raises hit points from 33 to 41; the breakdown opens with a click on the number (drawn open here)."],
+  ["11 · One Unique Thing (slot 7)", win({ S: S7, active: 7, panel: pOut }), "Free text with starters. Decide later marks the slot as Waiting; it does not block Create."],
+  ["12 · Backgrounds (slot 8)", win({ S: S8, active: 8, panel: pBg }), "Two backgrounds placed, 2 of 8 points left: the slot stays open and the sheet says so. The player may go on and come back."],
+  ["13 · Icons (slot 9)", win({ S: S9, active: 9, panel: pIcon }), "Placing a conflicted point with the Crusader meets Evil Way's condition: the banner says so and Talents (4) turns from Waiting to Done. Had the points gone elsewhere, slot 4 would turn to Look again."],
+  ["14 · Gear (slot 10)", win({ S: S10, active: 10, changed: { ac: "1" }, why: "ac", panel: pGear }), "The die follows class and weapon size. The shield takes AC from 19 to 20; the AC breakdown is drawn open. Two-handed weapons say what they would cost."],
+  ["15 · Gear at 820 wide", win({ S: S10, active: 10, w: 820, panel: pGear }), "The same screen in an 820 window: the sheet half narrows to 400, rows wrap, nothing is dropped."],
+  ["16 · Review with something missing (slot 11)", win({ S: { ...S10 }, active: 11, create: "dis", panel: pRevBad }), "What is missing is listed first, each with a way to get there. Create is off until both are fixed; Save and close always works."],
+  ["17 · Ready to create", win({ S: S11, active: 11, create: "on", focusNext: 1, panel: pRevOk }), "All ten slots done (Powers has nothing to pick). The numbers are listed with their sums. Create has keyboard focus."],
+  ["18 · Ready to create, dark", win({ S: S11, active: 11, create: "on", theme: "dark", panel: pRevOk }), ""],
+  ["19 · Look again: an earlier choice changed", win({ S: SLOOK, active: 6, next: 11, changed: { hp: "?" }, panel: pLook }), "What if: at the end, the player swaps Resourceful for Quick to Fight in slot 2. Feats (6) turns red on the sheet and in the trail, Review reopens, and the panel says what happened and what each way out costs."],
+];
+out.innerHTML = SCREENS.map(s => cell(s[0], s[1], s[2])).join("");
+</script>
+</body></html>

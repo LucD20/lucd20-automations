@@ -5420,7 +5420,7 @@ To check in Foundry **(verify)**: PF2e's blue fill shrinking while Q / E are pre
 (`_getCoveredGridSpaceOffsets` + `refreshGeometry`); Q / E not doing anything else while placing; the bar's place
 over the V14 hotbar; an emanation snapping to its caster (its base's x / y = the token's).
 
-## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — rules settled, mockups next, nothing built
+## 35. 13th Age 2e: character builder (owner, 2026-12-30: "an intuitive character builder … a button clicked and we go through the character creation process") — design chosen, Foundry checks next, nothing built
 
 Order agreed with the owner: read and organise the rules, settle them, mock up the screen, then build.
 
@@ -5457,4 +5457,5 @@ reading, the GM can override.
 **Mockups** (2026-12-30, `docs/mockups/13a-builder-*.html` / `.png`): `13a-builder-guided` (A: step list, one step
 in the middle, live hero on the right; dwarf fighter with Flexible Attack) and `13a-builder-sheet` (B: the sheet with
 numbered glowing slots and a picker beside it; human paladin with Evil Way). Recommended: A, with B's full text on
-every choice, "Needs / Changes" lines, and the name at the start instead of at Review. Waiting for the owner's pick.
+every choice, "Needs / Changes" lines, and the name at the start instead of at Review. **Owner's pick (2026-12-30): A with those
+parts of B.**

@@ -445,6 +445,7 @@ export const FEATS = {
 };
 
 export const PATCHES = [
+  {item:"7aUX8iIcp14QxafO",path:"system.miss.value",when:"[[@lvl]] holy damage",to:"[[3 * @lvl]] holy damage"},
   {item:"Txb2uYtFYqeMraYI",path:"system.feats.0.tier.value",when:"adventurer",to:"champion"},
   {item:"7HNwCZ43RUVWlNDD",path:"system.feats.0.tier.value",when:"champion",to:"adventurer"},
   {item:"U91NZI5YyBakQ3xC",path:"system.feats.0.tier.value",when:"adventurer",to:"champion"},

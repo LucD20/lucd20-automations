@@ -5505,6 +5505,10 @@ For the build: when a list is only full, say so once instead of on every row; ke
   recharges changed by feats; Further Backgrounding raises every background's maximum; a paladin's AC uses Dexterity
   when it is higher than Charisma.
 - A melee ranger's extra recovery, d10 and free shield need **no Strength 17** (the book has no minimum, the module says 17).
+  The publisher's errata page (pelgranepress.com, "13th Age 2E Errata & Typo Notes", posted 2025-11-03, text of March
+  2026; owner's hint) doesn't mention it. Of its corrections only one changes a level 1 hero: Judgment deals level x 3 on
+  a miss (patched). Rogues without two weapons and the sorcerer's spear penalty on spells were already right. The owner's
+  book text predates that page; a freshly downloaded PDF (p. 136, ranger class features) would settle Strength 17.
 - Trust: a player's request can only make a new hero for that player (the sender's id comes from their client); a GM
   creates on their own client, and changing a hero runs on its owner's client. `repair()` rebuilds every state from
   allowed values, so a crafted one can't bring markup or impossible scores. A failure leaves no half-made hero.

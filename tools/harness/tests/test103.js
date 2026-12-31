@@ -2,19 +2,25 @@ const { chromium } = require("playwright");
 const assert = require("assert");
 const path = require("path");
 
-/** Phase 103: 13th Age (archmage) — the character sheet, layout "power rail" (PLAN §33.16). */
+/** Phase 103: 13th Age (archmage) — the character sheet, (PLAN §33.16, look §36).
+ * SHOTS=<folder>: pictures of every page at the default size; ART=<the owner's module folder>: with its paintings. */
+const { SHOTS, ART } = process.env;
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1780, height: 1000 } });
   const errors = [];
   page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
+  if (ART) await page.route("**/modules/13th-age-core-2e/**", r => r.fulfill({ path: path.join(ART, decodeURIComponent(new URL(r.request().url()).pathname.split("13th-age-core-2e/")[1])) }));
   await page.goto("http://localhost:8765/index.html?gm=1&system=archmage");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
   // As Foundry: core CSS, then the system's, then the module's (stand-ins: tools/harness/*-standin.css).
   await page.addStyleTag({ url: "/foundry-core-standin.css" });
   await page.addStyleTag({ url: "/archmage-system-standin.css" });
+  // With the paintings, the owner's module counts as switched on.
+  if (ART) await page.evaluate(() => game.modules.set("13th-age-core-2e", { active: true }));
   await page.addStyleTag({ url: "/modules/lucd20-automations/styles/archmage.css" });
+  await page.addStyleTag({ url: "/modules/lucd20-automations/styles/archmage-gold.css" });
   await page.addStyleTag({ url: "/modules/lucd20-automations/styles/archmage-cards.css" });
   await page.addStyleTag({ url: "/modules/lucd20-automations/styles/archmage-sheet.css" });
   await page.addStyleTag({ content: "#core-config, .application:not(.lucd20-13a-sheet) { display: none !important; } div.application.lucd20-13a-sheet .window-header { color: #ddd; }" });
@@ -196,7 +202,7 @@ const path = require("path");
     const q = (app, s) => app.element.querySelector(s);
     const qa = (app, s) => [...app.element.querySelectorAll(s)];
     const txt = e => e?.textContent.replace(/\s+/g, " ").trim();
-    out.wizHeader = [txt(q(wl, ".l13a-nm")), txt(q(wl, ".l13a-sub")), txt(q(wl, ".l13a-out")), txt(q(wl, ".l13a-lvl b")), txt(q(wl, ".l13a-tri"))];
+    out.wizHeader = [txt(q(wl, ".l13a-nm")), txt(q(wl, ".l13a-sub")), txt(q(wl, ".l13a-lvl b")), qa(wl, ".l13a-tri i").length + "/" + qa(wl, ".l13a-tri i.on").length];
     out.wizHp = [q(wl, ".l13a-hpv").value, txt(q(wl, ".l13a-hp-sub"))];
     out.wizDefs = qa(wl, ".l13a-shield").map(e => txt(e));
     out.wizInit = txt(q(wl, ".l13a-init"));
@@ -204,7 +210,7 @@ const path = require("path");
     out.wizConds = qa(wl, ".l13a-cnd").map(txt);
     out.wizRec = txt(q(wl, ".l13a-rdie"));
     out.wizAbil = qa(wl, ".l13a-ab").map(txt);
-    out.wizIcons = qa(wl, ".l13a-ic").map(e => [txt(e), e.querySelectorAll(".l13a-d6.six").length]);
+    out.wizIcons = qa(wl, ".l13a-ic").map(e => [txt(e), e.querySelectorAll(".l13a-die.six").length]);
     out.wizStrip = txt(q(wl, ".l13a-strip"));
     out.wizGroups = qa(wl, ".l13a-gn").map(txt);
     out.wizRows = qa(wl, ".l13a-pr:not(.u-action)").map(e => txt(e));
@@ -286,29 +292,52 @@ const path = require("path");
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(__dirname, "test103-wizard.png"), clip: { x: 0, y: 0, width: 1770, height: 1000 } });
 
+  if (SHOTS) {
+    const shoot = async (file, who, set, w = 1060, h = 820) => {
+      await page.evaluate(async ([who, set, w, h]) => {
+        const { Sheet } = window.__t, app = new Sheet({ document: window.__t[who], id: "shot", position: { width: w, height: h, left: 10, top: 10 } });
+        Object.assign(app, { _tab: set.tab ?? "combat", _edit: !!set.edit, _open: new Set(window.__t[who].items.filter(i => set.open?.includes(i.name)).map(i => i.id)) });
+        await app.render(true);
+        app.element.style.zIndex = 9999;
+        window.__shot = app;
+        app.element.classList.add("shot");
+      }, [who, set, w, h]);
+      await page.waitForTimeout(250);
+      await page.locator(".lucd20-13a-sheet.shot").screenshot({ path: path.join(SHOTS, `${file}.png`) });
+      await page.evaluate(() => window.__shot.close());
+    };
+    await shoot("s1-combat", "wizard", { open: ["Counter-magic"] });
+    for (const tab of ["features", "iconsBackgrounds", "gear", "notes"]) await shoot(`s2-${tab}`, "wizard", { tab });
+    await shoot("s3-fighter", "fighter", { open: ["Grit & Scrap", "Poised Defense"] });
+    await shoot("s3-gear", "fighter", { tab: "gear", edit: true });
+    for (const tab of ["combat", "features", "iconsBackgrounds", "notes"]) await shoot(`s4-edit-${tab}`, "wizard", { tab, edit: true });
+    await shoot("s5-860", "wizard", {}, 860, 700);
+    await shoot("s5-640", "wizard", {}, 640, 620);
+    await shoot("s5-1500", "wizard", {}, 1500, 960);
+  }
+
   // Assertions (phase 1)
   assert.deepStrictEqual(errors, []);
   assert.strictEqual(r.reopenedByRow, true, "a click on the row's text opens the card");
   assert.deepStrictEqual(r.registered[0], ["lucd20-automations", "LucD20ArchmageCharacterSheet", "character", false, "LucD20 13th Age"]);
   assert.deepStrictEqual(r.wizHeader.slice(0, 2), ["Corin Vale", "Human wizard"]);
-  assert.ok(r.wizHeader[2].startsWith("One unique thingSpeaks every language"));
-  assert.strictEqual(r.wizHeader[3], "3");
-  assert.strictEqual(r.wizHeader[4], "▲");
+  assert.strictEqual(r.wizHeader[2], "3");
+  assert.strictEqual(r.wizHeader[3], "4/1");
   assert.strictEqual(r.wizHp[0], "27");
   assert.ok(/staggered at 22dead at −22/.test(r.wizHp[1]), r.wizHp[1]);
   assert.deepStrictEqual(r.wizDefs, ["19▲4PD", "19▲4AC", "20▲4MD"]);
   assert.strictEqual(r.wizInit, "+5Init");
-  assert.deepStrictEqual(r.wizEd, ["2", "even"]);
+  assert.deepStrictEqual(r.wizEd, ["2", "+2 to attacks, even"]);
   assert.deepStrictEqual(r.wizConds, ["Dazedsave 11+", "5 ongoing firesave 11+", "AbjurationEnd of next turn"]);
-  assert.strictEqual(r.wizRec, "avg143d6+3");
-  assert.deepStrictEqual(r.wizAbil.slice(0, 3), ["+010STR", "+316CON", "+215DEX"]);
-  assert.deepStrictEqual(r.wizIcons[0], ["◆+The Archmage", 1]);
-  assert.ok(/^StdMoveQckInt Cantrips/.test(r.wizStrip), r.wizStrip);
+  assert.strictEqual(r.wizRec, "Roll 3d6+3");
+  assert.deepStrictEqual(r.wizAbil.slice(0, 3), ["+0STR10", "+3CON16", "+2DEX15"]);
+  assert.deepStrictEqual(r.wizIcons[0], [ART ? "+ 6–" : "A+ 6–", 1], "without the book's symbols an icon shows its letter");
+  assert.ok(/^StandardMoveQuickInterrupt Crit 20 Cantrips/.test(r.wizStrip), r.wizStrip);
   assert.deepStrictEqual(r.wizGroups, ["Basic attacks", "Combat actions", "Spells", "Talents"]);
   assert.ok(r.wizRows.some(t => t === "STD Dagger+1▼ vs AC · 3d4+2"), r.wizRows.join(" | "));
   assert.ok(r.wizRows.some(t => t === "STD Ray of Frost+3▼ vs PD · 4d6 cold"), "dice from the 3rd-level line, type from Hit");
   assert.ok(r.wizRows.some(t => t === "STD Mana Storm+3▼ vs PD · 4d6 force, 2d12 lightning"));
-  assert.ok(r.wizRows.some(t => /^FREE ShieldTrigger An attack hits your AC\. 11\+$/.test(t)), "a power without an attack: its first field");
+  assert.ok(r.wizRows.some(t => /^FREE ShieldTrigger An attack hits your AC\. Recharge 11\+$/.test(t)), "a power without an attack: its first field");
   assert.ok(r.wizRows.some(t => /^STD Color Spray\+3▼ vs MD · 2d12 psychic free now/.test(t)), "cyclic at an even die");
   assert.deepStrictEqual(r.spent, ["Shield", "Acid Arrow"]);
   assert.deepStrictEqual(r.cardFields, ["Trigger: A nearby crea", "Target: The nearby cre", "Attack: +3▼ vs. MD", "Hit: The spell or powe", "Special: Action cost: ", "You can cast the spell", "Double- and triple-str"]);
@@ -324,8 +353,7 @@ const path = require("path");
   assert.deepStrictEqual(r.rollCalls, ["roll:Ray of Frost:true", "recharge:Shield", "recovery:true", "init:Corin Vale", "ability:int:", "save:normal", "disengage", "icon:i1", "rest:quick"]);
   assert.strictEqual(r.stdUsed, true);
   assert.deepStrictEqual(r.arcOnly, ["Acid Arrow", "Lightning Bolt"]);
-  assert.notStrictEqual(r.darkPaper, r.lightPaper);
-  assert.strictEqual(r.darkPaper, "rgb(28, 18, 25)");
+  assert.strictEqual(r.darkPaper, r.lightPaper, "one look for both themes");
   console.log("PHASE 103a CHECKS PASSED");
 
   /* ---- Phase b: the fighter (light and dark), edit mode, the other tabs, limited, switching off ---- */
@@ -411,7 +439,7 @@ const path = require("path");
     for (const t of ["features", "iconsBackgrounds", "gear", "notes"]) {
       q(fl, `[data-action="showTab"][data-tab="${t}"]`).click();
       await settle(200);
-      tabTexts[t] = txt(q(fl, ".l13a-scroll")).slice(0, 220);
+      tabTexts[t] = txt(q(fl, ".l13a-scroll")).slice(0, 320);
     }
     out.tabs = tabTexts;
     q(fl, '[data-action="showTab"][data-tab="gear"]').click();
@@ -503,7 +531,7 @@ const path = require("path");
     const limited = { ...fighter, id: "lim", isOwner: false, limited: true, testUserPermission: () => false, items: fighter.items, effects: fighter.effects };
     const lim = await new Sheet({ document: limited, id: "lim-sheet", position: { width: 600, height: 400, left: 1100, top: 500 } }).render(true);
     await settle(200);
-    out.limited = { rail: !!q(lim, ".l13a-rail"), tabs: !!q(lim, ".l13a-tabs"), bio: txt(q(lim, ".l13a-limited")), edit: !!q(lim, '[data-action="toggleEdit"]') };
+    out.limited = { numbers: !!q(lim, ".l13a-vit, .l13a-icons, .l13a-adv"), tabs: !!q(lim, ".l13a-tabs"), bio: txt(q(lim, ".l13a-limited")), edit: !!q(lim, '[data-action="toggleEdit"]') };
     await lim.close();
     // Observer (not owner): everything shown, nothing to click.
     const observer = { ...fighter, id: "obs", isOwner: false, limited: false, testUserPermission: () => true };
@@ -524,10 +552,10 @@ const path = require("path");
   console.log(JSON.stringify(r3, null, 1));
 
   assert.deepStrictEqual(errors, []);
-  assert.ok(/^temp/i.test(r2.temp));
+  assert.ok(/^Temp/.test(r2.temp));
   assert.ok(/stag/.test(r2.hpFill));
   assert.ok(/^Staggered/.test(r2.hpSub), r2.hpSub);
-  assert.ok(/✓Momentum crit 19\+$/.test(r2.strip), r2.strip);
+  assert.ok(/Crit 19\+ ✓Momentum$/.test(r2.strip), r2.strip);
   assert.deepStrictEqual(r2.groups, ["Basic attacks", "Combat actions", "Powers", "Flexible attacks", "Talents"]);
   assert.strictEqual(r2.greataxe, "STD Greataxe+10 vs AC · 5d10+10");
   assert.ok(/^Steady IronTrigger A natural even hit/.test(r2.flex), r2.flex);
@@ -545,8 +573,8 @@ const path = require("path");
   assert.strictEqual(r2.maxFields, 1);
   assert.deepStrictEqual(r2.playInputs, ["system.attributes.hp.value", "system.attributes.hp.temp"]);
   assert.ok(/Class features.*Talents.*Heavy Warrior.*Incremental advances/.test(r2.tabs.features), r2.tabs.features);
-  assert.ok(/Backgrounds.*Tunnel fighter\+4.*Icons.*The Dwarf King/.test(r2.tabs.iconsBackgrounds), r2.tabs.iconsBackgrounds);
-  assert.ok(/Platinum.*Gold.*Equipment.*Plate armor\+1 AC.*Loot and tools.*Rope/.test(r2.tabs.gear), r2.tabs.gear);
+  assert.ok(/One unique thing.*Icon relationships.*The Dwarf King.*Positive, 2 points.*Backgrounds.*\+4 ?Tunnel fighter/.test(r2.tabs.iconsBackgrounds), r2.tabs.iconsBackgrounds);
+  assert.ok(/Platinum.*Gold.*Equipment.*Plate armor\+1 AC.*Loot and tools.*Rope.*Effects.*Vulnerable/.test(r2.tabs.gear), r2.tabs.gear);
   assert.ok(/Biography Born under the third moon/.test(r2.tabs.notes), r2.tabs.notes);
   assert.strictEqual(r2.armorActive, false);
   assert.strictEqual(r3.skulls, "2/5");
@@ -554,7 +582,7 @@ const path = require("path");
   assert.strictEqual(r3.deathCall, "save:death");
   assert.ok(/right:0/.test(r3.fill));
   assert.deepStrictEqual(r3.ed0, ["l13a-ed zero", "not in play"]);
-  assert.deepStrictEqual(r3.limited, { rail: false, tabs: false, bio: "Born under the third moon.", edit: false });
+  assert.deepStrictEqual(r3.limited, { numbers: false, tabs: false, bio: "One unique thingCarries the only key to a vault that no longer exists, and is sure it will again. Born under the third moon.", edit: false });
   assert.deepStrictEqual(r3.observer, { rolls: 0, inputs: 0, edit: false, rows: r3.observer.rows });
   assert.ok(r3.observer.rows > 5);
   assert.deepStrictEqual(r3.off.unregistered[0], ["lucd20-automations", "LucD20ArchmageCharacterSheet", "character"]);
@@ -586,9 +614,27 @@ const path = require("path");
     const w = await new Sheet({ document: wizard, id: "w9", position: { width: 860, height: 900, left: 10, top: 10 } }).render(true);
     await settle();
     out.defs = [...w.element.querySelectorAll(".l13a-shield")].map(txt);
-    out.oneThing = txt(w.element.querySelector(".l13a-out"));
+    // A shield says what it counts; where Int may stand in for Dex, the better of the two.
+    const tips = async (int) => {
+      const get = wizard.getFlag, ab = wizard.system.abilities;
+      wizard.getFlag = (s, k) => (k === "dexToInt" ? true : get?.call(wizard, s, k));
+      wizard.system = { ...wizard.system, abilities: { ...ab, dex: { ...ab.dex, mod: 4, nonKey: { mod: 4 } }, int: { ...ab.int, mod: int, nonKey: { mod: int } }, con: { ...ab.con, mod: 1, nonKey: { mod: 1 } }, wis: { ...ab.wis, mod: 5, nonKey: { mod: 5 } } } };
+      const x = await new Sheet({ document: wizard, id: `wt${int}` }).render(true); await settle();
+      const tip = [...x.element.querySelectorAll("[data-tooltip]")].map(e => e.dataset.tooltip).find(v => v.startsWith("AC counts"));
+      await x.close(); wizard.getFlag = get; wizard.system = { ...wizard.system, abilities: ab };
+      return tip;
+    };
+    out.acTips = [await tips(2), await tips(6)];
     out.tempTip = [...w.element.querySelectorAll("[data-tooltip]")].some(e => e.dataset.tooltip === "Temporary hit points");
+    w.element.querySelector('[data-action="showTab"][data-tab="iconsBackgrounds"]').click();
+    await settle();
+    out.oneThing = txt(w.element.querySelector(".l13a-out"));
+    // Features stand open; one that is shut is a row again.
     w.element.querySelector('[data-action="showTab"][data-tab="features"]').click();
+    await settle();
+    out.featuresOpen = w.element.querySelectorAll(".l13a-pr").length;
+    w._shut.add(evo.id);
+    await w.render();
     await settle();
     const row = () => txt([...w.element.querySelectorAll(".l13a-pr")].find(e => /Cantrip Mastery/.test(e.textContent)));
     out.rowOwner = row();
@@ -644,8 +690,12 @@ const path = require("path");
   assert.deepStrictEqual(r9.bonus, [[9, ""], [9, ""], [9, "+1d4"], [5, "-1d4"], [5, ""]]);
   assert.deepStrictEqual(r9.damage, ["5d10+3", "2d6-1d4+1"]);
   assert.deepStrictEqual(r9.defs, ["19▲4PD", "19▲4AC", "20▲4MD"]);
+  assert.strictEqual(r9.featuresOpen, 0);
   assert.strictEqual(r9.oneThing, "One unique thingLevel 3");
   assert.strictEqual(r9.tempTip, true);
+  console.log("tips", r9.acTips);
+  assert.match(r9.acTips[0], /DEX \+4.*here \+4/i);
+  assert.match(r9.acTips[1], /INT \+6.*here \+5/i);
   assert.ok(/Fire & ice, see Dazed now Cursed by the Lich King\./.test(r9.rowOwner), r9.rowOwner);
   assert.ok(/Fire & ice, see Dazed now/.test(r9.rowObserver) && !/Lich/.test(r9.rowObserver), r9.rowObserver);
   assert.deepStrictEqual(r9.fields, ["Corin (stored)", "3"]);

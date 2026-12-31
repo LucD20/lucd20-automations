@@ -5191,7 +5191,7 @@ Owner feedback on the mockups (2026-12-16):
 ### 33.18 Built: 13th Age Character Sheet (`archmageSheet`, v0.97.0)
 
 `scripts/systems/archmage/sheet.js`, `templates/archmage/sheet.hbs`, `styles/archmage-sheet.css`, test 103.
-The "power rail" layout (owner confirmed 2026-12-16; the dashboard stays a mockup). An AppV2 sheet for
+**Redrawn in v1.10.0, see §36.** The "power rail" layout (owner confirmed 2026-12-16; the dashboard stays a mockup). An AppV2 sheet for
 `character`, not the default: picked per actor ("LucD20 13th Age"); switched off it is unregistered and open
 copies close. Reads the system's data paths, writes stored fields only, rolls through the system's methods
 (item roll, recharge, saves, recovery, rests, disengage, icons). Power rows are generated from the fields and
@@ -5519,3 +5519,32 @@ For the build: when a list is only full, say so once instead of on every row; ke
   Heritage of the Sword's damage is by hand (Review says so).
 
 Later: levelling up.
+
+## 36. 13th Age 2e: one look for the hero builder and the character sheet (owner, 2026-12-31) — builder and sheet built (v1.10.0), to be tried in Foundry
+
+After the first try of the builder (v1.9.2) the owner found the font hard to read, numbers and words misaligned and the
+window "too bare", and wanted the patterned strip on top gone. Mockups A–C, then D: "C is very good … I also really like
+the way the class and icons part of B look", approved for the builder **and** the character sheet, with two changes:
+
+- **No textures.** The damask around the page "pollutes": the background is plain dark red, everywhere.
+- **No PD / MD lines** under the abilities; hovering a shield says which three abilities it counts and the middle one.
+
+**Rules of the look** (`styles/archmage-gold.css`, `scripts/systems/archmage/look.js`, used by both windows):
+
+- One look, whatever Foundry's theme. Black, dark red and gold around a framed page; reading pages are parchment, picture
+  pages (Class, Kin, Icons) are dark with gold banners.
+- No text under 14 px, running text 15–16 px, whole-pixel sizes, contrast at least 4.5:1. Metamorphous for titles,
+  Alegreya SC for headings, Source Serif for text, Source Sans for numbers and controls (`assets/fonts/13a/`, OFL).
+- Filled colours for usage: green at-will, red battle, blue arc, purple recharge and cyclic, grey spent.
+- **The paintings, banners and icon symbols are the owner's**: shown from the installed module `13th-age-core-2e` and never
+  copied into this repository. Without that module the frames stay and everything can still be clicked.
+- The chat cards keep their own look (`archmage.css`).
+
+**Builder** (`builder/app.js`, `archmage-builder.css`): 1160×800, hero on the left, page in the middle, steps as tabs on
+the right; an icon's banner adds a point, a list under it sets the tie.
+
+**Sheet** (`sheet.js`, `sheet.hbs`, `archmage-sheet.css`): 1060×820. Left: the actor's picture (a class painting while it
+still has a stand-in), name, level, HP, recoveries, defenses, initiative, abilities, escalation die, conditions. Right:
+tabs, icons with their dice, advances, Edit. Every function of the "power rail" stays. Moved: One Unique Thing to Icons &
+Backgrounds and Notes, effects to Gear; on Features the whole text stands open. An icon named as in the books gets its
+banner; any other name shows without a picture.

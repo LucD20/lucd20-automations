@@ -20,14 +20,16 @@ const CORE = "13th-age-core-2e";
     packs[f.replace(".json", "")] = (Array.isArray(d) ? d : Object.values(d)).filter(x => x.system);
   }
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1040, height: 760 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const page = await browser.newPage({ viewport: { width: 1180, height: 830 }, deviceScaleFactor: SHOTS ? 2 : 1 });
   const errors = [];
   page.on("pageerror", e => errors.push(`${e.message} ${e.stack?.split("\n")[1] ?? ""}`));
   page.on("console", m => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
   await page.route("**/__packs.json", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(packs) }));
+  // ART=<folder of the owner's module "13th-age-core-2e">: its paintings, for screenshots
+  if (process.env.ART) await page.route("**/modules/13th-age-core-2e/**", r => r.fulfill({ path: path.join(process.env.ART, decodeURIComponent(new URL(r.request().url()).pathname.split("13th-age-core-2e/")[1])) }));
   await page.goto("http://localhost:8765/index.html?gm=1&system=archmage");
   await page.waitForFunction(() => window.__done, null, { timeout: 15000 });
-  for (const url of ["/foundry-core-standin.css", "/archmage-system-standin.css", ...["archmage", "archmage-sheet", "archmage-builder"].map(x => `/modules/lucd20-automations/styles/${x}.css`)]) await page.addStyleTag({ url });
+  for (const url of ["/foundry-core-standin.css", "/archmage-system-standin.css", ...["archmage", "archmage-gold", "archmage-sheet", "archmage-builder"].map(x => `/modules/lucd20-automations/styles/${x}.css`)]) await page.addStyleTag({ url });
   await page.addStyleTag({ content: `#core-config, .application:not(.lucd20-13a-builder) { display: none !important; } body { background: #333; margin: 0; }
     div.application.lucd20-13a-builder { position: absolute; left: 10px !important; top: 10px !important; display: flex; flex-direction: column; } .lucd20-13a-builder .window-header { flex: none; height: 30px; color: #ddd; background: #222; } .lucd20-13a-builder .window-content { flex: 1; min-height: 0; display: flex; }` });
 
@@ -143,6 +145,9 @@ const CORE = "13th-age-core-2e";
   await shot("3-abilities");
   await click('[data-b="why"][data-k="ac"]');
   assert.match(await win.locator(".whyb").innerText(), /19/);
+  await win.locator('[data-fk="whyx"]').press("Enter"); await page.waitForTimeout(25);
+  assert.equal(await get(() => document.activeElement?.dataset.fk), "why-ac", "closing the box leaves the focus on its number");
+  await click('[data-b="why"][data-k="ac"]');
   await click('[data-b="next"]');
   const tal = win.locator('.opt .oh[data-key="fighter.talents"]');
   assert.equal(await tal.count(), 7);
@@ -172,7 +177,7 @@ const CORE = "13th-age-core-2e";
   assert.equal(await get(() => window.__R.bgBudget(window.__app.s).left), 0, "all points spent by clicks");
   await click('[data-b="next"]');
   await click('[data-b="icon"][data-id="dwarf-king"][data-v="2"]');
-  await click('[data-b="rel"][data-id="dwarf-king"][data-v="c"]');
+  await win.locator('[data-set="rel"][data-id="dwarf-king"]').selectOption("c"); await page.waitForTimeout(25);
   await click('[data-b="icon"][data-id="lich-king"][data-v="1"]');
   assert.deepEqual(await get(() => window.__app.s.icons), { "dwarf-king": { t: "c", n: 2 }, "lich-king": { t: "p", n: 1 } });
   await shot("9-icons");
@@ -368,7 +373,7 @@ const CORE = "13th-age-core-2e";
 
   /* ---- more pictures ---- */
   if (SHOTS) {
-    const open = async (cls, kin, step, theme = "", width = 1000) => {
+    const open = async (cls, kin, step, theme = "", width = 1160) => {
       await page.evaluate(async ([cls, kin, step, theme, width]) => {
         document.body.className = theme; for (const a of [...foundry.applications.instances.values()]) if (String(a.id).startsWith("lucd20-hero-builder")) await a.close();
         const s = window.__full(cls, kin); s.step = step; window.__app = window.__B.openBuilder(s); await new Promise(r => setTimeout(r, 120)); window.__app.element.style.width = `${width}px`;

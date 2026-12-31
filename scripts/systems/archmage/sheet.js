@@ -2,14 +2,15 @@ import { MODULE_ID, TEMPLATE_PATH, error, localize } from "../../core/constants.
 import { defineFeature } from "../../core/registry.js";
 import { is2e, deathShare } from "./card.js";
 import { rallyState, rallyActor } from "./rally.js";
+import { hasArt, classArt, iconBanner, iconSymbol, cog, star, heart, shield } from "./look.js";
 
 /**
- * 13th Age: Character Sheet (PLAN §33.16; mockups docs/mockups/13a-sheet-rail.html, 13a-power-cards.html).
+ * 13th Age: Character Sheet (PLAN §33.16 and §36).
  *
- * Our own AppV2 sheet for `character` actors, layout "power rail": a left rail with the numbers needed every
- * round (HP, recoveries, defenses, initiative, escalation die, conditions, abilities, icons), a header with
- * the One Unique Thing, and tabs Combat · Features · Icons & Backgrounds · Gear · Notes. Users pick it per
- * actor in the sheet configuration; it is never the default.
+ * Our own AppV2 sheet for `character` actors, in the look of the hero builder (look.js, archmage-gold.css): on the
+ * left the hero's picture with the numbers needed every round (HP, recoveries, defenses, initiative, abilities,
+ * escalation die, conditions), in the middle a page (Combat · Features · Icons & Backgrounds · Gear · Notes), on the
+ * right the tabs, icons and advances. Users pick it per actor in the sheet configuration; it is never the default.
  *
  * - It reads the system's data paths (docs/design/13th-age/archmage-data.md §1–2). Derived numbers (defenses,
  *   max HP when automatic, recovery formula, initiative, ability mods) are shown, never written; inputs show
@@ -21,7 +22,7 @@ import { rallyState, rallyActor } from "./rally.js";
  * - Power rows are generated from the stored fields (action · attack vs defense · damage dice and type · use
  *   marks); a click on the name opens the full card, every stored field in the system's order
  *   (`power-fields.mjs`) under our generic labels. Text over two lines fades; a click opens or closes it.
- * - Limited permission: the header and the biography only.
+ * - Limited permission: picture, name, One Unique Thing and biography only.
  */
 
 const SYSTEM = "/systems/archmage/module";
@@ -177,22 +178,29 @@ function attackParts(text, rollData) {
 /*  Shapes (from the official sheet, drawn by us) */
 /* -------------------------------------------- */
 
-const starPts = (cx, cy, R, r, n = 8) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, d = i % 2 ? r : R; return `${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`; }).join(" ");
 const SVG = {
-  star: `<svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><polygon points="${starPts(23, 23, 22, 17.5)}" fill="none" stroke="var(--shape)" stroke-width="1.5"/></svg>`,
-  shield: w => `<svg width="${w}" height="${Math.round(w * 1.14)}" viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3.5 Q20 0.5 37 3.5 V20 C37 33 29 40 20 44.5 C11 40 3 33 3 20 Z" fill="none" stroke="var(--shape)" stroke-width="${(1.5 * 40 / w).toFixed(2)}"/></svg>`,
-  medal: (() => { const pts = []; for (let i = 0; i < 96; i++) { const a = 2 * Math.PI * i / 96; const m = Math.min(...[45, 135, 225, 315].map(x => Math.abs(((a * 180 / Math.PI - x + 540) % 360) - 180))); const r = m < 7 ? 17.5 - (7 - m) * 0.45 : 17.5; pts.push(`${(20 + r * Math.cos(a)).toFixed(2)},${(20 + r * Math.sin(a)).toFixed(2)}`); } return `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><polygon points="${pts.join(" ")}" fill="none" stroke="var(--shape)" stroke-width="1.5"/></svg>`; })(),
   battle: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`,
   arc: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-4"/><path d="M12.6 1.3v3.2H9.4"/></svg>`,
-  d20: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M8 1l6 3.5v7L8 15l-6-3.5v-7z"/><path d="M8 4.2l3.6 6.2H4.4z"/><path d="M8 1v3.2M14 11.5l-2.4-1.1M2 11.5l2.4-1.1"/></svg>`,
-  pin: `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.5 1.5l4 4-2 1-2.5 2.5.5 3.5-1.5 1.5-3-3L2 15l-1-1 4-4-3-3L3.5 5.5 7 6l2.5-2.5z"/></svg>`,
-  pencil: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 2.8 13.2 3.5 10z"/></svg>`,
-  skull: on => `<svg class="l13a-skull${on ? " on" : ""}" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5C5 1.5 2.5 4.2 2.5 7.6c0 2.1 1 3.6 2.3 4.4V15h8.4v-3c1.3-.8 2.3-2.3 2.3-4.4C15.5 4.2 13 1.5 9 1.5z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.3"/><circle cx="6.4" cy="8" r="1.6" fill="${on ? "var(--l13a-paper)" : "currentColor"}"/><circle cx="11.6" cy="8" r="1.6" fill="${on ? "var(--l13a-paper)" : "currentColor"}"/></svg>`
+  d20: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path class="bk" d="M15 2.5 26 8.700v12.600L15 27.500 4 21.300V8.700Z"/><path d="M15 8 21.500 19h-13ZM15 2.500V8M4 8.700 15 8l11 .7M4 21.300 8.500 19 4 8.700M26 21.300 21.500 19 26 8.700M15 27.500 8.500 19h13Z"/></svg>`,
+  pin: `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.5 1.5l4 4-2 1-2.5 2.5.5 3.5-1.5 1.5-3-3L2 15l-1-1 4-4-3-3L3.5 5.5 7 6l2.5-2.5z"/></svg>`,
+  skull: on => `<svg class="l13a-skull${on ? " on" : ""}" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5C5 1.5 2.5 4.2 2.5 7.6c0 2.1 1 3.6 2.3 4.4V15h8.4v-3c1.3-.8 2.3-2.3 2.3-4.4C15.5 4.2 13 1.5 9 1.5z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.3"/><circle cx="6.4" cy="8" r="1.6" fill="${on ? "var(--card)" : "currentColor"}"/><circle cx="11.6" cy="8" r="1.6" fill="${on ? "var(--card)" : "currentColor"}"/></svg>`
 };
 
 /* -------------------------------------------- */
 /*  Usage                                        */
 /* -------------------------------------------- */
+
+/** The hero's class among the nine with a painting, from the class name on the sheet; the first one wins. */
+const CLASS_IDS = ["barbarian", "bard", "cleric", "fighter", "paladin", "ranger", "rogue", "sorcerer", "wizard"];
+const classIdOf = name => CLASS_IDS.map(id => [String(name ?? "").toLowerCase().indexOf(id), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? "";
+/** The icons that the owner's book has a banner for; an icon with another name is shown without a picture. */
+const ICON_IDS = new Set(["archmage", "crusader", "diabolist", "dwarf-king", "elf-queen", "emperor", "great-gold-wyrm", "high-druid", "lich-king", "orc-lord", "priestess", "prince-of-shadows", "the-three"]);
+function iconIdOf(name) {
+  const id = String(name ?? "").trim().toLowerCase().replace(/[^a-z]+/g, "-").replace(/^the-(?!three)|-$/g, "");
+  return ICON_IDS.has(id) ? id : id === "three" ? "the-three" : "";
+}
+/** A picture that says nothing about the hero: Foundry's and the system's stand-ins. */
+const isStandIn = img => !img || /(^|\/)(icons\/svg|systems\/archmage)\//.test(img);
 
 const USAGE_CLASS = { "at-will": "atwill", "once-per-battle": "battle", daily: "arc", "daily-desperate": "arc", recharge: "recharge", "recharge-desperate": "recharge", cyclic: "cyclic" };
 const usageLabel = u => (u ? sysL(CONFIG.ARCHMAGE?.powerUsages?.[u] ?? "") : "");
@@ -204,8 +212,8 @@ function pipsHTML(left, max, glyph, pool) {
   let out = "";
   for (let i = 0; i < max; i++) {
     out += i < left
-      ? `<button type="button" class="l13a-upip on" data-action="spendUse" data-pool="${pool}" data-tooltip="${esc(L("Spend"))}"></button>`
-      : `<button type="button" class="l13a-spentg" data-action="restoreUse" data-pool="${pool}" data-tooltip="${esc(L("Restore"))}">${glyph}</button>`;
+      ? `<button type="button" class="l13a-upip on" data-action="spendUse" data-pool="${pool}" data-tooltip="${esc(L("Spend"))}" aria-label="${esc(L("Spend"))}"></button>`
+      : `<button type="button" class="l13a-spentg" data-action="restoreUse" data-pool="${pool}" data-tooltip="${esc(L("Restore"))}" aria-label="${esc(L("Restore"))}"></button>`;
   }
   return out;
 }
@@ -222,7 +230,7 @@ function marksHTML(item, maxes, ed, canAct) {
     const target = num(s.recharge?.value) || 16;
     if (qty === null || qty === undefined || num(qty) > 0) {
       if (qty !== null && qty !== undefined) out += pipsHTML(num(qty), Math.max(1, max), "", "primary");
-    } else out += `<button type="button" class="l13a-roll" data-action="recharge" data-tooltip="${esc(L("RollRecharge"))}">${target}+</button>`;
+    } else out += `<button type="button" class="l13a-roll" data-action="recharge" data-tooltip="${esc(L("RollRecharge"))}">${esc(L("RechargeN", { n: target }))}</button>`;
   } else if (u && u !== "at-will" && qty !== null && qty !== undefined) {
     if (u.endsWith("desperate")) out += `<span class="l13a-sm">${esc(L("Desperate"))}</span>`;
     out += pipsHTML(num(qty), Math.max(1, max), u === "once-per-battle" ? SVG.battle : SVG.arc, "primary");
@@ -263,11 +271,12 @@ function sheetClass() {
     _filter = "all";
     _open = new Set();       // power cards shown expanded
     _openFx = new Set();     // long fields opened ("<itemId>.<field>")
+    _shut = new Set();       // cards shut on the Features page, where they are open to begin with
     _closed = null;          // power groups folded (null: the defaults)
 
     static DEFAULT_OPTIONS = {
       classes: ["lucd20-13a-sheet"],
-      position: { width: 860, height: 820 },
+      position: { width: 1060, height: 820 },
       window: { resizable: true },
       form: { submitOnChange: true },
       actions: {
@@ -314,6 +323,12 @@ function sheetClass() {
     };
 
     static PARTS = { sheet: { template: `${TEMPLATE_PATH}/archmage/sheet.hbs`, scrollable: [".l13a-rail", ".l13a-scroll"] } };
+
+    constructor(options = {}) {
+      // On a small screen the window starts smaller.
+      const position = { width: Math.min(1060, Math.max(640, window.innerWidth - 40)), height: Math.min(820, Math.max(420, window.innerHeight - 40)), ...options.position };
+      super({ ...options, position });
+    }
 
     get title() {
       return this.document?.name ?? super.title;
@@ -441,12 +456,13 @@ function sheetClass() {
           level: src.attributes?.level?.value ?? 1
         },
         outSrc: src.details?.out?.value ?? "",
-        star: SVG.star,
-        pencil: SVG.pencil,
-        pin: SVG.pin
+        star: star(sys.attributes?.level?.value ?? 1),
+        starEmpty: star(""),
+        pin: SVG.pin,
+        fig: { img: isStandIn(actor.img) ? "" : actor.img, art: hasArt() ? classArt(classIdOf(sys.details?.class?.value), { ratio: 1.6, cy: .27, zoom: .66 }) : "" }
       };
       const incr = Object.entries(sys.incrementals ?? {}).filter(([, v]) => v === true).length;
-      ctx.header.advances = "▲".repeat(Math.min(incr, 12));
+      ctx.header.advances = Array.from({ length: Math.max(4, Math.min(incr, 12)) }, (_, i) => ({ on: i < incr }));
       ctx.header.sub = [ctx.header.kin, ctx.header.cls].filter(Boolean).join(" ");
       ctx.bio = await enrich(sys.details?.biography?.value ?? "");
       ctx.bioSrc = src.details?.biography?.value ?? "";
@@ -456,6 +472,7 @@ function sheetClass() {
       ctx.rail = this.#rail(actor, sys, src, ed, edit, canAct);
       ctx.tabs = ["combat", "features", "iconsBackgrounds", "gear", "notes"].map(id => ({ id, label: L(`Tab.${id}`), active: this._tab === id }));
       ctx.tab = Object.fromEntries(ctx.tabs.map(t => [t.id, t.active]));
+      ctx.dark = this._tab === "iconsBackgrounds";
 
       // Powers
       const powers = actor.items.filter(i => i.type === "power");
@@ -464,7 +481,7 @@ function sheetClass() {
         maxes.set(item.id, { primary: await this.#maxOf(item, "maxQuantity"), secondary: await this.#maxOf(item, "maxQuantitySecondary") });
       }
       const atkPenalty = this.#effectSum(actor, "system.attributes.attackMod.value");
-      const rowFor = async item => this.#powerHTML(item, { rollData, ed, maxes: maxes.get(item.id), atkPenalty, canAct, edit });
+      const rowFor = async (item, page = "") => this.#powerHTML(item, { rollData, ed, maxes: maxes.get(item.id), atkPenalty, canAct, edit, page });
       const sortBy = actor.flags?.archmage?.sheetDisplay?.powers?.sortBy?.value ?? "custom";
       const sorted = [...powers].sort((a, b) => sortBy === "name" ? a.name.localeCompare(b.name)
         : sortBy === "level" ? num(a.system.powerLevel?.value) - num(b.system.powerLevel?.value) || (a.sort ?? 0) - (b.sort ?? 0)
@@ -500,7 +517,7 @@ function sheetClass() {
         const open = !this._closed.has(key);
         const label = groupBy === "powerType" && game.i18n.has(`LUCD20.Archmage.Sheet.Group.${key}`) ? L(`Group.${key}`)
           : groupBy === "group" ? key : (enumFor && CONFIG.ARCHMAGE?.[enumFor]?.[key] ? sysL(CONFIG.ARCHMAGE[enumFor][key]) : key);
-        const rows = open ? await Promise.all(items.map(rowFor)) : [];
+        const rows = open ? await Promise.all(items.map(i => rowFor(i))) : [];
         ctx.combat.groups.push({ key, label, open, rows, filters: first ? this.#filters() : null, count: items.length,
           create: { itemType: "power", groupType: groupBy, powerType: key } });
         first = false;
@@ -510,7 +527,7 @@ function sheetClass() {
 
       // Features tab: class features, talents, kin powers; advances; effects
       if (this._tab === "features") {
-        const featGroup = async (key, items) => ({ key, label: L(`Group.${key}`), rows: await Promise.all(items.map(rowFor)), create: { itemType: "power", groupType: "powerType", powerType: key === "race" ? "power" : key } });
+        const featGroup = async (key, items) => ({ key, label: L(`Group.${key}`), rows: await Promise.all(items.map(i => rowFor(i, "features"))), create: { itemType: "power", groupType: "powerType", powerType: key === "race" ? "power" : key } });
         ctx.features = {
           groups: [
             await featGroup("feature", sorted.filter(i => i.system.powerType?.value === "feature")),
@@ -518,12 +535,11 @@ function sheetClass() {
             await featGroup("race", sorted.filter(i => i.system.powerSource?.value === "race" && !isFeature(i)))
           ],
           advances: this.#advances(sys, src),
-          effects: this.#effects(actor),
           build: edit ? this.#build(actor, src) : null
         };
       }
       if (this._tab === "iconsBackgrounds") ctx.ib = this.#iconsBackgrounds(sys, src, edit, canAct);
-      if (this._tab === "gear") ctx.gear = await this.#gear(actor, sys, src, maxes, ed, edit, canAct);
+      if (this._tab === "gear") ctx.gear = { ...(await this.#gear(actor, sys, src, maxes, ed, edit, canAct)), effects: this.#effects(actor) };
       return ctx;
     }
 
@@ -531,6 +547,7 @@ function sheetClass() {
       const keys = ["HitPoints", "TempHint", "Recoveries", "Defenses", "Conditions", "Abilities", "Icons", "Escalation", "Level", "Advances",
         "OneUniqueThing", "Temp", "BasicAttacks", "CombatActions", "Edit", "ImportPowers", "Biography", "Backgrounds",
         "Coins", "Equipment", "Loot", "Effects", "IncrementalAdvances", "Build", "DeathSave", "NoPowers", "Create", "NoConditions",
+        "Of", "Hp", "TempShort", "PickPortrait", "RollInit", "EscalationDie", "IconRelationships", "IconDie", "SkillCheck", "EditBtn", "EditDone",
         "Name", "Kin", "Class", "Init", "Bonus", "Active", "Relationship", "Roll", "QuickRest", "FullHeal", "None", "Disabled"];
       return Object.fromEntries(keys.map(k => [k, L(k)]));
     }
@@ -592,9 +609,9 @@ function sheetClass() {
       const deathFails = at.saves?.deathFails ?? {};
       const fails = num(deathFails.value), failMax = num(deathFails.max) || (is2e() ? 5 : 4);
       const rail = {
+        heart: heart(""),
         hp: {
           value: hp, max, temp, half, srcValue: src.attributes?.hp?.value ?? hp, srcTemp: src.attributes?.hp?.temp ?? temp,
-          w: `width:${(String(src.attributes?.hp?.value ?? hp).length * 0.58 + 0.25).toFixed(2)}em`,
           maxEditable: !at.hp?.automatic, srcMax: src.attributes?.hp?.max ?? max,
           fill: dying ? `right:0;left:auto;width:${Math.min(100, deadAt ? 100 * -hp / deadAt : 100)}%` : `width:${Math.max(0, Math.min(100, 100 * hp / max))}%`,
           fillCls: dying ? "dying" : staggered ? "stag" : "",
@@ -608,17 +625,18 @@ function sheetClass() {
         rec: (() => {
           const r = at.recoveries ?? {};
           const v = num(r.value), m = num(r.max);
-          return { value: v, max: m, srcValue: src.attributes?.recoveries?.value ?? v, avg: r.avg ?? "", formula: r.formula ?? "",
+          return { value: v, max: m, srcValue: src.attributes?.recoveries?.value ?? v, about: r.avg ? L("EachAbout", { n: r.avg }) : "", roll: L("RollDice", { dice: r.formula ?? "" }).trim(),
             pips: m && m <= 16 ? Array.from({ length: m }, (_, i) => ({ on: i < v })) : null };
         })(),
         defs: ["pd", "ac", "md"].map(k => {
           const mk = this.#effectSum(actor, `system.attributes.${k}.value`);
           return { key: k, label: sysL(`ARCHMAGE.${k}.key`) !== `ARCHMAGE.${k}.key` ? sysL(`ARCHMAGE.${k}.key`) : k.toUpperCase(),
-            value: at[k]?.value ?? 0, svg: SVG.shield(k === "ac" ? 44 : 36), big: k === "ac",
-            mk: mk.total ? { cls: mk.total > 0 ? "up" : "dn", text: `${mk.total > 0 ? "▲" : "▼"}${Math.abs(mk.total)}`, tip: mk.names.join(", ") } : null };
+            value: at[k]?.value ?? 0, svg: shield(at[k]?.value ?? 0, k === "ac" ? "big" : ""), big: k === "ac",
+            tip: esc([this.#defTip(actor, sys, k), ...mk.names].join(" · ")),
+            mk: mk.total ? { cls: mk.total > 0 ? "up" : "dn", text: `${mk.total > 0 ? "▲" : "▼"}${Math.abs(mk.total)}`} : null };
         }),
-        init: signed(num(at.init?.mod)),
-        ed: { value: ed, zero: ed === 0, parity: ed === 0 ? L("NotInPlay") : ed % 2 ? L("Odd") : L("Even") },
+        init: cog(signed(num(at.init?.mod))),
+        ed: { value: ed, zero: ed === 0, text: ed === 0 ? L("NotInPlay") : L("EdBonus", { n: ed, parity: ed % 2 ? L("Odd") : L("Even") }) },
         conds: this.#conditions(actor, canAct),
         abil: this.#abilities(sys, src, edit),
         icons: Object.entries(sys.icons ?? {}).filter(([, ic]) => ic?.name?.value && ic?.isActive?.value !== false)
@@ -633,9 +651,10 @@ function sheetClass() {
       const results = Array.isArray(ic.results) ? ic.results : [];
       const n = Math.max(num(ic.bonus?.value), results.length);
       return {
-        key, name: ic.name.value, rel: relCls, relSign: { p: "+", c: "±", n: "−" }[relCls], bonus: num(ic.bonus?.value),
+        key, name: ic.name.value, symbol: (hasArt() && iconSymbol(iconIdOf(ic.name.value))) || `<span class="l13a-sym0" aria-hidden="true">${esc(String(ic.name.value).replace(/^the\s+/i, "").charAt(0).toUpperCase())}</span>`,
+        rollTip: esc(L("RollIcon", { icon: ic.name.value })), rel: relCls, relSign: { p: "+", c: "±", n: "−" }[relCls], bonus: num(ic.bonus?.value),
         relLabel: ic.relationship?.value ?? "",
-        dice: Array.from({ length: n }, (_, i) => ({ i, v: num(results[i]), cls: num(results[i]) === 6 || (is2e() && num(results[i]) === 5) ? "six" : num(results[i]) === 5 ? "five" : "" }))
+        dice: Array.from({ length: n }, (_, i) => ({ i, v: num(results[i]), shown: num(results[i]) || "–", cls: num(results[i]) === 6 || (is2e() && num(results[i]) === 5) ? "six" : num(results[i]) === 5 ? "five" : "" }))
       };
     }
 
@@ -663,15 +682,22 @@ function sheetClass() {
       const one = k => ({
         key: k, label: sysL(`ARCHMAGE.${k}.key`) !== `ARCHMAGE.${k}.key` ? sysL(`ARCHMAGE.${k}.key`) : k.toUpperCase(),
         score: ab[k]?.value ?? 10, srcScore: src.abilities?.[k]?.value ?? ab[k]?.value ?? 10,
-        mod: signed(num(ab[k]?.nonKey?.mod ?? ab[k]?.mod)), svg: SVG.medal
+        mod: signed(num(ab[k]?.nonKey?.mod ?? ab[k]?.mod)), tip: esc(L("RollAbility"))
       });
-      const mid = keys => {
-        const vals = keys.map(k => num(ab[k]?.nonKey?.mod ?? ab[k]?.mod));
-        const median = [...vals].sort((a, b) => a - b)[1];
-        return [16.7, 50, 83.3][vals.indexOf(median)];
-      };
-      return { top: ["str", "con", "dex"].map(one), bottom: ["int", "wis", "cha"].map(one),
-        pdDot: `left:${mid(["str", "con", "dex"])}%`, mdDot: `left:${mid(["int", "wis", "cha"])}%`, edit };
+      return ["str", "con", "dex", "int", "wis", "cha"].map(one);
+    }
+
+    /** What a defense counts: the middle of three abilities (the system's: AC Con/Dex/Wis, PD Str/Con/Dex, MD Int/Wis/Cha). */
+    #defTip(actor, sys, k) {
+      const own = f => is2e() && !!actor.getFlag?.("archmage", f);
+      const of = a => ({ a, mod: num(sys.abilities?.[a]?.nonKey?.mod ?? sys.abilities?.[a]?.mod) });
+      // Some talents let another ability stand in for Dexterity: the system counts the better one.
+      const dex = ["dex", ...(k !== "md" && own("dexToInt") ? ["int"] : []), ...(k === "ac" && own("dexToCha") ? ["cha"] : [])]
+        .map(of).reduce((x, y) => (y.mod > x.mod ? y : x));
+      const three = { ac: [of("con"), dex, of("wis")], pd: [of("str"), of("con"), dex], md: [of("int"), of("wis"), of("cha")] }[k];
+      const middle = [...three].sort((x, y) => x.mod - y.mod)[1].mod;
+      const name = a => (sysL(`ARCHMAGE.${a}.key`) !== `ARCHMAGE.${a}.key` ? sysL(`ARCHMAGE.${a}.key`) : a.toUpperCase());
+      return L("DefTip", { def: k.toUpperCase(), three: three.map(x => `${name(x.a)} ${signed(x.mod)}`).join(", "), middle: signed(middle) });
     }
 
     /* ---------------------------------------- */
@@ -691,7 +717,7 @@ function sheetClass() {
 
     #strip(actor, sys, src, canAct) {
       const t = this.#turnState(actor);
-      const acts = ["std", "move", "quick", "int"].map(k => ({ key: k, label: L(`Act.${k}`), used: t.used[k], tip: L(`ActTip.${k}`) }));
+      const acts = ["std", "move", "quick", "int"].map(k => ({ key: k, label: L(`ActFull.${k}`), used: t.used[k], tip: L(`ActTip.${k}`) }));
       const res = [];
       const pc = sys.resources?.perCombat ?? {}, sp = sys.resources?.spendable ?? {};
       const pcs = src.resources?.perCombat ?? pc, sps = src.resources?.spendable ?? sp;
@@ -714,7 +740,7 @@ function sheetClass() {
       }
       for (const r of res) r.canAct = canAct;
       const critMod = num(sys.attributes?.critMod?.atk?.value);
-      return { acts, res, crit: critMod > 0 ? `${20 - critMod}+` : "", canAct };
+      return { acts, res, crit: L("CritN", { n: critMod > 0 ? `${20 - critMod}+` : "20" }), canAct };
     }
 
     #pool(label, path, data) {
@@ -754,17 +780,18 @@ function sheetClass() {
       const spent = isSpent(item);
       const act = s.actionType?.value ? sysL(CONFIG.ARCHMAGE?.actionTypesShort?.[s.actionType.value] ?? "") : "";
       const marks = marksHTML(item, o.maxes ?? {}, o.ed, o.canAct);
-      const roll = o.canAct ? `<button type="button" class="l13a-rbtn" data-action="rollItem" data-tooltip="${esc(L("Roll"))}">${SVG.d20}</button>` : "";
+      const roll = o.canAct ? `<button type="button" class="l13a-rbtn" data-action="rollItem" data-tooltip="${esc(L("Roll"))}" aria-label="${esc(L("RollWhat", { what: item.name }))}">${SVG.d20}</button>` : "";
       const tools = o.edit ? `<button type="button" class="l13a-ibtn" data-action="itemEdit" data-tooltip="${esc(L("EditItem"))}"><i class="fa-solid fa-pen"></i></button><button type="button" class="l13a-ibtn" data-action="itemDelete" data-tooltip="${esc(L("DeleteItem"))}"><i class="fa-solid fa-trash"></i></button>` : "";
       const lvl = num(s.powerLevel?.value);
       const draggable = o.canAct ? ` draggable="true"` : "";
-      const open = this._open.has(item.id);
+      const open = o.page === "features" ? !this._shut.has(item.id) : this._open.has(item.id);
+      const badge = `<span class="l13a-at${act ? "" : " none"}">${esc(act)}</span>`;
       const wrap = inner => `<div class="l13a-item${spent ? " spent" : ""}" data-item-id="${item.id}"${draggable}>${inner}</div>`;
       if (!open) {
         const sum = this.#summary(item, o.rollData, o.atkPenalty);
         // The whole row opens the card (its buttons keep their own actions: the innermost data-action wins).
         return wrap(`<div class="l13a-pr l13a-opener u-${ucls}${spent ? " spent" : ""}" data-action="toggleCard">
-          <i class="l13a-ub"></i><span class="l13a-at">${esc(act)}</span>
+          ${badge}
           <span class="l13a-mid"><button type="button" class="l13a-n" data-action="toggleCard">${esc(item.name)}</button><span class="l13a-s${sum.ff ? " ff" : ""}">${sum.html}</span></span>
           ${marks || "<span></span>"}<span class="l13a-tools">${tools}${roll}</span></div>`);
       }
@@ -803,9 +830,9 @@ function sheetClass() {
       }
       const usage = [usageLabel(u), u.startsWith("recharge") && num(s.quantity?.value) > 0 ? `${num(s.recharge?.value) || 16}+` : ""].filter(Boolean).join(" ");
       const pinBtn = o.canAct ? `<button type="button" class="l13a-ibtn l13a-pinb${isBasic ? " on" : ""}" data-action="togglePin" data-tooltip="${esc(L(isBasic ? "Unpin" : "Pin"))}">${SVG.pin}</button>` : "";
-      return wrap(`<div class="l13a-pcw u-${ucls}${spent ? " spent" : ""}"><i class="l13a-ub"></i><div class="l13a-pc">
-        <div class="l13a-pc-h l13a-opener" data-action="toggleCard">${act ? `<span class="l13a-at">${esc(act)}</span>` : ""}<button type="button" class="l13a-t" data-action="toggleCard">${lvl && o.edit ? `[${lvl}] ` : ""}${esc(item.name)}</button>
-          <span class="l13a-us">${esc(usage)} ${marks}</span>${pinBtn}${tools}${roll}</div>
+      return wrap(`<div class="l13a-pcw u-${ucls}${spent ? " spent" : ""}"><div class="l13a-pc">
+        <div class="l13a-pc-h l13a-opener" data-action="toggleCard">${badge}<button type="button" class="l13a-t" data-action="toggleCard">${lvl && o.edit ? `[${lvl}] ` : ""}${esc(item.name)}</button>
+          <span class="l13a-us">${esc(usage)} ${marks}</span><span class="l13a-tools">${pinBtn}${tools}${roll}</span></div>
         <div class="l13a-pc-b">${lines.join("")}</div>${feats.join("")}</div></div>`);
     }
 
@@ -888,18 +915,21 @@ function sheetClass() {
 
     #iconsBackgrounds(sys, src, edit, canAct) {
       const bgs = Object.entries(src.backgrounds ?? sys.backgrounds ?? {}).map(([key, bg]) => ({
-        key, name: bg?.name?.value ?? "", bonus: num(bg?.bonus?.value), bonusLabel: signed(num(bg?.bonus?.value)), active: !!bg?.isActive?.value,
+        key, name: bg?.name?.value ?? "", bonus: num(bg?.bonus?.value), cog: cog(signed(num(bg?.bonus?.value))), active: !!bg?.isActive?.value,
         pName: `system.backgrounds.${key}.name.value`, pBonus: `system.backgrounds.${key}.bonus.value`, pActive: `system.backgrounds.${key}.isActive.value`
       })).filter(b => edit || (b.active && b.name));
       const rels = ["Positive", "Conflicted", "Negative"];
       const icons = Object.entries(sys.icons ?? {}).map(([key, ic]) => {
         const s = src.icons?.[key] ?? ic;
-        return { ...this.#icon(key, ic), name: ic?.name?.value ?? "", active: ic?.isActive?.value !== false,
+        const id = iconIdOf(ic?.name?.value), n = num(ic?.bonus?.value);
+        return { ...this.#icon(key, { ...ic, name: { value: ic?.name?.value ?? "" } }), name: ic?.name?.value ?? "",
+          banner: id && hasArt() ? iconBanner(id) : "", relText: rels.includes(ic?.relationship?.value) ? L(`Rel.${ic.relationship.value}`) : (ic?.relationship?.value ?? ""), pointText: L(n === 1 ? "Point" : "PointsN", { n }), active: ic?.isActive?.value !== false,
           pName: `system.icons.${key}.name.value`, pRel: `system.icons.${key}.relationship.value`, pBonus: `system.icons.${key}.bonus.value`, pActive: `system.icons.${key}.isActive.value`,
           srcBonus: s?.bonus?.value ?? 0,
           rels: rels.map(r => ({ value: r, label: L(`Rel.${r}`), selected: (s?.relationship?.value ?? "") === r })) };
       }).filter(i => edit || (i.active && i.name));
-      return { bgs, icons, canAct, edit };
+      const total = bgs.reduce((sum, b) => sum + (b.active ? b.bonus : 0), 0);
+      return { bgs, icons, canAct, edit, points: total ? L(total === 1 ? "Point" : "PointsN", { n: total }) : "" };
     }
 
     async #gear(actor, sys, src, maxes, ed, edit, canAct) {
@@ -941,7 +971,9 @@ function sheetClass() {
       // Foundry disables every button of a sheet the viewer can't edit; looking around stays possible.
       if (!this.isEditable) for (const b of el.querySelectorAll("button[data-action]")) if (LOOK_ACTIONS.has(b.dataset.action)) b.disabled = false;
       // Long text: over two lines it is cut to two and fades; a click opens it.
+      // On the Features page the whole text stands.
       for (const fx of el.querySelectorAll(".l13a-fx")) {
+        if (fx.closest(".l13a-features")) continue;
         const inner = fx.firstElementChild;
         const lh = parseFloat(getComputedStyle(inner).lineHeight) || 17;
         if (inner.scrollHeight > 2 * lh + 3) {
@@ -949,6 +981,11 @@ function sheetClass() {
           if (!fx.classList.contains("opened")) fx.classList.add("clip");
         }
       }
+      // A banner whose picture isn't there (the book's module is missing) goes; the card keeps its text.
+      for (const img of el.querySelectorAll(".l13a-icx img")) img.addEventListener("error", () => { img.closest(".l13a-icx").classList.add("plain"); img.remove(); });
+      // The same for the hero's own picture: the class painting takes its place.
+      const own = el.querySelector("img.l13a-fig");
+      own?.addEventListener("error", () => { const fig = document.createElement("div"); fig.className = "l13a-fig"; fig.style.cssText = own.dataset.art; own.replaceWith(fig); });
       for (const s of el.querySelectorAll(".l13a-pr .l13a-s.ff")) if (s.scrollWidth > s.clientWidth + 1) s.classList.add("cut");
       if (this._bound) return;
       this._bound = true;
@@ -1014,7 +1051,8 @@ function sheetClass() {
     static #onToggleCard(event, target) {
       const item = this.#itemOf(target);
       if (!item) return;
-      if (this._open.has(item.id)) this._open.delete(item.id); else this._open.add(item.id);
+      const set = target.closest(".l13a-features") ? this._shut : this._open;
+      if (set.has(item.id)) set.delete(item.id); else set.add(item.id);
       this._redraw();
     }
     static #onToggleGroup(event, target) {

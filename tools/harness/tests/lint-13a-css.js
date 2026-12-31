@@ -18,7 +18,8 @@ function selectors(css) {
   while ((m = re.exec(css))) {
     const head = m[1].trim();
     if (head.startsWith("@")) continue;
-    for (const s of head.split(",")) out.push(s.trim().replace(/^@media[^{]*/, ""));
+    // Commas between selectors only, not those inside :is(...) or :where(...).
+    for (const s of head.split(/,(?![^(]*\))/)) out.push(s.trim().replace(/^@media[^{]*/, ""));
   }
   return out;
 }

@@ -1,0 +1,59 @@
+/* 13th Age 2e: the black, gold and parchment look of the hero builder and the character sheet (PLAN §36).
+   One look for both Foundry themes. `.l13g` = the window's root (parchment colours); `.l13g-dk` = a dark part of it. */
+@font-face { font-family: "L13G Title"; src: url("../assets/fonts/13a/metamorphous.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "L13G Caps"; src: url("../assets/fonts/13a/alegreya-sc.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "L13G Serif"; src: url("../assets/fonts/13a/source-serif.woff2") format("woff2"); font-weight: 200 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "L13G Serif"; src: url("../assets/fonts/13a/source-serif-italic.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "L13G Sans"; src: url("../assets/fonts/13a/source-sans.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+
+.l13g { --ti: "L13G Title", serif; --sc: "L13G Caps", serif; --se: "L13G Serif", Georgia, serif; --sa: "L13G Sans", "Signika", sans-serif; }
+.l13g, .l13g .l13g-lt { --ink: #2b1c12; --mut: #5d4229; --acc: #8a1820; --line: #d2b382; --gold: #b8894a; --card: #fff9ea; --sel: #f0d9ae; --ok: #28602c; --warn: #8a4a00; --bad: #8f1b22; --btl: #8a6a45; --on: #fff6e2; --fill: #8a1820; --focus: #1f4f99; color: var(--ink); }
+.l13g .l13g-dk { --ink: #f7ebd0; --mut: #e2cda2; --acc: #ffd98a; --line: #6d5130; --gold: #c79c4e; --card: #1a0c0f; --sel: #4b151b; --ok: #a9e89a; --warn: #ffc46b; --bad: #ffb0a4; --btl: #c79c4e; --on: #260b0d; --fill: #e0bb68; --focus: #fff; color: var(--ink); }
+.l13g { background: linear-gradient(160deg, #3a0d13, #1a0507 70%); font: 400 15px/1.45 var(--se); text-align: left; }
+.l13g *, .l13g *::before, .l13g *::after { box-sizing: border-box; }
+/* Foundry gives buttons, fields and headings its own size, height, shadow and margins */
+.l13g button { width: auto; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-shadow: none; cursor: pointer; color: inherit; font: inherit; text-align: inherit; gap: 0; justify-content: initial; white-space: normal; }
+.l13g button:hover, .l13g button:focus { box-shadow: none; text-shadow: none; }
+.l13g button:is([aria-disabled="true"], :disabled) { cursor: not-allowed; opacity: 1; }
+.l13g :is(input, textarea, select) { height: auto; min-height: 0; margin: 0; box-shadow: none; outline: none; }
+.l13g :is(h1, h2, h3, h4) { margin: 0; padding: 0; border: 0; text-shadow: none; }
+.l13g svg { flex: none; }
+.l13g :focus { outline: none; }
+.l13g :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* the page: a gold frame with a black line, parchment or dark inside */
+.l13g .l13g-page { position: relative; min-width: 0; min-height: 0; padding: 3px; background: linear-gradient(#f2d995, #9a7634 45%, #e3c178); box-shadow: 0 0 22px #000d; }
+.l13g .l13g-page::before { content: ""; position: absolute; inset: 9px; border: 1px solid #b8894a; pointer-events: none; z-index: 2; }
+.l13g .l13g-in { height: 100%; min-height: 0; background: #f9efda; box-shadow: inset 0 0 0 3px #1a0c0f; }
+.l13g .l13g-in.l13g-dk { background: radial-gradient(ellipse at 50% 42%, #33131b, #0e0709 78%); }
+
+/* the index tabs on the right */
+.l13g .l13g-tab { display: flex; align-items: center; gap: 9px; margin-right: 9px; padding: 0 8px 0 11px; border-radius: 0 7px 7px 0; background: linear-gradient(90deg, #2a0b10, #4b151b); color: #ffeccb; font: 600 15px/18px var(--sa); text-align: left; box-shadow: 0 2px 6px #000a, inset 0 0 0 1.5px #b88d47; }
+.l13g .l13g-tab:is(:hover, :focus) { background: linear-gradient(90deg, #4b151b, #6d2129); color: #fff; box-shadow: 0 2px 6px #000a, inset 0 0 0 1.5px #e6c071; }
+.l13g .l13g-tab.cur { margin: 0 0 0 -8px; padding-left: 19px; background: linear-gradient(90deg, #f6dfa3, #d3a953); color: #3a0d13; font-weight: 700; }
+
+/* shields, cogs, stars, hearts */
+.l13g .l13g-shape { position: relative; display: inline-grid; place-items: center; color: #e6c071; }
+.l13g .l13g-shape svg { grid-area: 1 / 1; width: 100%; height: auto; fill: #2a070c; stroke: currentColor; stroke-width: 2.2; display: block; }
+.l13g .l13g-shape .in { stroke-width: 1; opacity: .55; }
+.l13g .l13g-shape .v { grid-area: 1 / 1; position: relative; font: 600 21px/1 var(--sa); font-variant-numeric: tabular-nums; color: #fff; }
+.l13g .l13g-shape.shd { width: 52px; }
+.l13g .l13g-shape.shd .v { top: -3px; }
+.l13g .l13g-shape.shd.big { width: 64px; }
+.l13g .l13g-shape.shd.big .v { font-size: 28px; }
+.l13g .l13g-shape.heart { width: 64px; }
+.l13g .l13g-shape.heart .v { top: -4px; font-size: 23px; }
+.l13g .l13g-shape:is(.cog, .star) { width: 54px; }
+.l13g .l13g-lt .l13g-shape, .l13g .l13g-in:not(.l13g-dk) .l13g-shape { color: var(--acc); }
+.l13g .l13g-in:not(.l13g-dk) .l13g-shape svg { fill: #fff9ea; }
+.l13g .l13g-in:not(.l13g-dk) .l13g-shape .v { color: var(--acc); }
+.l13g .l13g-sym { display: inline-block; flex: none; width: 28px; height: 28px; background: currentColor; -webkit-mask: var(--sym) center / contain no-repeat; mask: var(--sym) center / contain no-repeat; }
+
+/* buttons */
+.l13g .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 15px; border: 1.5px solid var(--btl); border-radius: 4px; background: var(--card); color: var(--ink); font: 600 15px/1 var(--sa); white-space: nowrap; }
+.l13g .btn:hover { border-color: var(--acc); }
+.l13g .btn.pri { background: linear-gradient(#f0d48f, #c1953f); border-color: #8a6424; color: #260b0d; }
+.l13g .btn.pri:hover { background: linear-gradient(#fbe6b0, #d3a953); }
+.l13g .btn:is(.off, :disabled) { border-style: dashed; background: none; color: var(--mut); }
+.l13g .btn.sm { height: 30px; padding: 0 11px; }
+.l13g .lnk { color: var(--acc); font: 600 15px/1.3 var(--sa); text-decoration: underline; text-underline-offset: 3px; }

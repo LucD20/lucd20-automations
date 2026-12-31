@@ -1,6 +1,6 @@
 /**
- * 13th Age 2e character builder: the window (PLAN §35; docs/mockups/13a-builder-guided.html). Left: the eleven steps
- * with what is done; middle: one step; right: the hero so far, every number with a "why".
+ * 13th Age 2e character builder: the window (PLAN §35, §36). Left: the hero so far as a painted poster, every number with a
+ * "why"; middle: one step; right: the eleven steps as index tabs with what is done.
  * All rules are in rules.js, all rules text comes from the owner's module (text.js).
  */
 import { MODULE_ID } from "../../../core/constants.js";
@@ -9,11 +9,12 @@ import * as D from "./data.js";
 import * as R from "./rules.js";
 import { lib, loadItems, hasCore, createHero, needsCompanion, weaponName, className, iconLabel } from "./create.js";
 import { L, esc, signed, describe, basicAttack } from "./text.js";
+import { cog, shield, heart, classArt, kinArt, iconBanner } from "../look.js";
 import { saveDraft, dropDraft } from "./drafts.js";
 
 const svg = (d, s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const G = {
-  done: s => svg(`<circle cx="8" cy="8" r="6.6" fill="currentColor" stroke="none"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" stroke="var(--l13a-paper)"/>`, s),
+  done: s => svg(`<circle cx="8" cy="8" r="6.6" fill="currentColor" stroke="none"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" stroke="#fff"/>`, s),
   open: s => svg(`<circle cx="8" cy="8" r="6"/>`, s),
   wait: s => svg(`<circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.3 1.6"/>`, s),
   again: s => svg(`<path d="M8 1.8l6.6 11.6H1.4z"/><path d="M8 6.4v3.2M8 11.6v.2"/>`, s),
@@ -26,8 +27,6 @@ export const G = {
   x: s => svg(`<path d="M4 4l8 8M12 4l-8 8"/>`, s),
   hero: s => svg(`<circle cx="6.500" cy="5" r="2.600" fill="currentColor" stroke="none"/><path d="M1.500 14c.4-3.300 2.300-4.600 5-4.600 1.200 0 2.300.3 3.100.9"/><path d="M12.200 8.500v5M9.700 11h5"/>`, s)
 };
-const shieldSvg = w => `<svg width="${w}" height="${Math.round(w * 1.14)}" viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3.5 Q20 0.5 37 3.5 V20 C37 33 29 40 20 44.5 C11 40 3 33 3 20 Z" fill="none" stroke="var(--shape)" stroke-width="${(60 / w).toFixed(2)}"/></svg>`;
-const nobody = `<svg width="50" height="50" viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" fill="var(--nobody)"/><circle cx="42" cy="34" r="15" fill="var(--nobody-ink)"/><path d="M12 84c2-20 14-29 30-29s28 9 30 29z" fill="var(--nobody-ink)"/></svg>`;
 
 /** Every entry the builder can show or copy. */
 function allIds() {
@@ -50,12 +49,12 @@ export function builderClass() {
       id: "lucd20-hero-builder-{id}",
       classes: ["lucd20-13a-builder"],
       window: { title: "LUCD20.Archmage.Builder.Title", icon: "fa-solid fa-user-plus", resizable: true },
-      position: { width: 1000, height: 720 },
+      position: { width: 1160, height: 800 },
       actions: {}
     };
 
     constructor(state, { actor = null, ...options } = {}) {
-      super({ ...options, id: windowId(state, actor) });
+      super({ ...options, id: windowId(state, actor), position: { ...fit(1160, 800), ...options.position } });
       this.s = R.repair(state);
       this.actor = actor; // set when an existing hero is changed
       this.openRow = ""; // the option shown with its extra lines
@@ -70,7 +69,7 @@ export function builderClass() {
     async _renderHTML() { return this.html(); }
     _replaceHTML(result, content) {
       const old = content.querySelector(".l13a-bld");
-      const keep = old ? ["sc", "sum", "steps"].map(c => [c, old.querySelector(`.${c}`)?.scrollTop ?? 0]) : [];
+      const keep = old ? ["sc", "sumsc", "steps"].map(c => [c, old.querySelector(`.${c}`)?.scrollTop ?? 0]) : [];
       const act = document.activeElement, at = act && content.contains(act) ? act.dataset.fk : null;
       const caret = at && act.matches("input, textarea") ? [act.selectionStart, act.selectionEnd] : null;
       const sameStep = old?.dataset.step === this.s.step;
@@ -79,7 +78,9 @@ export function builderClass() {
       for (const [c, y] of keep) { const el = now.querySelector(`.${c}`); if (el && (c !== "sc" || sameStep)) el.scrollTop = y; }
       const title = this.element?.querySelector(".window-title"); if (title) title.textContent = this.title;
       const again = at ? now.querySelector(`[data-fk="${CSS.escape(at)}"]`) : null;
-      again?.focus({ preventScroll: true });
+      // What had the focus may be gone (a closed box, another step): then it goes to the number the box was for, or the page.
+      const next = again ?? (at ? (at === "whyx" && this.wasWhy ? now.querySelector(`[data-fk="why-${this.wasWhy}"]`) : null) ?? now.querySelector(".main") : null);
+      next?.focus({ preventScroll: true });
       if (caret && caret[0] !== null) try { again?.setSelectionRange(...caret); } catch { /* not a text field */ }
     }
     _onFirstRender(...args) {
@@ -91,6 +92,12 @@ export function builderClass() {
         const row = ev.target.closest(".opt .tx") && !String(globalThis.getSelection?.() ?? "") ? ev.target.closest(".opt").querySelector("button.oh") : null;
         if (row) this.act(row.dataset.b, row.dataset, row);
       });
+      // The line under the icons tells who the one under the pointer is
+      const tell = ev => { const c = ev.target.closest?.("[data-cap]"); if (!c || c.dataset.cap === this.cap) return; this.cap = c.dataset.cap; const p = this.element.querySelector(".capt"); if (p) p.innerHTML = this.caption(); };
+      this.element.addEventListener("pointerover", tell);
+      this.element.addEventListener("focusin", tell);
+      // A banner whose picture isn't there (the book's module is missing) keeps a drawn frame, so it can still be clicked.
+      this.element.addEventListener("error", ev => { if (ev.target.matches?.(".bnr img")) ev.target.closest(".bnr").classList.add("noart"); }, true);
       this.element.addEventListener("input", ev => { const f = ev.target.closest("[data-in]"); if (f) this.typed(f); });
       this.element.addEventListener("change", ev => { const f = ev.target.closest("[data-set]"); if (f) this.act(f.dataset.set, { ...f.dataset, value: f.value }, f); });
       this.element.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("input[data-in]")) ev.preventDefault(); });
@@ -152,12 +159,12 @@ export function builderClass() {
       t.innerHTML = this.html();
       const put = sel => { const a = root.querySelector(sel), b = t.content.querySelector(sel); if (a && b) a.replaceWith(b); };
       const y = root.querySelector(".steps")?.scrollTop ?? 0;
-      put(".steps"); put(".sh .k"); put(".foot"); put(".sum .rest");
+      put(".steps"); put(".sh .k"); put(".foot"); put(".sum .rest"); put(".sum .sub");
       if (root.querySelector(".steps")) root.querySelector(".steps").scrollTop = y;
       const a = document.activeElement;
       for (const other of root.querySelectorAll('[data-in="name"]')) if (other !== a) other.value = this.s.name;
       if (this.s.step === "ab" && a?.dataset.in === "score") put(".abt");
-      if (this.s.step === "rev") put(".todos");
+      if (this.s.step === "rev") { put(".todos"); put(".sh p"); put(".revn"); root.querySelector("input[id^=lucd20-bld-name]")?.classList.toggle("bad", !this.s.name.trim()); }
       const h = this.element.querySelector(".window-title"); if (h) h.textContent = this.title;
     }
     async act(what, d, el) {
@@ -165,11 +172,12 @@ export function builderClass() {
       const step = s.step;
       this.note = "";
       switch (what) {
-        case "go": s.step = d.id; this.openRow = ""; break;
+        case "go": this.cap = ""; s.step = d.id; this.openRow = ""; break;
         case "next": s.step = R.STEPS[Math.min(R.STEPS.length - 1, R.STEPS.indexOf(s.step) + 1)]; this.openRow = ""; break;
         case "back": s.step = R.STEPS[Math.max(0, R.STEPS.indexOf(s.step) - 1)]; this.openRow = ""; break;
         case "leave": s.later = [...new Set([...s.later, s.step])]; s.step = R.STEPS[R.STEPS.indexOf(s.step) + 1]; break;
         case "class": s.cls = d.id; break;
+        case "down": { const sc = this.element.querySelector(".sc"), to = sc?.querySelector(".detail"); if (to) sc.scrollTo({ top: sc.scrollTop + to.getBoundingClientRect().top - sc.getBoundingClientRect().top - 4, behavior: "smooth" }); return; }
         case "kin": s.kin = d.id; break;
         case "pick": { const r = R.toggle(s, d.key, d.id); if (r === "full") this.note = L("Note.Full"); break; }
         case "open": this.openRow = this.openRow === d.id ? "" : d.id; break;
@@ -185,15 +193,21 @@ export function builderClass() {
         case "bgadd": if (s.bgs.length < 8) s.bgs.push({ name: d.text ?? "", pts: Math.max(1, Math.min(R.bgBudget(s).left, d.text ? 2 : 1)) }); break;
         case "bgdrop": s.bgs.splice(Number(d.i), 1); break;
         case "bg": { const b = s.bgs[Number(d.i)], v = b.pts + Number(d.v); if (v >= 1 && v <= R.bgMax(s, Number(d.i)) && (Number(d.v) < 0 || R.bgBudget(s).left > 0)) b.pts = v; break; }
+        case "iconadd": {
+          const cur = s.icons[d.id]?.n ?? 0, r = cur >= 3 ? "cap" : R.setIcon(s, d.id, cur + 1);
+          if (r === "cap") this.note = L("Note.IconCap");
+          if (r === "full") this.note = L("Note.Full");
+          break;
+        }
         case "icon": {
           const cur = s.icons[d.id]?.n ?? 0, n = Number(d.v);
           const r = R.setIcon(s, d.id, cur === n ? n - 1 : n);
           if (r === "cap") this.note = L("Note.IconCap"); if (r === "full") this.note = L("Note.Full");
           break;
         }
-        case "rel": R.setIcon(s, d.id, s.icons[d.id]?.n ?? 1, d.v); break;
+        case "rel": R.setIcon(s, d.id, s.icons[d.id]?.n ?? 1, d.value ?? d.v); break;
         case "gear": R.setGear(s, { [d.k]: d.k === "shield" || d.k === "dual" ? !R.gearOf(s)[d.k] : d.v }); break;
-        case "why": this.why = this.why === d.k ? "" : d.k; break;
+        case "why": if (!R.numbers(s)?.ready) break; this.wasWhy = d.k; this.why = this.why === d.k ? "" : d.k; break;
         case "owner": s.owner = d.value; break;
         case "image": return this.pickImage();
         case "saveclose": return this.close();
@@ -258,16 +272,16 @@ export function builderClass() {
       this.groups = R.groupsOf(s);
       const main = this.library === "load" ? `<div class="sc">${tip(esc(L("Loading")), "wait")}</div>`
         : this.library !== "ready" ? `<div class="sc">${tip(esc(L(this.library === "none" ? "NoCore" : "NoRead")), "bad")}</div>` : this[`step_${s.step}`]();
-      return `<div class="l13a l13a-bld" data-step="${s.step}"><div class="band"></div><div class="bld">${this.rail()}<main class="main">${main}</main>${this.summary()}</div></div>`;
+      const dark = ["cls", "kin", "ico"].includes(s.step) && this.library === "ready";
+      return `<div class="l13g l13a-bld" data-step="${s.step}"><div class="bld">${this.summary()}<section class="l13g-page"><main tabindex="-1" class="main l13g-in${dark ? " l13g-dk" : ""}">${main}</main></section>${this.rail()}</div></div>`;
     }
     rail() {
-      const cls = { done: "done", open: "open", wait: "wait", again: "again" };
-      return `<nav class="steps" aria-label="${esc(L("Steps"))}"><div class="st">${esc(L("Steps"))}</div>${R.STEPS.map((k, i) => {
+      return `<nav class="steps" aria-label="${esc(L("Steps"))}">${R.STEPS.map((k, i) => {
         const st = k === "rev" ? { state: this.s.name.trim() && !R.blockers(this.s).length ? "done" : "open" } : this.st[k];
-        const v = this.railValue(k);
-        const cur = k === this.s.step;
-        return `<button type="button" class="stp ${cls[st.state]}${cur ? " cur" : ""}" data-b="go" data-id="${k}" data-fk="go-${k}"${cur ? ' aria-current="step"' : ""} title="${esc(L(`Step.${k}.Name`))}: ${esc(L(`State.${st.state}`))}"><span class="g">${G[st.state](16)}</span><span class="tw"><span class="n"><small>${i + 1}</small><span class="nm">${esc(L(`Step.${k}.Name`))}</span></span>${v ? `<span class="v">${esc(v)}</span>` : ""}</span></button>`;
-      }).join("")}<div class="legend"><span class="d">${G.done(12)} ${esc(L("State.done"))}</span><span>${G.open(12)} ${esc(L("State.open"))}</span><span>${G.wait(12)} ${esc(L("State.wait"))}</span><span class="a">${G.again(12)} ${esc(L("State.again"))}</span></div></nav>`;
+        const v = this.railValue(k), cur = k === this.s.step;
+        const g = cur || st.state === "open" ? i + 1 : st.state === "done" ? G.check(17) : st.state === "wait" ? G.wait(17) : G.again(17);
+        return `<button type="button" class="stp l13g-tab ${st.state}${cur ? " cur" : ""}" data-b="go" data-id="${k}" data-fk="go-${k}"${cur ? ' aria-current="step"' : ""} title="${esc([L(`State.${st.state}`), v].filter(Boolean).join(": "))}"><span class="g">${g}</span><span class="nm">${esc(L(`Step.${k}.Name`))}</span></button>`;
+      }).join("")}</nav>`;
     }
     railValue(k) {
       const s = this.s, st = this.st[k];
@@ -288,7 +302,7 @@ export function builderClass() {
 
     head(count, full, intro = null) {
       const k = this.s.step, i = R.STEPS.indexOf(k);
-      return `<header class="sh"><div class="k"><span class="lab">${esc(L("StepOf", { n: i + 1, of: R.STEPS.length }))}</span>${count ? `<span class="cnt ${full ? "full" : "short"}">${full ? G.check(12) : ""}${esc(count)}</span>` : ""}</div><h2>${esc(L(`Step.${k}.Name`))}</h2><p>${esc(intro ?? L(`Step.${k}.Intro`))}</p></header>`;
+      return `<header class="sh"><div class="k"><span>${esc(L("StepOf", { n: i + 1, of: R.STEPS.length }))}</span>${count ? `<span class="cnt ${full ? "full" : "short"}">${full ? G.check(16) : ""}${esc(count)}</span>` : ""}</div><h1>${esc(L(`Step.${k}.Name`))}</h1><p>${esc(intro ?? L(`Step.${k}.Intro`))}</p></header>`;
     }
     foot() {
       const k = this.s.step, i = R.STEPS.indexOf(k), next = R.STEPS[i + 1];
@@ -300,7 +314,7 @@ export function builderClass() {
         const gm = !this.needsGM;
         go = b("create", this.busy ? L("Working") : n ? L("CreateFix", { n }) : L(this.actor ? "UpdateHero" : "CreateHero"), n || !gm || this.busy ? "off" : "pri", n || !gm || this.busy ? ' aria-disabled="true"' : "");
       }
-      const hint = this.note || (k === "rev" && this.needsGM ? L("NeedsGM") : L(this.actor ? "HintEdit" : "Hint"));
+      const hint = this.note || (k === "rev" && this.needsGM ? L("NeedsGM") : canLeave ? "" : L(this.actor ? "HintEdit" : "Hint"));
       return `<footer class="foot">${b("saveclose", L(this.actor ? "Cancel" : "SaveClose"))}<span class="hint${this.note || (k === "rev" && this.needsGM) ? " now" : ""}" role="status">${esc(hint)}</span><span class="sp"></span>${canLeave ? b("leave", L("LeaveLater")) : ""}${i ? b("back", L("Back")) : ""}${go}</footer>`;
     }
     body(inner) { return `<div class="sc">${inner}</div>${this.foot()}`; }
@@ -308,13 +322,13 @@ export function builderClass() {
     /** One choice: name row, whole text, Needs / Changes / Closed lines, and (opened) its feat. */
     option({ id, key = "", b = "pick", name, use = "", html = "", on = false, closed = "", full = false, radio = false, auto = false, u = "", tag = "", lines = [], more = "", data = "" }) {
       const st = auto ? "auto" : on ? "on" : closed || full ? "no" : "";
-      const mk = auto ? `<span class="mk">${G.check(12)}</span>` : `<span class="mk ${radio ? "rd" : "ck"}">${on && !radio ? G.check(11) : ""}</span>`;
+      const mk = auto ? `<span class="mk">${G.check(17)}</span>` : `<span class="mk ${radio ? "rd" : "ck"}">${on && !radio ? G.check(14) : ""}</span>`;
       const row = `${key}/${id}`, open = this.openRow === row;
       const all = [...lines, closed ? [L("Closed"), closed, ""] : null].filter(Boolean);
       const xs = all.map(([a, t, k]) => `<div class="xr ${k ?? ""}"><span class="xl">${esc(a)}</span><span>${t}</span></div>`).join("");
-      const inner = `${mk}<span class="t"><span class="nm">${esc(name)}</span>${tag ? `<span class="tag">${esc(tag)}</span>` : ""}${use ? `<span class="use">${use}</span>` : ""}</span><span class="r">${on ? `<span class="pk">${esc(L("Chosen"))}</span>` : auto ? esc(L("Yours")) : ""}</span>`;
+      const inner = `${mk}<span class="t"><span class="nm">${esc(name)}</span>${tag ? `<span class="tag">${esc(tag)}</span>` : ""}</span><span class="use">${use}${auto ? `${use ? " \u00b7 " : ""}${esc(L("Yours"))}` : ""}</span>`;
       const main = auto ? `<div class="oh">${inner}</div>` : `<button type="button" class="oh" data-b="${b}" data-key="${esc(key)}" data-id="${esc(id)}" data-fk="o-${esc(row)}" ${data} aria-pressed="${on}"${closed || full ? ' aria-disabled="true"' : ""}>${inner}</button>`;
-      const car = more ? `<button type="button" class="car" data-b="open" data-id="${esc(row)}" data-fk="c-${esc(row)}" aria-expanded="${open}" title="${esc(L("ShowFeat"))}">${open ? G.down(11) : G.right(11)}</button>` : "";
+      const car = more ? `<button type="button" class="car" data-b="open" data-id="${esc(row)}" data-fk="c-${esc(row)}" aria-expanded="${open}" title="${esc(L("ShowFeat"))}">${open ? G.down(16) : G.right(16)}</button>` : "";
       return `<div class="opt ${st}${u ? ` u-${u}` : ""}"><div class="orow">${main}${car}</div>${html ? `<div class="tx">${html}</div>` : ""}${xs}${open && more ? `<div class="od">${more}</div>` : ""}</div>`;
     }
     /** The rows of one pick list. */
@@ -345,7 +359,7 @@ export function builderClass() {
       const note = g.note ? L(`GroupNote.${g.note}`) : "";
       const parent = g.parent ? this.parentName(g) : "";
       return `<div class="grp">${esc(label ?? L(`Group.${id}`, { what: parent }))} <i>${esc(text ?? (g.optional ? L("Optional") : L("PickN", { n: g.n, of: g.options.length })))}${note ? ` \u00b7 ${esc(note)}` : ""}</i><span class="cnt">${esc(L("PickedOf", { n: g.used, of: g.n }))}</span></div>`
-        + (full && g.n > 1 && g.used <= g.n ? `<p class="fullnote">${G.lock(12)}<span>${esc(L("ListFull"))}</span></p>` : "")
+        + (full && g.n > 1 && g.used <= g.n ? `<p class="fullnote">${G.lock(16)}<span>${esc(L("ListFull"))}</span></p>` : "")
         + (g.used > g.n ? tip(esc(L("Issue.TooMany", { n: g.n, have: g.used })), "again") : "")
         + this.list(g, opts);
     }
@@ -371,29 +385,30 @@ export function builderClass() {
       const tiles = Object.entries(D.CLASSES).map(([id, x]) => {
         const g = R.SUGGEST[id].gear;
         const ac = x.armor[g.armor][0] + (g.shield ? 1 : 0);
-        return tile({ b: "class", id, on: id === s.cls, name: L(`Class.${id}.Name`), tag: L(`Class.${id}.Ease`), lines: [L(`Class.${id}.Line`), L("ClassNumbers", { hp: x.hp, ac, rec: x.rec })] });
+        return tile({ b: "class", id, on: id === s.cls, name: L(`Class.${id}.Name`), tag: L(`Class.${id}.Ease`), art: classArt(id), hint: `${L(`Class.${id}.Line`)}. ${L("ClassNumbers", { hp: x.hp, ac, rec: x.rec })}` });
       }).join("");
-      let detail = "";
+      let detail = "", plaque = `<div class="plq"><p>${esc(L("PlaqueEmpty"))}</p></div>`;
       if (c) {
         const qs = this.groups.filter(g => g.step === "cls");
         const feats = c.always.filter(id => yours(s, id)).map(id => describe(id, s)).filter(d => d.html);
         const pow = this.groups.filter(g => g.step === "pow" && !g.optional && g.id !== "style").reduce((a, g) => a + g.n, 0);
         const sug = R.suggestion(s);
         const arm = ["none", "light", "heavy"].map(k => { const t = structuredClone(s); R.setGear(t, { armor: k }); const pen = R.penalties(t).armor; return `${L(`Armor.${k}`)} ${c.armor[k][0]}${pen ? ` (${L("ToHit", { n: signed(pen) })})` : ""}`; }).join(", ");
+        plaque = `<div class="plq"><h3>${esc(className(s))}</h3><p>${esc(L(`Class.${s.cls}.Line`))}</p><p><b>${esc(L("BestAbilities"))}</b>${esc(sug.ab.slice(0, 2).map(a => L(`Ab.${a}.Name`)).join(", "))}</p>${btn("down", L(qs.length ? "OneQuestion" : "ReadMore"))}</div>`;
         detail = `<div class="detail"><h3>${esc(className(s))} <span class="lab">${esc(qs.length ? L("OneQuestion") : L("WhatYouGet"))}</span></h3>${qs.map(g => this.section(g.id)).join("")}
           <dl class="kv"><dt>${esc(L("YouPick"))}</dt><dd>${esc(L(pow ? "YouPickText" : "YouPickNoPowers", { t: c.talents.length, p: pow, of: c.powers.length }))}</dd><dt>${esc(L("BestAbilities"))}</dt><dd>${esc(sug.ab.slice(0, 3).map(a => L(`Ab.${a}.Name`)).join(", "))}</dd><dt>${esc(L("Numbers"))}</dt><dd>${esc(L("ClassNumbersLong", { hp: c.hp, pd: c.pd, md: c.md, rec: this.n.rec, die: this.n.die }))}</dd><dt>${esc(L("ArmorWord"))}</dt><dd>${esc(arm)}; ${esc(L("ShieldPlus", { n: c.armor.shield[1] ? ` (${L("ToHit", { n: signed(c.armor.shield[1]) })})` : "" }))}</dd></dl>
           <div class="grp">${esc(L("ClassFeatures"))} <i>${esc(L("NothingToPickHere"))}</i></div><div class="opts">${feats.map(d => this.option({ id: d.full, name: d.name, use: d.use, html: d.html, auto: true, u: d.u })).join("")}</div></div>`;
       }
       const ok = this.st.cls.state === "done";
-      return this.head(s.cls ? (ok ? L("Picked") : L("OneQuestion")) : L("PickOne"), ok) + this.body(`<div class="tiles">${tiles}</div>${detail}`);
+      return this.head(s.cls ? (ok ? L("Picked") : L("OneQuestion")) : L("PickOne"), ok) + this.body(`<div class="tiles">${tiles}${plaque}</div>${detail}`);
     }
 
     step_kin() {
       const s = this.s, kin = R.kinOf(s);
-      const tiles = D.KINS.map(k => tile({ b: "kin", id: k.id, on: k.id === s.kin, name: k.name, warn: k.unusual ? L("AskGM") : "", lines: [k.powers.map(p => describe(p.item, s).name).join(", ")] })).join("");
+      const tiles = D.KINS.map(k => tile({ b: "kin", id: k.id, on: k.id === s.kin, name: k.name, warn: k.unusual ? L("AskGMShort") : "", art: kinArt(k.id), hint: k.powers.map(p => describe(p.item, s).name).join(", ") })).join("");
       const detail = kin ? `<div class="detail"><h3>${esc(kin.name)}${kin.unusual ? ` <span class="tag warn">${esc(L("AskGM"))}</span>` : ""}</h3>${["kinPower", "concord", "magicker"].map(id => this.section(id)).join("")}</div>` : "";
       const ok = this.st.kin.state === "done";
-      return this.head(ok ? L("Picked") : kin ? L("PickPower") : L("PickOne"), ok) + this.body(`<div class="tiles k4">${tiles}</div>${detail}`);
+      return this.head(ok ? L("Picked") : kin ? L("PickPower") : L("PickOne"), ok) + this.body(`<div class="tiles k7">${tiles}</div>${detail}`);
     }
 
     step_ab() {
@@ -418,11 +433,11 @@ export function builderClass() {
           put = `<span class="chips">${vals.map((v, i) => { const on = !lit && v === cur; if (on) lit = true; const taken = !on && takenCopies(s, vals, v) >= copiesUpTo(vals, i); return Number.isFinite(v) ? `<button type="button" class="chip${on ? " on" : taken ? " used" : ""}" data-b="score" data-id="${k}" data-v="${v}" data-fk="s-${k}-${i}" aria-pressed="${on}" aria-label="${esc(L(`Ab.${k}.Name`))} ${v}">${v}</button>` : ""; }).join("")}</span>`;
         }
         const plus = s.ab.plus.includes(k), fin = R.scoreOf(s, k);
-        return `<span class="c an">${esc(L(`Ab.${k}.Name`))}${star ? `<span class="star" title="${esc(L("StarFor", { cls: className(s) }))}">${G.star(11)}</span>` : ""}</span><span class="c use">${esc(uses[k].join(", "))}</span><span class="c">${put}</span><span class="c"><button type="button" class="p2 ${plus ? "on" : s.ab.plus.length >= 2 ? "none" : ""}" data-b="plus" data-id="${k}" data-fk="p-${k}" aria-pressed="${plus}" title="${esc(plus ? L("PlusOff") : s.ab.plus.length >= 2 ? L("Note.PlusFull") : L("PlusOn"))}">+2</button></span><span class="c fin">${fin ?? "\u2013"}</span><span class="c mod">${fin === null ? "\u2013" : signed(R.mod(fin))}</span>`;
+        return `<div class="abr">${cog(fin === null ? "\u2013" : signed(R.mod(fin)))}<div class="an"><h3>${esc(L(`Ab.${k}.Name`))}<b class="fin">${fin ?? "\u2013"}</b>${star ? `<span class="star" title="${esc(L("StarFor", { cls: className(s) }))}">${G.star(15)}</span>` : ""}</h3><p>${esc(uses[k].join(", "))}</p></div>${put}<button type="button" class="p2 ${plus ? "on" : s.ab.plus.length >= 2 ? "none" : ""}" data-b="plus" data-id="${k}" data-fk="p-${k}" aria-pressed="${plus}" title="${esc(plus ? L("PlusOff") : s.ab.plus.length >= 2 ? L("Note.PlusFull") : L("PlusOn"))}">+2</button></div>`;
       }).join("");
       const warn = this.st.ab.issues.filter(i => !i.block).map(i => tip(esc(L(`Issue.${i.key}`, i.args)), "wait")).join("");
       return this.head(L("AbCount", { n: placed, p: s.ab.plus.length }), ok) + this.body(`${sugg}<div class="grp">${esc(L("ScoresToPlace"))} ${modes}${mode === "buy" ? `<span class="cnt">${esc(L("BuyCount", { n: R.buySpent(s), of: R.BUY.points }))}</span>` : ""}</div>${rolled}
-        <div class="abt"><span class="h">${esc(L("Col.Ability"))}</span><span class="h">${esc(L("Col.Uses"))}</span><span class="h">${esc(L("Col.Score"))}</span><span class="h">${esc(L("Col.Add"))}</span><span class="h mid">${esc(L("Col.Final"))}</span><span class="h mid">${esc(L("Col.Mod"))}</span>${rows}</div>${warn}${tip(esc(L("MiddleOfThree")))}`);
+        <div class="abt">${rows}</div>${warn}${tip(esc(L("MiddleOfThree")))}`);
     }
     uses() {
       const s = this.s, n = this.n, out = Object.fromEntries(R.AB.map(k => [k, []]));
@@ -487,7 +502,7 @@ export function builderClass() {
       const lost = st.lost.map(f => tip(`<b>${esc(describe(f.item, s).name)}:</b> ${esc(L("FeatLostText"))}`, "again", btn("featdrop", L("TakeOff"), `data-id="${esc(f.item)}" data-key="${esc(f.key)}"`))).join("");
       const notes = [st.slots.general > 1 ? L("FeatResourceful") : "", st.slots.wizard ? L("FeatProdigious") : ""].filter(Boolean).map(t => tip(esc(t))).join("");
       const free = R.freeFeats(s).map(f => describe(f.item, s).name);
-      return this.head(L("PickedOf", { n: st.picks.length, of: st.slots.total }), st.left === 0 && !st.over && !st.lost.length) + this.body(`${lost}${notes}${free.length ? tip(esc(L("FeatFree", { list: free.join(", ") })), "ok") : ""}${full && st.slots.total > 1 ? `<p class="fullnote">${G.lock(12)}<span>${esc(L("ListFull"))}</span></p>` : ""}${groups}${list.closed.length ? `<div class="grp">${esc(L("FeatClosed"))} <i>${esc(L("FeatClosedWhy"))}</i></div><div class="opts">${list.closed.map(f => f.keys.map(k => row(f, k, true)).join("")).join("")}</div>` : ""}`);
+      return this.head(L("PickedOf", { n: st.picks.length, of: st.slots.total }), st.left === 0 && !st.over && !st.lost.length) + this.body(`${lost}${notes}${free.length ? tip(esc(L("FeatFree", { list: free.join(", ") })), "ok") : ""}${full && st.slots.total > 1 ? `<p class="fullnote">${G.lock(16)}<span>${esc(L("ListFull"))}</span></p>` : ""}${groups}${list.closed.length ? `<div class="grp">${esc(L("FeatClosed"))} <i>${esc(L("FeatClosedWhy"))}</i></div><div class="opts">${list.closed.map(f => f.keys.map(k => row(f, k, true)).join("")).join("")}</div>` : ""}`);
     }
 
     step_out() {
@@ -502,7 +517,7 @@ export function builderClass() {
     step_bg() {
       const s = this.s, b = R.bgBudget(s), ok = this.st.bg.state === "done";
       const pts = Array.from({ length: b.total }, (_, i) => `<i class="pt ${i < b.spent ? "on" : ""}"></i>`).join("");
-      const rows = s.bgs.map((x, i) => `<div class="bgr"><input class="inp" type="text" data-in="bg" data-i="${i}" data-fk="bg-${i}" value="${esc(x.name)}" placeholder="${esc(L("BgPlaceholder"))}" aria-label="${esc(L("BgName", { n: i + 1 }))}"><span class="stepper"><button type="button" class="${x.pts <= 1 ? "off" : ""}" data-b="bg" data-i="${i}" data-v="-1" data-fk="bgm-${i}" aria-label="${esc(L("Less"))}">\u2212</button><b>+${esc(x.pts)}</b><button type="button" class="${b.left <= 0 || x.pts >= R.bgMax(s, i) ? "off" : ""}" data-b="bg" data-i="${i}" data-v="1" data-fk="bgp-${i}" aria-label="${esc(L("More"))}">+</button><button type="button" class="drop" data-b="bgdrop" data-i="${i}" data-fk="bgd-${i}" title="${esc(L("Remove"))}" aria-label="${esc(L("Remove"))}">${G.x(12)}</button></span></div>`).join("");
+      const rows = s.bgs.map((x, i) => `<div class="bgr"><input class="inp" type="text" data-in="bg" data-i="${i}" data-fk="bg-${i}" value="${esc(x.name)}" placeholder="${esc(L("BgPlaceholder"))}" aria-label="${esc(L("BgName", { n: i + 1 }))}"><span class="stepper"><button type="button" class="${x.pts <= 1 ? "off" : ""}" data-b="bg" data-i="${i}" data-v="-1" data-fk="bgm-${i}" aria-label="${esc(L("Less"))}">\u2212</button><b>+${esc(x.pts)}</b><button type="button" class="${b.left <= 0 || x.pts >= R.bgMax(s, i) ? "off" : ""}" data-b="bg" data-i="${i}" data-v="1" data-fk="bgp-${i}" aria-label="${esc(L("More"))}">+</button><button type="button" class="drop" data-b="bgdrop" data-i="${i}" data-fk="bgd-${i}" title="${esc(L("Remove"))}" aria-label="${esc(L("Remove"))}">${G.x(16)}</button></span></div>`).join("");
       const mayAdd = b.left > 0 && b.room > 0;
       const extra = [b.extra ? L("BgExtra") : "", b.lore ? L("BgLore") : ""].filter(Boolean).map(t => tip(esc(t))).join("");
       const ideas = s.cls ? L(`BgIdeas.${s.cls}`).split("|") : L("BgIdeas.any").split("|");
@@ -518,13 +533,20 @@ export function builderClass() {
       const tips = wants.map(([t, ids]) => { const name = describe(R.classOf(s).talents.find(x => x.id === t).item, s).name; const met = R.iconMet(s, t); return tip(`<b>${esc(name)}</b> ${esc(L(met ? "IconMet" : "IconWants", { icons: ids.map(i => iconLabel(D.ICONS.find(x => x.id === i))).join(", ") }))}`, met ? "ok" : "wait"); }).join("");
       const rows = D.ICONS.map(i => {
         const r = s.icons[i.id], cap = R.ICON_CAPS[i.cat], name = iconLabel(i);
-        const counts = wants.find(([, ids]) => ids.includes(i.id));
-        const seg = r ? `<span class="seg">${["p", "c", "n"].map(k => `<button type="button" class="${r.t === k ? "on" : ""}" data-b="rel" data-id="${i.id}" data-v="${k}" data-fk="rel-${i.id}-${k}" aria-pressed="${r.t === k}">${esc(L(`Rel.${k}`))}</button>`).join("")}</span>` : "<span></span>";
+        const n = r?.n ?? 0, next = Math.min(3, n + 1);
+        const tie = r ? `<select class="tie" data-set="rel" data-id="${i.id}" data-fk="rel-${i.id}" aria-label="${esc(L("TieWith", { icon: name }))}">${["p", "c", "n"].map(k => `<option value="${k}"${r.t === k ? " selected" : ""}>${esc(L(`Rel.${k}`))}</option>`).join("")}</select>` : `<span class="cat">${esc(L(`Cat.${i.cat}`))}</span>`;
         const pts = `<span class="pts">${[1, 2, 3].map(n => { const on = r && n <= r.n, no = !on && (left <= 0 || n > cap[r?.t ?? "p"]); return `<button type="button" class="pt ${on ? "on" : ""}${no ? " no" : ""}" data-b="icon" data-id="${i.id}" data-v="${n}" data-fk="ic-${i.id}-${n}" aria-label="${esc(L("IconPoint", { icon: name, n }))}" aria-pressed="${!!on}"></button>`; }).join("")}</span>`;
-        const more = r ? `<div class="icx"><small>${esc(L("IconCap", { cat: L(`Cat.${i.cat}`), p: cap.p, c: cap.c, n: cap.n }))}</small></div>` : "";
-        return `<div class="icr ${r ? "on" : ""}"><span class="med">${esc(name.replace(/^The /, "").slice(0, 2))}</span><span class="nm">${esc(name)}</span><span class="ln"><span class="tag">${esc(L(`Cat.${i.cat}`))}</span>${esc(L(`Icon.${i.id}`))}${counts ? ` <span class="tag">\u00b7 ${esc(L("CountsFor", { what: describe(R.classOf(s).talents.find(x => x.id === counts[0]).item, s).name }))}</span>` : ""}</span>${seg}${pts}${more}</div>`;
+        return `<div class="icr ${r ? "on" : ""}" data-cap="${i.id}"><button type="button" class="bnr" data-b="iconadd" data-id="${i.id}" data-v="${next}" data-fk="ib-${i.id}" aria-label="${esc(L("IconPoint", { icon: name, n: next }))}"><img src="${esc(iconBanner(i.id))}" alt="" draggable="false"></button><h3>${esc(name.replace(/^The (?!Three)/, ""))}</h3>${tie}${pts}</div>`;
       }).join("");
-      return this.head(L("PointsPlaced", { n: spent, of: R.ICON_POINTS }), !left) + this.body(`${tips}<div class="opts">${rows}</div><p class="fullnote">${left ? G.info(12) : G.lock(12)}<span>${esc(left ? L("IconLeft", { n: left }) : L("IconFull"))}</span></p>`);
+      return this.head(L("PointsPlaced", { n: spent, of: R.ICON_POINTS }), !left) + this.body(`${tips}<div class="icb">${rows}</div><p class="capt" aria-live="polite">${this.caption()}</p>`);
+    }
+    /** Under the icons: who the one under the pointer is and how many points it takes, else what is left to place. */
+    caption() {
+      const i = D.ICONS.find(x => x.id === this.cap), left = R.ICON_POINTS - R.iconSpent(this.s);
+      if (!i) return esc(left ? L("IconLeft", { n: left }) : L("IconFull"));
+      const cap = R.ICON_CAPS[i.cat], want = Object.entries(R.ICON_NEEDS).find(([t, ids]) => ids.includes(i.id) && R.talentsOf(this.s).includes(t));
+      const what = want ? describe(R.classOf(this.s).talents.find(x => x.id === want[0]).item, this.s).name : "";
+      return `<b>${esc(iconLabel(i))}:</b> ${esc(L(`Icon.${i.id}`))}${want ? `, ${esc(L("CountsFor", { what }))}` : ""}. ${esc(L("IconCap", { cat: L(`Cat.${i.cat}`), p: cap.p, c: cap.c, n: cap.n }))}`;
     }
 
     step_gear() {
@@ -532,7 +554,7 @@ export function builderClass() {
       if (!s.cls) return this.afterClass();
       const c = R.classOf(s), g = R.gearOf(s), n = this.n, ready = n.ready;
       const at = change => { const t = structuredClone(s); R.setGear(t, change); return R.numbers(t); };
-      const row = (k, v, on, name, small, value, radio = true) => `<button type="button" class="gr ${on ? "on" : ""}" data-b="gear" data-k="${k}" data-v="${v}" data-fk="g-${k}-${v}" aria-pressed="${on}"><span class="mk ${radio ? "rd" : "ck"}">${on && !radio ? G.check(11) : ""}</span><span class="nm">${esc(name)}${small ? `<small>${small}</small>` : ""}</span><span class="v">${value}</span></button>`;
+      const row = (k, v, on, name, small, value, radio = true) => `<button type="button" class="gr ${on ? "on" : ""}" data-b="gear" data-k="${k}" data-v="${v}" data-fk="g-${k}-${v}" aria-pressed="${on}"><span class="mk ${radio ? "rd" : "ck"}">${on && !radio ? G.check(14) : ""}</span><span class="nm">${esc(name)}${small ? `<small>${small}</small>` : ""}</span><span class="v">${value}</span></button>`;
       const pen = v => (v ? `<b class="bad">${esc(L("ToHit", { n: signed(v) }))}</b>` : "");
       const usual = R.suggestion(s).gear;
       const armor = ["heavy", "light", "none"].map(k => { const x = at({ armor: k }); return row("armor", k, g.armor === k, L(`Armor.${k}`), [k === usual.armor ? esc(L("Usual")) : "", pen(x.pen.armor)].filter(Boolean).join(", "), ready ? `AC ${x.ac}` : esc(L("Base", { n: x.acBase + x.acShield }))); }).join("");
@@ -554,13 +576,13 @@ export function builderClass() {
       const ok = this.st.gear.state === "done";
       const have = ["armor", "melee", "ranged"].filter(k => g[k]).length;
       return this.head(L("PickedOf", { n: have, of: 3 }), ok) + this.body(`${tip(`<b>${esc(L("SuggestedFor", { cls: className(s) }))}</b> ${esc([L(`Armor.${usual.armor}`), usual.shield ? L("Gear.Shield") : "", weaponName(s, usual.melee), weaponName(s, usual.ranged)].filter(Boolean).join("; "))}`, "", btn("suggest", L("UseThis")))}
-        <div class="gcols"><div><div class="grp">${esc(L("ArmorWord"))}</div>${armor}<div class="grp">${esc(L("OtherHand"))}</div>${shield}${dual}<div class="grp">${esc(L("AlsoYours"))}</div><div class="gr"><span class="mk plain">${G.check(12)}</span><span class="nm">${esc(L("Potion"))}<small>${esc(L("PotionText"))}</small></span><span class="v"></span></div></div>
+        <div class="gcols"><div><div class="grp">${esc(L("ArmorWord"))}</div>${armor}<div class="grp">${esc(L("OtherHand"))}</div>${shield}${dual}<div class="grp">${esc(L("AlsoYours"))}</div><div class="gr"><span class="mk plain">${G.check(17)}</span><span class="nm">${esc(L("Potion"))}<small>${esc(L("PotionText"))}</small></span><span class="v"></span></div></div>
         <div><div class="grp">${esc(L("MeleeWeapon"))} <i>${esc(L("TwoHandNote"))}</i></div>${cells("melee")}<div class="grp">${esc(L("RangedWeapon"))}</div>${cells("ranged")}</div></div>${notes.join("")}`);
     }
 
     step_rev() {
       const s = this.s, fix = R.blockers(s), wait = R.waiting(s), n = this.n;
-      const line = (i, w) => { const what = i.args?.group ? this.groupLabel(i.args.group) : i.args?.talent ? describe(R.classOf(s).talents.find(x => x.id === i.args.talent).item, s).name : ""; return `<div class="todo ${w ? "wait" : ""}"><span class="i">${w ? G.wait(15) : G.again(15)}</span><div><b>${esc(i.step === "rev" ? L("Name") : L(`Step.${i.step}.Name`))}</b><span>${esc(L(`Issue.${i.key}`, { ...i.args, what }))}</span></div>${i.step === "rev" ? "<span></span>" : btn("go", L("GoTo", { step: L(`Step.${i.step}.Name`) }), `data-id="${i.step}" data-fk="fix-${i.step}-${i.key}"`)}</div>`; };
+      const line = (i, w) => { const what = i.args?.group ? this.groupLabel(i.args.group) : i.args?.talent ? describe(R.classOf(s).talents.find(x => x.id === i.args.talent).item, s).name : ""; return `<div class="todo ${w ? "wait" : ""}"><span class="i">${w ? G.wait(20) : G.again(20)}</span><div><b>${esc(i.step === "rev" ? L("Name") : L(`Step.${i.step}.Name`))}</b><span>${esc(L(`Issue.${i.key}`, { ...i.args, what }))}</span></div>${i.step === "rev" ? "<span></span>" : btn("go", L("GoTo", { step: L(`Step.${i.step}.Name`) }), `data-id="${i.step}" data-fk="fix-${i.step}-${i.key}"`)}</div>`; };
       const todos = `<div class="todos">${fix.length ? `<div class="grp bad">${esc(L("FixFirst"))}</div>${fix.map(i => line(i)).join("")}` : ""}${wait.length ? `<div class="grp">${esc(L("CanWait"))}</div>${wait.map(i => line(i, true)).join("")}` : ""}</div>`;
       const id = `<div class="idr"><button type="button" class="slot" data-b="image" data-fk="slot" title="${esc(L("PickPortrait"))}">${s.img ? `<img src="${esc(s.img)}" alt="">` : esc(L("PickImage"))}</button><div><label class="lab" for="lucd20-bld-name-${esc(s.id)}">${esc(L("Name"))}</label><input id="lucd20-bld-name-${esc(s.id)}" class="inp ${s.name.trim() ? "" : "bad"}" type="text" data-in="name" data-fk="name2" value="${esc(s.name)}" placeholder="${esc(L("NamePlaceholder"))}"></div></div>`;
       const gm = game.user.isGM && !this.actor ? `<div class="rv"><span class="k">${esc(L("GiveTo"))}</span><span><select data-set="owner" data-fk="owner" aria-label="${esc(L("GiveTo"))}"><option value="">${esc(L("Nobody"))}</option>${[...game.users].filter(u => !u.isGM).map(u => `<option value="${esc(u.id)}"${s.owner === u.id ? " selected" : ""}>${esc(u.name)}</option>`).join("")}</select></span><span></span></div>` : "";
@@ -571,7 +593,7 @@ export function builderClass() {
       if (this.actor) notes.push(tip(esc(L("NoteUpdate")), "wait"));
       const ok = !fix.length;
       const nums = ok ? tip(`<b>${esc(L("NumbersOnSheet"))}</b> ${esc(L("NumbersLine", { ac: n.ac, pd: n.pd, md: n.md, hp: n.hp, rec: n.rec, die: `${n.dieShown}${n.recBonus ? signed(n.recBonus) : ""}`, init: signed(n.init) }))}`, "ok") : "";
-      return this.head(ok ? L("Ready") : L("ToFix", { n: fix.length }), ok, L(ok ? "Step.rev.Intro" : "RevNotYet")) + this.body(`${id}${todos}<div>${this.review()}${gm}</div>${nums}${notes.join("")}`);
+      return this.head(ok ? L("Ready") : L("ToFix", { n: fix.length }), ok, L(ok ? "Step.rev.Intro" : "RevNotYet")) + this.body(`${id}${todos}<div>${this.review()}${gm}</div><div class="revn">${nums}${notes.join("")}</div>`);
     }
     groupLabel(id) { const g = this.groups.find(x => x.id === id); return g ? L(`Group.${id}`, { what: g.parent ? this.parentName(g) : "" }) : ""; }
     review() {
@@ -598,31 +620,25 @@ export function builderClass() {
 
     summary() {
       const s = this.s, n = this.n, kin = R.kinOf(s), ready = n?.ready, lib = this.library === "ready";
-      const dash = `<span class="none-yet">\u2013</span>`, was = k => (this.was[k] !== undefined ? `<span class="chg ${(k === "init" ? n.init : n[k]) < this.was[k] ? "dn" : ""}">${esc(L("Was", { n: this.was[k] }))}</span>` : "");
-      const who = `<div class="who"><button type="button" class="portrait" data-b="image" data-fk="portrait" title="${esc(L("PickPortrait"))}">${s.img ? `<img src="${esc(s.img)}" alt="">` : nobody}</button><div><input class="inp" type="text" data-in="name" data-fk="name" value="${esc(s.name)}" placeholder="${esc(L("NamePlaceholder"))}" aria-label="${esc(L("Name"))}"><div class="sub">${esc([kin?.name, s.cls ? className(s) : ""].filter(Boolean).join(" ") || L("NewHero"))} \u00b7 ${esc(L("Level1"))}</div></div></div>`;
-      const shield = (k, w) => `<button type="button" class="shield ${k}${this.was[k] !== undefined ? " new" : ""}" data-b="why" data-k="${k}" data-fk="why-${k}" title="${esc(L("WhyTitle"))}">${was(k)}<span class="v">${ready ? n[k] : dash}</span>${shieldSvg(w)}<span class="lab">${k.toUpperCase()}</span></button>`;
-      const defs = `<div class="st">${esc(L("Defenses"))}</div><div class="defs">${shield("pd", 36)}${shield("ac", 44)}${shield("md", 36)}<button type="button" class="init${this.was.init !== undefined ? " new" : ""}" data-b="why" data-k="init" data-fk="why-init" title="${esc(L("WhyTitle"))}"><span class="c">${ready ? signed(n.init) : dash}</span><span class="lab">${esc(L("Init"))}</span></button></div>`;
-      const note = ready && n.gear.assumed ? `<p class="sumnote">${esc(L("AcAssumes", { armor: L(`Armor.${n.gear.armor}`) }))}</p>` : "";
-      const hp = `<div class="st">${esc(L("HitPoints"))}</div><div class="hpr"><button type="button" class="big${this.was.hp !== undefined ? " new" : ""}" data-b="why" data-k="hp" data-fk="why-hp" title="${esc(L("WhyTitle"))}">${ready ? n.hp : dash}</button><div class="side">${ready ? `${esc(L("StaggeredAt"))} <b>${n.staggered}</b><br>` : ""}${n ? `<b>${n.rec}</b> ${esc(L("Recoveries"))}${ready ? `, ${esc(L("Each"))} <b>${esc(n.dieShown + (n.recBonus ? signed(n.recBonus) : ""))}</b>` : ` \u00b7 <b>${esc(n.die)}</b>`}` : esc(L("PickClassFirst"))}</div></div>`;
-      let atk = "";
+      const was = k => (this.was[k] !== undefined ? `<span class="chg ${(k === "init" ? n.init : n[k]) < this.was[k] ? "dn" : ""}">${esc(L("Was", { n: this.was[k] }))}</span>` : "");
+      const why = `title="${esc(L("WhyTitle"))}"`;
+      const who = `<div class="who"><input class="inp" type="text" data-in="name" data-fk="name" value="${esc(s.name)}" placeholder="${esc(L("NamePlaceholder"))}" aria-label="${esc(L("Name"))}"><div class="sub">${esc([kin?.name, s.cls ? className(s) : ""].filter(Boolean).join(" ") || L("NewHero"))}, ${esc(L("Level1").toLowerCase())}</div></div>`;
+      const num = (k, draw, cls = "") => `<button type="button" class="shield ${k}${this.was[k] !== undefined ? " new" : ""}" data-b="why" data-k="${k}" data-fk="why-${k}" ${why}>${was(k)}${draw(ready ? n[k] : "\u2013", cls)}<span class="lab">${k === "hp" ? esc(L("HitPoints")) : k.toUpperCase()}</span></button>`;
+      const defs = `<div class="defs">${num("pd", shield)}${num("ac", shield, "big")}${num("md", shield)}${num("hp", heart)}</div>`;
+      const six = `<div class="abm">${R.AB.map(k => `<div><b>${ready ? signed(n.mods[k]) : "\u2013"}</b>${esc(L(`Ab.${k}.Short`).toUpperCase())}</div>`).join("")}</div>`;
+      const line = (label, html, k = "") => `<${k ? `button type="button" data-b="why" data-k="${k}" data-fk="why-${k}" ${why}` : "div"} class="ln"><span>${esc(label)}</span><span>${html}</span></${k ? "button" : "div"}>`;
+      const b = x => `<b>${esc(x)}</b>`;
+      let lines = n ? line(L("RecoveriesWord"), `${b(n.rec)}, ${esc(L("Each"))} ${b(ready ? n.dieShown + (n.recBonus ? signed(n.recBonus) : "") : n.die)}`) : "";
       if (ready && lib) {
-        const me = basicAttack(s, "Melee"), ra = basicAttack(s, "Ranged"), sp = R.spellAbility(s), g = n.gear;
-        const line = (k, a, w, unk) => (a ? `<button type="button" class="lab" data-b="why" data-k="${k}" data-fk="why-${k}" title="${esc(L("WhyTitle"))}">${esc(L(k === "melee" ? "Melee" : "Ranged"))}</button><span><b class="cr">${esc(a.attack)}</b> ${esc(L("VsAC"))} \u00b7 <b class="cr">${unk ? "?" : esc(a.dmg)}</b>${a.miss && !unk ? `<small> ${esc(L("MissN", { n: a.miss }))}</small>` : ""}${w ? `<small> ${esc(w)}</small>` : ""}</span>` : "");
-        atk = `<div class="st">${esc(L(sp ? "Attacks" : "BasicAttacks"))}</div><div class="atk">${sp ? `<span class="lab">${esc(L("Spells"))}</span><span><b class="cr">${signed(n.mods[sp] + 1 + n.pen.all + n.pen.spells)}</b> <small>${esc(L(`Ab.${sp}.Name`))}</small></span>` : ""}${line("melee", me, g.melee ? "" : L("NoWeaponYet"), !g.melee)}${line("ranged", ra, g.ranged ? "" : L("NoWeaponYet"), !g.ranged)}</div>`;
+        const sp = R.spellAbility(s), at = (k, kind) => { const a = basicAttack(s, kind); return a ? line(L(kind), `${b(a.attack)} ${esc(L("VsAC"))}, ${n.gear[k] ? b(a.dmg) : esc(L("NoWeaponYet"))}`, k) : ""; };
+        if (sp) lines += line(L("Spells"), b(signed(n.mods[sp] + 1 + n.pen.all + n.pen.spells)));
+        lines += at("melee", "Melee") + at("ranged", "Ranged");
       }
-      const abil = ready ? `<div class="st">${esc(L("Abilities"))}</div><div class="abm">${R.AB.map(k => `<div><small>${esc(L(`Ab.${k}.Short`).toUpperCase())} ${R.scoreOf(s, k)}</small><b>${signed(n.mods[k])}</b></div>`).join("")}</div>` : "";
-      let picks = "";
-      if (lib) {
-        const p = (label, list, short) => (list.length || short ? `<p class="pk-l"><b>${esc(label)}</b>${esc(list.join(", "))}${short > 0 ? ` <span class="inl">${esc(L("MoreToPick", { n: short }))}</span>` : ""}</p>` : "");
-        const name = (g, x) => { const o = g.options.find(y => y.id === x); return o.item ? describe(o.item, s).name : L(`Opt.${g.id}.${o.id}.Name`); };
-        const tal = this.groups.find(g => g.id === "talents"), pow = this.groups.filter(g => g.step === "pow" && g.id !== "style");
-        const parts = [p(L("KinPower"), R.kinPowers(s).map(x => describe(x.item, s).name), 0), tal?.picks.length ? p(L("Group.talents"), tal.picks.map(x => name(tal, x)), tal.n - tal.used) : "",
-          pow.some(g => g.picks.length) ? p(L("Step.pow.Name"), pow.flatMap(g => g.picks.map(x => name(g, x))), pow.reduce((a, g) => a + (g.optional ? 0 : Math.max(0, g.n - g.used)), 0)) : "", p(L("Step.feat.Name"), s.feats.map(f => describe(f.item, s).name), 0)].join("");
-        if (parts) picks = `<div class="st">${esc(L("ChosenTitle"))}</div>${parts}`;
-      }
-      const why = k => (this.why && ready && k.includes(this.why) ? this.whyBox(this.why) : "");
-      const hint = ready || s.cls ? `<p class="sumnote end">${esc(L(ready ? "ClickNumber" : "SetAbilities"))}</p>` : "";
-      return `<aside class="sum" aria-label="${esc(L("HeroSoFar"))}">${who}<div class="rest">${defs}${why(["ac", "pd", "md", "init"])}${note}${hp}${why(["hp"])}${atk}${why(["melee", "ranged"])}${abil}${picks}${hint}</div></aside>`;
+      if (ready) lines += line(L("InitiativeWord"), `${b(signed(n.init))}${this.was.init !== undefined ? ` <small>${esc(L("Was", { n: signed(this.was.init) }))}</small>` : ""}`, "init");
+      const box = this.why && ready ? this.whyBox(this.why) : "";
+      const note = !s.cls ? L("PickClassFirst") : !ready ? L("SetAbilities") : n.gear.assumed ? L("AcAssumes", { armor: L(`Armor.${n.gear.armor}`) }) : "";
+      const art = s.img ? `background-image:url('${s.img.replace(/\\/g, "/").replace(/['"()]/g, c => `%${c.charCodeAt(0).toString(16)}`)}')` : s.cls ? classArt(s.cls, { ratio: 1.6, cy: .27, zoom: .66 }) : "";
+      return `<aside class="sum l13g-dk" aria-label="${esc(L("HeroSoFar"))}"><div class="fig${s.img ? " own" : ""}" style="${esc(art)}"></div><div class="sumsc">${who}<button type="button" class="portrait" data-b="image" data-fk="portrait" title="${esc(L("PickPortrait"))}"><span>${esc(L("PickPortrait"))}</span></button><div class="rest">${defs}${box}${six}<div class="lns">${lines}</div>${note ? `<p class="sumnote">${esc(note)}</p>` : ""}</div></div></aside>`;
     }
     whyBox(k) {
       const s = this.s, n = this.n, m = n.mods, Ab = x => `${L(`Ab.${x}.Short`)} ${signed(m[x])}`;
@@ -642,17 +658,19 @@ export function builderClass() {
         title = `${L(k === "melee" ? "Melee" : "Ranged")} ${a?.attack ?? ""}`;
         rows = row(L(`Ab.${ab}.Name`), signed(m[ab])) + lvl + (n.pen.armor ? row(L(`Armor.${n.gear.armor}`), signed(n.pen.armor)) : "") + (n.pen.shield ? row(L("Gear.Shield"), signed(n.pen.shield)) : "") + (n.pen[k] ? row(weaponName(s, cell), signed(n.pen[k])) : "") + tot(L("AttackWord"), a?.attack ?? "") + (cell ? row(L("Damage"), a?.dmg ?? "", weaponName(s, cell)) : "");
       }
-      return `<div class="whyb"><div class="h"><span>${esc(title)}</span><button type="button" data-b="why" data-k="${k}" data-fk="whyx" aria-label="${esc(L("CloseWhy"))}">${G.x(10)}</button></div>${rows}</div>`;
+      return `<div class="whyb"><div class="h"><span>${esc(title)}</span><button type="button" data-b="why" data-k="${k}" data-fk="whyx" aria-label="${esc(L("CloseWhy"))}">${G.x(16)}</button></div>${rows}</div>`;
     }
   };
   return Klass;
 }
 
 const ORDER = ["melee-s1", "melee-l1", "melee-h1", "melee-s2", "melee-l2", "melee-h2", "thrown-s", "thrown-l", "crossbow-s", "crossbow-l", "crossbow-h", "bow-l", "bow-h"];
-const tip = (html, kind = "", button = "") => `<div class="tip ${kind}"><span class="i">${kind === "again" || kind === "bad" ? G.again(14) : kind === "ok" ? G.check(14) : kind === "wait" ? G.wait(14) : G.info(14)}</span><span>${html}</span>${button || "<span></span>"}</div>`;
+const tip = (html, kind = "", button = "") => `<div class="tip ${kind}"><span class="i">${kind === "again" || kind === "bad" ? G.again(18) : kind === "ok" ? G.check(18) : kind === "wait" ? G.wait(18) : G.info(18)}</span><span>${html}</span>${button || "<span></span>"}</div>`;
 const btn = (what, label, attrs = "") => `<button type="button" class="btn sm" data-b="${what}"${/data-fk/.test(attrs) ? "" : ` data-fk="b-${what}"`} ${attrs}>${esc(label)}</button>`;
 const feat = html => `<div class="ft"><span class="a" title="${esc(L("AdventurerFeat"))}">A</span><span>${esc(L("FeatLater"))} ${html}</span></div>`;
-const tile = ({ b, id, on, name, tag = "", warn = "", lines = [] }) => `<button type="button" class="tile ${on ? "on" : ""}" data-b="${b}" data-id="${id}" data-fk="t-${id}" aria-pressed="${on}"><span class="mk rd"></span><span class="nm">${esc(name)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ""}${warn ? ` <span class="tag warn">${esc(warn)}</span>` : ""}</span>${lines.map(l => `<span class="ln">${esc(l)}</span>`).join("")}</button>`;
+const tile = ({ b, id, on, name, tag = "", warn = "", art = "", hint = "" }) => `<button type="button" class="tile ${on ? "on" : ""}" data-b="${b}" data-id="${id}" data-fk="t-${id}" aria-pressed="${on}" title="${esc(hint)}"><span class="ban"><span class="in"><span class="art" style="${esc(art)}"></span>${tag ? `<span class="nm">${esc(name)}</span><span class="ln">${esc(tag)}</span>` : ""}</span></span>${tag ? "" : `<span class="nm">${esc(name)}</span><span class="ln">${esc(warn)}</span>`}</button>`;
+/** The size asked for, or what the screen has. */
+const fit = (width, height) => ({ width: Math.min(width, Math.max(700, globalThis.innerWidth - 20)), height: Math.min(height, Math.max(520, globalThis.innerHeight - 20)) });
 /** Worth listing as "yours": not the basic attacks (they are in the hero's panel), and an entry that is only a feat when the hero has it. */
 const yours = (s, id) => { const n = lib(id)?.name ?? ""; return !/Basic (Melee|Ranged) Attack/.test(n) && (!/^\w+ Feat: /.test(n) || R.hasFeat(s, id, R.featKeys(id)[0])); };
 const show = (k, v) => (["init", "disengage", "penalty"].includes(k) ? signed(v) : String(v).replace(/-/g, "\u2212"));

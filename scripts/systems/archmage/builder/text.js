@@ -3,7 +3,7 @@
  * Nothing here is rules text of ours: it is read live from the owner's installed module.
  */
 import { localize } from "../../../core/constants.js";
-import { condense } from "../sheet.js";
+import { condense } from "../sheet-base.js";
 import * as R from "./rules.js";
 import { lib, tune } from "./create.js";
 

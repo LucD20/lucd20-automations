@@ -1,8 +1,9 @@
-import { MODULE_ID, TEMPLATE_PATH, error, localize } from "../../core/constants.js";
+import { MODULE_ID, TEMPLATE_PATH } from "../../core/constants.js";
 import { defineFeature } from "../../core/registry.js";
 import { is2e, deathShare } from "./card.js";
 import { rallyState, rallyActor } from "./rally.js";
 import { hasArt, classArt, iconBanner, iconSymbol, cog, star, heart, shield } from "./look.js";
+import { L, esc, num, signed, sysL, sysMods, loadSystemHelpers, condense, ROLL_RE, DMG_RE, plainText, attackParts, SVG, isStandIn, baseSheetClass, sheetKit } from "./sheet-base.js";
 
 /**
  * 13th Age: Character Sheet (PLAN §33.16 and §36).
@@ -25,16 +26,10 @@ import { hasArt, classArt, iconBanner, iconSymbol, cog, star, heart, shield } fr
  * - Limited permission: picture, name, One Unique Thing and biography only.
  */
 
-const SYSTEM = "/systems/archmage/module";
-const L = (key, data) => localize(`LUCD20.Archmage.Sheet.${key}`, data);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const signed = n => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
-const sysL = key => (key ? game.i18n.localize(key) : "");
 const FLAG_PIN = "pinned";
 
 /* -------------------------------------------- */
-/*  The system's helpers (imported when present) */
+/*  The power's text fields                      */
 /* -------------------------------------------- */
 
 const FALLBACK_FIELDS = [
@@ -44,11 +39,6 @@ const FALLBACK_FIELDS = [
   ["spellLevel6", 6, true], ["spellLevel7", 7], ["spellLevel8", 8, true], ["spellLevel9", 9], ["spellLevel10", 10, true],
   ["spellLevel11", 11, true], ["spellChain"], ["breathWeapon"], ["recharge"]
 ];
-const sysMods = { fields: null, helpers: null };
-async function loadSystemHelpers() {
-  if (!sysMods.fields) sysMods.fields = await import(`${SYSTEM}/item/power-fields.mjs`).catch(() => ({}));
-  if (!sysMods.helpers) sysMods.helpers = await import(`${SYSTEM}/item/_item-sheet-helpers.mjs`).catch(() => ({}));
-}
 /** The power's text fields in display order (the system's list when it can be imported). */
 function fieldKeys() {
   if (sysMods.fields?.powerFieldKeys) return sysMods.fields.powerFieldKeys();
@@ -70,121 +60,7 @@ function fieldVisible(item, key, actor) {
   return level >= lvl;
 }
 
-/* -------------------------------------------- */
-/*  Formulas: [[inline rolls]] shown as numbers  */
-/* -------------------------------------------- */
-
-function safeEval(expr) {
-  if (!/^[\d+\-*/().\s]+$/.test(expr)) return null;
-  try {
-    const v = globalThis.Roll?.safeEval ? Roll.safeEval(expr) : Function(`"use strict";return (${expr});`)();
-    return Number.isFinite(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-/** The same for a term with functions or a keep-one pool of numbers: "max(3,2)", "{3,2}kh"; null when it can't be read. */
-function evalTerm(term) {
-  const plain = safeEval(term);
-  if (plain !== null) return plain;
-  const expr = term.replace(/\{([^{}]*)\}k(h|l)?1?(?!\d)/g, (_, list, k) => `${k === "l" ? "min" : "max"}(${list})`);
-  if (!/^[\d+\-*/().,\s]+$/.test(expr.replace(/\b(?:max|min|floor|ceil|round|abs)\(/g, "("))) return null;
-  try {
-    const v = Function(`"use strict";const { max, min, floor, ceil, round, abs } = Math;return (${expr});`)();
-    return Number.isFinite(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-function replaceData(formula, rollData) {
-  try {
-    if (globalThis.Roll?.replaceFormulaData) return Roll.replaceFormulaData(formula, rollData ?? {}, { missing: "0" });
-  } catch { /* below */ }
-  return formula.replace(/@([\w.]+)/g, (_, p) => {
-    const v = p.split(".").reduce((o, k) => o?.[k], rollData ?? {});
-    return v === undefined || v === null || typeof v === "object" ? "0" : String(v);
-  });
-}
-/** Splits a formula at its top-level + and − signs: [["+", "2d8"], ["-", "1"]]. */
-function splitTerms(f) {
-  const out = [];
-  let depth = 0, cur = "", sign = "+";
-  for (const ch of f) {
-    if (ch === "(" || ch === "{") depth++;
-    if (ch === ")" || ch === "}") depth--;
-    if (depth === 0 && (ch === "+" || ch === "-") && cur.trim()) { out.push([sign, cur]); cur = ""; sign = ch; continue; }
-    if (depth === 0 && (ch === "+" || ch === "-") && !cur.trim()) { sign = sign === ch ? "+" : "-"; continue; }
-    cur += ch;
-  }
-  if (cur.trim()) out.push([sign, cur]);
-  return out;
-}
-/**
- * A formula with the actor's numbers put in and the constants added up: "@wpn.m.dice+@str.dmg" → "5d10+10".
- * `dropD20` leaves the d20 out: the bonus and any other dice ("+1d4") of an attack line.
- */
-export function condense(formula, rollData, { dropD20 = false } = {}) {
-  let f = replaceData(String(formula ?? ""), rollData).replace(/\s+/g, "");
-  f = f.replace(/\(([\d+\-*/.]+)\)(?=d)/g, (m, x) => String(safeEval(x) ?? m));
-  f = f.replace(/d\(([\d+\-*/.]+)\)/g, (m, x) => `d${safeEval(x) ?? x}`);
-  if (dropD20) f = f.replace(/\[[^\]]*\]/g, ""); // flavour text
-  let sum = 0;
-  const dice = [];
-  let hadD20 = false;
-  for (const [sign, term] of splitTerms(f)) {
-    const v = evalTerm(term);
-    if (v !== null) { sum += sign === "-" ? -v : v; continue; }
-    if (dropD20 && /^\d*d20(?!\d)/i.test(term)) { hadD20 = true; continue; }
-    if (/^0d\d+$/i.test(term)) continue;
-    dice.push(`${dropD20 || dice.length || sign === "-" ? sign : ""}${term}`);
-  }
-  if (dropD20) return { bonus: Math.round(sum), hadD20, extra: dice.join("") };
-  sum = Math.round(sum * 100) / 100;
-  if (!dice.length) return String(sum);
-  return dice.join("") + (sum ? (sum > 0 ? `+${sum}` : `${sum}`) : "");
-}
-
-const ROLL_RE = /\[\[(\/r(?:oll)?\s+)?([^\]]+?)\]\]/g;
-const DMG_RE = /(?:\[\[(?:\/r(?:oll)?\s+)?([^\]]+?)\]\]|(\d+)(?= ongoing))( ongoing)?(?: (acid|cold|fire|force|holy|lightning|negative energy|necrotic|poison|psychic|thunder))? damage/gi;
-/** A linked document's name; "" when Foundry can't tell at once (inside a compendium). */
-function nameOf(uuid) {
-  try {
-    return fromUuidSync(uuid)?.name ?? "";
-  } catch {
-    return "";
-  }
-}
-/** A field as plain words: no GM secrets (unless the viewer owns the actor), entities read, "@UUID[…]{Dazed}" → "Dazed". */
-function plainText(html, secrets) {
-  const template = document.createElement("template");
-  template.innerHTML = String(html ?? "").replace(/</g, " <"); // rows would run together
-  if (!secrets) for (const el of template.content.querySelectorAll("section.secret")) el.remove();
-  return (template.content.textContent ?? "")
-    .replace(/@(\w+)\[([^\]]*)\](?:\{([^}]*)\})?/g, (_, kind, id, label) => label ?? (kind === "UUID" ? nameOf(id) : ""))
-    .replace(/\s+/g, " ").trim();
-}
-
-/** The attack line of a power: the first d20 roll's bonus (with the actor's attack mod) and the defense. */
-function attackParts(text, rollData) {
-  const m = /\[\[(?:\/r(?:oll)?\s+)?([^\]]*d20[^\]]*)\]\]/i.exec(text ?? "");
-  if (!m) return null;
-  const { bonus, extra } = condense(m[1], rollData, { dropD20: true });
-  const total = bonus + num(rollData?.atk?.mod);
-  const def = /vs\.?\s*(AC|PD|MD)/i.exec(text)?.[1]?.toUpperCase() ?? "";
-  return { shown: `${signed(total)}${extra}`, def, match: m[0] };
-}
-
-/* -------------------------------------------- */
-/*  Shapes (from the official sheet, drawn by us) */
-/* -------------------------------------------- */
-
-const SVG = {
-  battle: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`,
-  arc: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-4"/><path d="M12.6 1.3v3.2H9.4"/></svg>`,
-  d20: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path class="bk" d="M15 2.5 26 8.700v12.600L15 27.500 4 21.300V8.700Z"/><path d="M15 8 21.500 19h-13ZM15 2.500V8M4 8.700 15 8l11 .7M4 21.300 8.500 19 4 8.700M26 21.300 21.500 19 26 8.700M15 27.500 8.500 19h13Z"/></svg>`,
-  pin: `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.5 1.5l4 4-2 1-2.5 2.5.5 3.5-1.5 1.5-3-3L2 15l-1-1 4-4-3-3L3.5 5.5 7 6l2.5-2.5z"/></svg>`,
-  skull: on => `<svg class="l13a-skull${on ? " on" : ""}" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5C5 1.5 2.5 4.2 2.5 7.6c0 2.1 1 3.6 2.3 4.4V15h8.4v-3c1.3-.8 2.3-2.3 2.3-4.4C15.5 4.2 13 1.5 9 1.5z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.3"/><circle cx="6.4" cy="8" r="1.6" fill="${on ? "var(--card)" : "currentColor"}"/><circle cx="11.6" cy="8" r="1.6" fill="${on ? "var(--card)" : "currentColor"}"/></svg>`
-};
+const SKULL = on => `<svg class="l13a-skull${on ? " on" : ""}" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5C5 1.5 2.5 4.2 2.5 7.6c0 2.1 1 3.6 2.3 4.4V15h8.4v-3c1.3-.8 2.3-2.3 2.3-4.4C15.5 4.2 13 1.5 9 1.5z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.3"/><circle cx="6.4" cy="8" r="1.6" fill="${on ? "var(--card)" : "currentColor"}"/><circle cx="11.6" cy="8" r="1.6" fill="${on ? "var(--card)" : "currentColor"}"/></svg>`;
 
 /* -------------------------------------------- */
 /*  Usage                                        */
@@ -199,8 +75,6 @@ function iconIdOf(name) {
   const id = String(name ?? "").trim().toLowerCase().replace(/[^a-z]+/g, "-").replace(/^the-(?!three)|-$/g, "");
   return ICON_IDS.has(id) ? id : id === "three" ? "the-three" : "";
 }
-/** A picture that says nothing about the hero: Foundry's and the system's stand-ins. */
-const isStandIn = img => !img || /(^|\/)(icons\/svg|systems\/archmage)\//.test(img);
 
 const USAGE_CLASS = { "at-will": "atwill", "once-per-battle": "battle", daily: "arc", "daily-desperate": "arc", recharge: "recharge", "recharge-desperate": "recharge", cyclic: "cyclic" };
 const usageLabel = u => (u ? sysL(CONFIG.ARCHMAGE?.powerUsages?.[u] ?? "") : "");
@@ -257,36 +131,22 @@ function isSpent(item) {
 /* -------------------------------------------- */
 
 let SheetClass = null;
-const LOOK_ACTIONS = new Set(["showTab", "toggleCard", "toggleGroup", "toggleFx", "filter"]);
 const OPEN_BY_DEFAULT_CLOSED = new Set(["feature"]);
 
 function sheetClass() {
   if (SheetClass) return SheetClass;
-  const { HandlebarsApplicationMixin } = foundry.applications.api;
-  const { ActorSheetV2 } = foundry.applications.sheets;
-
-  class LucD20ArchmageCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+  class LucD20ArchmageCharacterSheet extends baseSheetClass() {
     _tab = "combat";
-    _edit = false;
     _filter = "all";
     _open = new Set();       // power cards shown expanded
-    _openFx = new Set();     // long fields opened ("<itemId>.<field>")
     _shut = new Set();       // cards shut on the Features page, where they are open to begin with
     _closed = null;          // power groups folded (null: the defaults)
 
     static DEFAULT_OPTIONS = {
-      classes: ["lucd20-13a-sheet"],
-      position: { width: 1060, height: 820 },
-      window: { resizable: true },
-      form: { submitOnChange: true },
       actions: {
-        showTab: LucD20ArchmageCharacterSheet.#onTab,
-        toggleEdit: LucD20ArchmageCharacterSheet.#onToggleEdit,
-        editPortrait: LucD20ArchmageCharacterSheet.#onEditPortrait,
         toggleCard: LucD20ArchmageCharacterSheet.#onToggleCard,
         toggleGroup: LucD20ArchmageCharacterSheet.#onToggleGroup,
         filter: LucD20ArchmageCharacterSheet.#onFilter,
-        toggleFx: LucD20ArchmageCharacterSheet.#onToggleFx,
         rollItem: LucD20ArchmageCharacterSheet.#onRollItem,
         recharge: LucD20ArchmageCharacterSheet.#onRecharge,
         spendUse: LucD20ArchmageCharacterSheet.#onSpendUse,
@@ -295,131 +155,32 @@ function sheetClass() {
         rollFeat: LucD20ArchmageCharacterSheet.#onRollFeat,
         toggleFeat: LucD20ArchmageCharacterSheet.#onToggleFeat,
         togglePin: LucD20ArchmageCharacterSheet.#onTogglePin,
-        itemEdit: LucD20ArchmageCharacterSheet.#onItemEdit,
-        itemDelete: LucD20ArchmageCharacterSheet.#onItemDelete,
-        itemCreate: LucD20ArchmageCharacterSheet.#onItemCreate,
         toggleActive: LucD20ArchmageCharacterSheet.#onToggleActive,
         importPowers: LucD20ArchmageCharacterSheet.#onImportPowers,
         recovery: LucD20ArchmageCharacterSheet.#onRecovery,
         recPip: LucD20ArchmageCharacterSheet.#onRecPip,
         rally: LucD20ArchmageCharacterSheet.#onRally,
-        save: LucD20ArchmageCharacterSheet.#onSave,
         deathSave: LucD20ArchmageCharacterSheet.#onDeathSave,
         skull: LucD20ArchmageCharacterSheet.#onSkull,
-        disengage: LucD20ArchmageCharacterSheet.#onDisengage,
-        initiative: LucD20ArchmageCharacterSheet.#onInitiative,
         ability: LucD20ArchmageCharacterSheet.#onAbility,
         background: LucD20ArchmageCharacterSheet.#onBackground,
         iconRoll: LucD20ArchmageCharacterSheet.#onIconRoll,
         iconDie: LucD20ArchmageCharacterSheet.#onIconDie,
         rest: LucD20ArchmageCharacterSheet.#onRest,
         turnAction: LucD20ArchmageCharacterSheet.#onTurnAction,
-        resToggle: LucD20ArchmageCharacterSheet.#onResToggle,
-        resStep: LucD20ArchmageCharacterSheet.#onResStep,
         command: LucD20ArchmageCharacterSheet.#onCommand,
-        reroll: LucD20ArchmageCharacterSheet.#onReroll,
-        effect: LucD20ArchmageCharacterSheet.#onEffect
+        reroll: LucD20ArchmageCharacterSheet.#onReroll
       }
     };
 
     static PARTS = { sheet: { template: `${TEMPLATE_PATH}/archmage/sheet.hbs`, scrollable: [".l13a-rail", ".l13a-scroll"] } };
 
-    constructor(options = {}) {
-      // On a small screen the window starts smaller.
-      const position = { width: Math.min(1060, Math.max(640, window.innerWidth - 40)), height: Math.min(820, Math.max(420, window.innerHeight - 40)), ...options.position };
-      super({ ...options, position });
-    }
-
-    get title() {
-      return this.document?.name ?? super.title;
-    }
-
-    /* A redraw replaces every field: while one is being typed in, or a text editor is open, it waits.          */
-    /* (Taking a half-typed field off the page makes the browser report it as changed, and "3" of "35" is saved.) */
-    _typing = null;          // the field with typed text that is not saved yet
-    _savedEditor = null;     // the text editor whose text was just saved (its own redraw may go ahead)
-    _waiting = null;         // timer of the redraw put off
-
-    /** Our own buttons redraw at once: a click outside a field has already saved it. */
-    _redraw() {
-      this._typing = null;
-      this._now = true;
-      return this.render();
-    }
-
-    get _busy() {
-      if (!this.element) return false;
-      if (this._typing?.isConnected && this.element.contains(this._typing)) return true;
-      return [...this.element.querySelectorAll('.ProseMirror[contenteditable="true"]')]
-        .some(view => (view.closest("prose-mirror") ?? view) !== this._savedEditor);
-    }
-
-    async render(...args) {
-      const now = this._now;
-      this._now = false;
-      if (now || !this.rendered || !this._busy) {
-        clearTimeout(this._waiting);
-        this._waiting = null;
-        return super.render(...args);
-      }
-      const force = args[0] === true || args[0]?.force;
-      if (force) this.bringToFront?.();
-      this.#wait();
-      return this;
-    }
-
-    #wait() {
-      if (this._waiting) return;
-      this._waiting = setTimeout(() => {
-        this._waiting = null;
-        if (!this.rendered || !this.element) return;
-        if (this._busy) this.#wait();
-        else this.render();
-      }, 200);
-    }
-
-    #watchTyping() {
-      if (this._watched === this.element) return;
-      this._watched = this.element;
-      const editorOf = target => target?.closest?.("prose-mirror") ?? null;
-      this.element.addEventListener("input", event => {
-        if (editorOf(event.target)) this._savedEditor = null;
-        else if (event.target.matches?.("input:not([type=checkbox], [type=radio]), textarea")) this._typing = event.target;
-      }, true);
-      const settled = event => {
-        const editor = editorOf(event.target);
-        if (editor) {
-          if (event.type !== "focusout") this._savedEditor = editor;
-        } else if (event.target === this._typing) {
-          // Switching to another window also sends focusout, with the field still the active one and nothing saved.
-          if (event.type !== "focusout" || document.activeElement !== event.target) this._typing = null;
-        }
-      };
-      // An emptied number field would save "nothing" (no HP reads as dying): it goes back; empty temporary HP is 0.
-      this.element.addEventListener("change", event => {
-        const field = event.target;
-        if (field.matches?.("input[type=number][name]") && field.value === "") field.value = field.name.endsWith(".hp.temp") ? "0" : field.defaultValue;
-      }, true);
-      for (const type of ["change", "save", "focusout"]) this.element.addEventListener(type, settled, true);
-    }
-
-    /** Calls one of the system sheet's own methods on this sheet (they use `this.actor` only). */
-    _sys(name, ...args) {
-      const fn = game.archmage?.ActorArchmageSheetV2?.prototype?.[name];
-      if (typeof fn !== "function") {
-        ui.notifications?.warn(L("NoSystemMethod", { name }));
-        return undefined;
-      }
-      return fn.call(this, ...args);
-    }
+    static SIZE = { width: 1060, height: 820 };
+    static LOOK_ACTIONS = new Set([...super.LOOK_ACTIONS, "toggleCard", "toggleGroup", "filter"]);
 
     /** Borrowed by `_onIconRoll` (the system's icon dialog calls it on `this`). */
     rollAndDisplayIconDice(keys) {
       return this._sys("rollAndDisplayIconDice", keys);
-    }
-
-    get canAct() {
-      return !!this.isEditable && !!this.document?.isOwner;
     }
 
     /* ---------------------------------------- */
@@ -437,7 +198,7 @@ function sheetClass() {
       const canAct = this.canAct;
       const limited = !!actor.limited && !actor.testUserPermission?.(game.user, "OBSERVER");
       const ctx = { ...base, actor, editable, edit, canAct, limited, is2e: is2e(), L: this.#labels() };
-      const enrich = text => this.#enrich(text, actor);
+      const enrich = text => this._enrich(text, actor);
       const rollData = (() => { try { return actor.getRollData(); } catch { return {}; } })();
       this._rollData = rollData; // before any text is enriched
 
@@ -480,7 +241,7 @@ function sheetClass() {
       for (const item of [...powers, ...actor.items.filter(i => i.type === "equipment")]) {
         maxes.set(item.id, { primary: await this.#maxOf(item, "maxQuantity"), secondary: await this.#maxOf(item, "maxQuantitySecondary") });
       }
-      const atkPenalty = this.#effectSum(actor, "system.attributes.attackMod.value");
+      const atkPenalty = this._effectSum(actor, "system.attributes.attackMod.value");
       const rowFor = async (item, page = "") => this.#powerHTML(item, { rollData, ed, maxes: maxes.get(item.id), atkPenalty, canAct, edit, page });
       const sortBy = actor.flags?.archmage?.sheetDisplay?.powers?.sortBy?.value ?? "custom";
       const sorted = [...powers].sort((a, b) => sortBy === "name" ? a.name.localeCompare(b.name)
@@ -539,7 +300,7 @@ function sheetClass() {
         };
       }
       if (this._tab === "iconsBackgrounds") ctx.ib = this.#iconsBackgrounds(sys, src, edit, canAct);
-      if (this._tab === "gear") ctx.gear = { ...(await this.#gear(actor, sys, src, maxes, ed, edit, canAct)), effects: this.#effects(actor) };
+      if (this._tab === "gear") ctx.gear = { ...(await this.#gear(actor, sys, src, maxes, ed, edit, canAct)), effects: this._effects(actor) };
       return ctx;
     }
 
@@ -552,22 +313,6 @@ function sheetClass() {
       return Object.fromEntries(keys.map(k => [k, L(k)]));
     }
 
-    async #enrich(text, actor) {
-      if (!text) return "";
-      let t = String(text);
-      try {
-        if (sysMods.helpers?.replaceEffectAndConditionReferences) t = sysMods.helpers.replaceEffectAndConditionReferences(t);
-      } catch { /* plain text */ }
-      t = t.replace(ROLL_RE, (_, r, f) => `<span class="l13a-cr">${esc(condense(f, this._rollData ?? {}))}</span>`);
-      try {
-        const TE = foundry.applications?.ux?.TextEditor?.implementation;
-        if (TE?.enrichHTML) t = await TE.enrichHTML(t, { secrets: actor.isOwner, rollData: this._rollData, relativeTo: actor });
-      } catch (err) {
-        error("Could not enrich sheet text.", err);
-      }
-      return t;
-    }
-
     async #maxOf(item, key) {
       const raw = item.system?.[key]?.value;
       if (raw === null || raw === undefined || raw === "") return 0;
@@ -576,23 +321,6 @@ function sheetClass() {
         if (item.resolveMaxQuantity) return num(await item.resolveMaxQuantity(key));
       } catch { /* below */ }
       return num(condense(String(raw).replace(/\[\[|\]\]/g, ""), this._rollData ?? {}));
-    }
-
-    /** Sum of the active effects' ADD changes to a path (the ▲ / ▼ marks). */
-    #effectSum(actor, path) {
-      let total = 0;
-      const names = [];
-      const effects = actor.appliedEffects ?? actor.effects?.filter?.(e => e.active !== false && !e.disabled) ?? [];
-      for (const e of effects) {
-        for (const c of e.changes ?? []) {
-          if (c.key !== path || (c.type !== "add" && Number(c.mode) !== 2)) continue;
-          const v = Number(c.value);
-          if (!Number.isFinite(v) || !v) continue;
-          total += v;
-          names.push(`${e.name} ${signed(v)}`);
-        }
-      }
-      return { total, names };
     }
 
     /* ---------------------------------------- */
@@ -621,7 +349,7 @@ function sheetClass() {
           deadAt: L("DeadAt", { n: `−${deadAt}` }),
           dying, staggered
         },
-        skulls: (dying || fails > 0) ? { list: Array.from({ length: failMax }, (_, i) => ({ n: i + 1, svg: SVG.skull(i < fails) })), dying } : null,
+        skulls: (dying || fails > 0) ? { list: Array.from({ length: failMax }, (_, i) => ({ n: i + 1, svg: SKULL(i < fails) })), dying } : null,
         rec: (() => {
           const r = at.recoveries ?? {};
           const v = num(r.value), m = num(r.max);
@@ -629,7 +357,7 @@ function sheetClass() {
             pips: m && m <= 16 ? Array.from({ length: m }, (_, i) => ({ on: i < v })) : null };
         })(),
         defs: ["pd", "ac", "md"].map(k => {
-          const mk = this.#effectSum(actor, `system.attributes.${k}.value`);
+          const mk = this._effectSum(actor, `system.attributes.${k}.value`);
           return { key: k, label: sysL(`ARCHMAGE.${k}.key`) !== `ARCHMAGE.${k}.key` ? sysL(`ARCHMAGE.${k}.key`) : k.toUpperCase(),
             value: at[k]?.value ?? 0, svg: shield(at[k]?.value ?? 0, k === "ac" ? "big" : ""), big: k === "ac",
             tip: esc([this.#defTip(actor, sys, k), ...mk.names].join(" · ")),
@@ -637,7 +365,7 @@ function sheetClass() {
         }),
         init: cog(signed(num(at.init?.mod))),
         ed: { value: ed, zero: ed === 0, text: ed === 0 ? L("NotInPlay") : L("EdBonus", { n: ed, parity: ed % 2 ? L("Odd") : L("Even") }) },
-        conds: this.#conditions(actor, canAct),
+        conds: this._conditions(actor, canAct),
         abil: this.#abilities(sys, src, edit),
         icons: Object.entries(sys.icons ?? {}).filter(([, ic]) => ic?.name?.value && ic?.isActive?.value !== false)
           .map(([key, ic]) => this.#icon(key, ic))
@@ -656,25 +384,6 @@ function sheetClass() {
         relLabel: ic.relationship?.value ?? "",
         dice: Array.from({ length: n }, (_, i) => ({ i, v: num(results[i]), shown: num(results[i]) || "–", cls: num(results[i]) === 6 || (is2e() && num(results[i]) === 5) ? "six" : num(results[i]) === 5 ? "five" : "" }))
       };
-    }
-
-    #conditions(actor, canAct) {
-      const SAVES = { EasySaveEnds: ["easy", 6], NormalSaveEnds: ["normal", 11], HardSaveEnds: ["hard", 16] };
-      const out = [];
-      for (const e of actor.effects ?? []) {
-        if (e.disabled || e.active === false) continue;
-        const f = e.flags?.archmage ?? {};
-        const statuses = e.statuses ? [...e.statuses] : [];
-        if (statuses.includes("staggered") && !f.duration) continue;   // shown by the HP bar
-        if (!(e.isTemporary || statuses.length || f.ongoingDamage || f.duration)) continue;
-        const dmg = num(f.ongoingDamage);
-        const name = dmg ? L("Ongoing", { value: dmg, type: f.ongoingDamageType ?? "" }).replace(/\s+/g, " ").trim() : e.name;
-        const save = SAVES[f.duration];
-        const till = !save && f.duration && CONFIG.ARCHMAGE?.effectDurationTypes?.[f.duration] && !["Unknown", "Infinite"].includes(f.duration)
-          ? sysL(CONFIG.ARCHMAGE.effectDurationTypes[f.duration]) : "";
-        out.push({ id: e.id, name, save: save ? { kind: save[0], label: L("SaveN", { n: save[1] }), canAct } : null, till });
-      }
-      return out;
     }
 
     #abilities(sys, src, edit) {
@@ -726,7 +435,7 @@ function sheetClass() {
       if (pc.focus?.enabled) res.push({ toggle: true, on: !!pcs.focus?.current, path: "system.resources.perCombat.focus.current", label: sysName("focus") });
       if (pc.bravado?.enabled && is2e()) res.push({ counter: true, value: num(pcs.bravado?.current), path: "system.resources.perCombat.bravado.current", label: sysName("bravado") });
       if (pc.commandPoints?.enabled) res.push({ counter: true, command: true, value: num(pcs.commandPoints?.current), path: "system.resources.perCombat.commandPoints.current", label: sysName("commandPoints") });
-      if (sp.ki?.enabled) res.push(this.#pool(sysName("ki"), "system.resources.spendable.ki", sps.ki));
+      if (sp.ki?.enabled) res.push(this._pool(sysName("ki"), "system.resources.spendable.ki", sps.ki));
       if (sp.stoke?.enabled && is2e()) res.push({ counter: true, value: num(sps.stoke?.current), path: "system.resources.spendable.stoke.current", label: sysName("stoke") });
       if (sp.rerolls?.enabled) {
         for (const k of ["AC", "save"]) {
@@ -736,17 +445,11 @@ function sheetClass() {
       }
       for (const [k, v] of Object.entries(sp)) {
         if (!/^custom\d+$/.test(k) || !v?.enabled) continue;
-        res.push(this.#pool(v.label || k, `system.resources.spendable.${k}`, sps[k] ?? v));
+        res.push(this._pool(v.label || k, `system.resources.spendable.${k}`, sps[k] ?? v));
       }
       for (const r of res) r.canAct = canAct;
       const critMod = num(sys.attributes?.critMod?.atk?.value);
       return { acts, res, crit: L("CritN", { n: critMod > 0 ? `${20 - critMod}+` : "20" }), canAct };
-    }
-
-    #pool(label, path, data) {
-      const cur = num(data?.current), max = num(data?.max);
-      if (max > 0 && max <= 10) return { pool: true, label, path: `${path}.current`, value: cur, max, dots: Array.from({ length: max }, (_, i) => ({ on: i < cur, i })) };
-      return { counter: true, label, path: `${path}.current`, value: cur, max: max || null };
     }
 
     #combatActions(actor, canAct) {
@@ -798,7 +501,7 @@ function sheetClass() {
       // The card: every stored field with text, in the system's order.
       const lines = [];
       if (s.range?.value) lines.push(`<div class="l13a-rg">${esc(s.range.value)}</div>`);
-      if (s.description?.value) lines.push(this.#fx(item.id, "description", "", await this.#enrich(s.description.value, this.actor)));
+      if (s.description?.value) lines.push(this._fx(item.id, "description", "", await this._enrich(s.description.value, this.actor)));
       for (const key of fieldKeys()) {
         if (key === "recharge") continue;
         const text = s[key]?.value;
@@ -809,10 +512,10 @@ function sheetClass() {
         if (key === "attack") {
           const a = attackParts(text, o.rollData);
           const pen = o.atkPenalty.total < 0 ? `<span class="l13a-dz" data-tooltip="${esc(o.atkPenalty.names.join(", "))}">▼</span>` : "";
-          html = a ? await this.#enrich(String(text).replace(a.match, `§ATK§`), this.actor) : await this.#enrich(text, this.actor);
+          html = a ? await this._enrich(String(text).replace(a.match, `§ATK§`), this.actor) : await this._enrich(text, this.actor);
           if (a) html = html.replace("§ATK§", `<span class="l13a-cr">${esc(a.shown)}</span>${pen}`);
-        } else html = await this.#enrich(text, this.actor);
-        lines.push(this.#fx(item.id, key, label, html, /^(hit|miss)(Even|Odd)$/.test(key)));
+        } else html = await this._enrich(text, this.actor);
+        lines.push(this._fx(item.id, key, label, html, /^(hit|miss)(Even|Odd)$/.test(key)));
       }
       const feats = [];
       const TIER = { adventurer: "A", champion: "C", epic: "E", iconic: "I" };
@@ -826,7 +529,7 @@ function sheetClass() {
         const fuses = active && fq !== null && fq !== undefined && fq !== "" ? `<span class="l13a-up2">${pipsHTML(num(fq), Math.max(num(feat.maxQuantity?.value), num(fq), 1), SVG.battle, "feat").replace(/data-action="spendUse"/g, `data-action="featUse" data-feat="${fk}" data-dir="-1"`).replace(/data-action="restoreUse"/g, `data-action="featUse" data-feat="${fk}" data-dir="1"`)}</span>` : "";
         const tierBtn = o.edit ? `<button type="button" class="l13a-tier" data-action="toggleFeat" data-feat="${fk}" data-tooltip="${esc(sysL(CONFIG.ARCHMAGE?.featTiers?.[tier] ?? tier))}">${letter}</button>`
           : `<span class="l13a-tier" data-tooltip="${esc(sysL(CONFIG.ARCHMAGE?.featTiers?.[tier] ?? tier))}">${letter}</span>`;
-        feats.push(`<div class="l13a-feat t-${esc(tier)}${active ? "" : " off"}">${tierBtn}${this.#fx(item.id, `feat${fk}`, "", await this.#enrich(feat.description.value, this.actor))}${fuses}</div>`);
+        feats.push(`<div class="l13a-feat t-${esc(tier)}${active ? "" : " off"}">${tierBtn}${this._fx(item.id, `feat${fk}`, "", await this._enrich(feat.description.value, this.actor))}${fuses}</div>`);
       }
       const usage = [usageLabel(u), u.startsWith("recharge") && num(s.quantity?.value) > 0 ? `${num(s.recharge?.value) || 16}+` : ""].filter(Boolean).join(" ");
       const pinBtn = o.canAct ? `<button type="button" class="l13a-ibtn l13a-pinb${isBasic ? " on" : ""}" data-action="togglePin" data-tooltip="${esc(L(isBasic ? "Unpin" : "Pin"))}">${SVG.pin}</button>` : "";
@@ -834,13 +537,6 @@ function sheetClass() {
         <div class="l13a-pc-h l13a-opener" data-action="toggleCard">${badge}<button type="button" class="l13a-t" data-action="toggleCard">${lvl && o.edit ? `[${lvl}] ` : ""}${esc(item.name)}</button>
           <span class="l13a-us">${esc(usage)} ${marks}</span><span class="l13a-tools">${pinBtn}${tools}${roll}</span></div>
         <div class="l13a-pc-b">${lines.join("")}</div>${feats.join("")}</div></div>`);
-    }
-
-    /** A field: label and text; over two lines it is cut (the measuring is done after render). */
-    #fx(itemId, key, label, html, parity = false) {
-      const id = `${itemId}.${key}`;
-      const lab = label ? (parity ? `<i class="l13a-lab-i">${esc(label)}:</i> ` : `<b>${esc(label)}:</b> `) : "";
-      return `<div class="l13a-fx${parity ? " trg" : ""}${this._openFx.has(id) ? " opened" : ""}" data-fx="${esc(id)}" data-action="toggleFx"><div class="l13a-fxi">${lab}${html}</div></div>`;
     }
 
     /** The collapsed row's line: action is in its own column; here attack vs defense · damage dice and type. */
@@ -880,12 +576,6 @@ function sheetClass() {
         : ["abilityScoreBonus", "skills", "extraMagicItem", "feat", "talent", "hp", "iconRelationshipPoint", "powerSpell1", "powerSpell2", "powerSpell3", "powerSpell4"];
       return keys.map(k => ({ key: k, path: `system.incrementals.${k}`, on: !!(src.incrementals ?? sys.incrementals ?? {})[k],
         label: sysL(`ARCHMAGE.INCREMENTALS.${k}Name`), hint: sysL(`ARCHMAGE.INCREMENTALS.${k === "abilityScoreBonus" && is2e() ? "abilityScoreBonus2e" : k}Hint`) }));
-    }
-
-    #effects(actor) {
-      return (actor.effects ?? []).map(e => ({ id: e.id, name: e.name, img: e.img, disabled: !!e.disabled,
-        source: e.sourceName && e.sourceName !== "None" ? e.sourceName : "",
-        till: e.flags?.archmage?.duration && CONFIG.ARCHMAGE?.effectDurationTypes?.[e.flags.archmage.duration] ? sysL(CONFIG.ARCHMAGE.effectDurationTypes[e.flags.archmage.duration]) : "" }));
     }
 
     #build(actor, src) {
@@ -966,10 +656,6 @@ function sheetClass() {
       await super._onRender?.(context, options);
       const el = this.element;
       if (!el) return;
-      el.classList.add("lucd20-13a-sheet");
-      this.#watchTyping();
-      // Foundry disables every button of a sheet the viewer can't edit; looking around stays possible.
-      if (!this.isEditable) for (const b of el.querySelectorAll("button[data-action]")) if (LOOK_ACTIONS.has(b.dataset.action)) b.disabled = false;
       // Long text: over two lines it is cut to two and fades; a click opens it.
       // On the Features page the whole text stands.
       for (const fx of el.querySelectorAll(".l13a-fx")) {
@@ -987,38 +673,20 @@ function sheetClass() {
       const own = el.querySelector("img.l13a-fig");
       own?.addEventListener("error", () => { const fig = document.createElement("div"); fig.className = "l13a-fig"; fig.style.cssText = own.dataset.art; own.replaceWith(fig); });
       for (const s of el.querySelectorAll(".l13a-pr .l13a-s.ff")) if (s.scrollWidth > s.clientWidth + 1) s.classList.add("cut");
-      if (this._bound) return;
-      this._bound = true;
+    }
+
+    _bindOnce(el) {
+      super._bindOnce(el);
       // Right-click restores a use or lowers a counter (left click spends / raises).
       el.addEventListener("contextmenu", ev => {
         const t = ev.target.closest("[data-action]");
         if (!t || !this.canAct) return;
-        if (t.dataset.action === "spendUse") { ev.preventDefault(); this.#changeUse(t, +1); }
-      });
-      el.addEventListener("dragstart", ev => {
-        const row = ev.target.closest?.("[data-item-id][draggable='true'], [data-effect-id][draggable='true']");
-        if (!row || ev.target.closest("input, select, textarea")) return;
-        const doc = row.dataset.itemId ? this.actor.items.get(row.dataset.itemId) : this.actor.effects.get(row.dataset.effectId);
-        const data = doc?.toDragData?.();
-        if (data) ev.dataTransfer.setData("text/plain", JSON.stringify(data));
+        if (t.dataset.action === "spendUse") { ev.preventDefault(); this._changeUse(t, +1); }
       });
     }
 
-    /** Re-render after closing, so a re-opened sheet starts on its saved state. */
-    async _onClose(options) {
-      this._bound = false;
-      clearTimeout(this._waiting);
-      this._waiting = this._typing = this._savedEditor = null;
-      return super._onClose?.(options);
-    }
-
-    #itemOf(target) {
-      const id = target.closest("[data-item-id]")?.dataset.itemId;
-      return id ? this.actor.items.get(id) : null;
-    }
-
-    async #changeUse(target, delta) {
-      const item = this.#itemOf(target);
+    async _changeUse(target, delta) {
+      const item = this._itemOf(target);
       if (!item) return;
       const pool = target.dataset.pool === "secondary" ? "quantitySecondary" : "quantity";
       const cur = item.system[pool]?.value;
@@ -1028,28 +696,12 @@ function sheetClass() {
       if (next !== num(cur)) await item.update({ [`system.${pool}.value`]: next });
     }
 
-    async #step(target, delta) {
-      const path = target.dataset.path;
-      if (!path) return;
-      const cur = num(foundry.utils.getProperty(this.actor._source ?? this.actor, path) ?? foundry.utils.getProperty(this.actor, path));
-      const max = target.dataset.max ? num(target.dataset.max) : Infinity;
-      await this.actor.update({ [path]: Math.max(0, Math.min(max, cur + delta)) });
-    }
-
     /* ---------------------------------------- */
     /*  Actions                                  */
     /* ---------------------------------------- */
 
-    static #onTab(event, target) { this._tab = target.dataset.tab; this._redraw(); }
-    static #onToggleEdit() { this._edit = !this._edit; this._redraw(); }
-    static #onEditPortrait() {
-      if (!this._edit || !this.isEditable) return;
-      const FP = foundry.applications.apps?.FilePicker?.implementation;
-      if (!FP) return;
-      new FP({ current: this.actor.img, type: "image", callback: path => this.actor.update({ img: path }) }).browse();
-    }
     static #onToggleCard(event, target) {
-      const item = this.#itemOf(target);
+      const item = this._itemOf(target);
       if (!item) return;
       const set = target.closest(".l13a-features") ? this._shut : this._open;
       if (set.has(item.id)) set.delete(item.id); else set.add(item.id);
@@ -1061,59 +713,37 @@ function sheetClass() {
       this._redraw();
     }
     static #onFilter(event, target) { this._filter = target.dataset.filter; this._redraw(); }
-    static #onToggleFx(event, target) {
-      if (!target.classList.contains("long") || event.target.closest("a, button, input")) return;
-      const open = target.classList.toggle("clip") === false;
-      if (open) this._openFx.add(target.dataset.fx); else this._openFx.delete(target.dataset.fx);
-      target.classList.toggle("opened", open);
-    }
     static #onRollItem(event, target) {
       // Synchronous: the system reads the click's Alt / Shift from the global event.
       if (!this.canAct) return;
-      this.#itemOf(target)?.roll?.();
+      this._itemOf(target)?.roll?.();
     }
-    static #onRecharge(event, target) { if (this.canAct) this.#itemOf(target)?.recharge?.({ createMessage: true }); }
-    static #onSpendUse(event, target) { if (this.canAct) this.#changeUse(target, -1); }
-    static #onRestoreUse(event, target) { if (this.canAct) this.#changeUse(target, +1); }
+    static #onRecharge(event, target) { if (this.canAct) this._itemOf(target)?.recharge?.({ createMessage: true }); }
+    static #onSpendUse(event, target) { if (this.canAct) this._changeUse(target, -1); }
+    static #onRestoreUse(event, target) { if (this.canAct) this._changeUse(target, +1); }
     static async #onFeatUse(event, target) {
-      const item = this.#itemOf(target);
+      const item = this._itemOf(target);
       const fk = target.dataset.feat;
       const feat = item?.system.feats?.[fk];
       if (!feat || !this.canAct) return;
       const cur = num(feat.quantity?.value), max = num(feat.maxQuantity?.value) || 99;
       await item.update({ [`system.feats.${fk}.quantity.value`]: Math.max(0, Math.min(max, cur + num(target.dataset.dir))) });
     }
-    static #onRollFeat(event, target) { if (this.canAct) this.#itemOf(target)?.rollFeat?.(target.dataset.feat); }
+    static #onRollFeat(event, target) { if (this.canAct) this._itemOf(target)?.rollFeat?.(target.dataset.feat); }
     static async #onToggleFeat(event, target) {
-      const item = this.#itemOf(target);
+      const item = this._itemOf(target);
       const fk = target.dataset.feat;
       if (!item || !this.isEditable) return;
       await item.update({ [`system.feats.${fk}.isActive.value`]: !item.system.feats?.[fk]?.isActive?.value });
     }
     static async #onTogglePin(event, target) {
-      const item = this.#itemOf(target);
+      const item = this._itemOf(target);
       if (!item || !this.canAct) return;
       const now = target.classList.contains("on");
       await item.setFlag(MODULE_ID, FLAG_PIN, !now);
     }
-    static #onItemEdit(event, target) {
-      const id = target.closest("[data-item-id]")?.dataset.itemId;
-      this.actor.items.get(id)?.sheet?.render(true);
-    }
-    static #onItemDelete(event, target) {
-      const id = target.closest("[data-item-id]")?.dataset.itemId;
-      if (!id || !this.isEditable) return;
-      this._sys("_deleteItem", { currentTarget: { dataset: { itemId: id } }, shiftKey: event.shiftKey, preventDefault() {} });
-    }
-    static #onItemCreate(event, target) {
-      if (!this.isEditable) return;
-      const d = target.dataset;
-      const dataset = { itemType: d.itemType ?? "power" };
-      if (d.groupType && d.powerType && d.powerType !== "other") Object.assign(dataset, { groupType: d.groupType, powerType: d.powerType });
-      this._sys("_createItem", { currentTarget: { dataset }, preventDefault() {} });
-    }
     static async #onToggleActive(event, target) {
-      const item = this.#itemOf(target);
+      const item = this._itemOf(target);
       if (item && this.canAct) await item.update({ "system.isActive": !item.system.isActive });
     }
     static #onImportPowers(event) { if (this.isEditable) this._sys("_importPowers", event); }
@@ -1133,7 +763,6 @@ function sheetClass() {
       if (await rallyActor(this.actor)) return;
       this.actor.rollRecoveryDialog?.(event);
     }
-    static #onSave(event, target) { if (this.canAct) this.actor.rollSave(target.dataset.kind ?? "normal"); }
     static #onDeathSave() { if (this.canAct) this.actor.rollSave("death"); }
     static async #onSkull(event, target) {
       if (!this.canAct) return;
@@ -1141,8 +770,6 @@ function sheetClass() {
       if (n === num(this.actor.system.attributes.saves.deathFails.value)) n = Math.max(0, n - 1);
       await this.actor.update({ "system.attributes.saves.deathFails.value": n });
     }
-    static #onDisengage() { if (this.canAct) this.actor.rollDisengage(); }
-    static #onInitiative() { if (this.canAct) this._sys("_onInitRoll"); }
     static #onAbility(event, target) { if (this.canAct && !event.target.closest?.("input")) this.actor.rollAbility(target.dataset.ability); }
     static #onBackground(event, target) { if (this.canAct) this.actor.rollAbility(null, target.dataset.name); }
     static #onIconRoll(event, target) { if (this.canAct) this._sys("_onIconRoll", target.dataset.key); }
@@ -1171,74 +798,14 @@ function sheetClass() {
       st[k] = !st[k];
       await this.actor.setFlag(MODULE_ID, "turn", st);
     }
-    static async #onResToggle(event, target) {
-      if (!this.canAct) return;
-      const path = target.dataset.path;
-      await this.actor.update({ [path]: !foundry.utils.getProperty(this.actor._source ?? this.actor, path) });
-    }
-    static #onResStep(event, target) { if (this.canAct) this.#step(target, num(target.dataset.step) || 1); }
     static #onCommand(event, target) { if (this.canAct) this._sys("_onCommandRoll", target.dataset.dice); }
     static #onReroll(event, target) { if (this.canAct) this._sys("_onRerollRoll", target.dataset.kind); }
-    static #onEffect(event, target) {
-      if (!this.isEditable) return;
-      const id = target.closest("[data-effect-id]")?.dataset.effectId;
-      this._sys("_onManageEffect", { currentTarget: { dataset: { action: target.dataset.op, itemId: id } }, preventDefault() {} });
-    }
   }
   SheetClass = LucD20ArchmageCharacterSheet;
   return SheetClass;
 }
 
-/* -------------------------------------------- */
-/*  Registration                                 */
-/* -------------------------------------------- */
-
-function sheetConfig() {
-  return foundry.applications.apps?.DocumentSheetConfig ?? globalThis.DocumentSheetConfig;
-}
-
-function register() {
-  if (!foundry.applications?.sheets?.ActorSheetV2 || !sheetConfig() || !globalThis.Actor) {
-    console.warn(`${MODULE_ID} | Foundry's sheet API is missing: the 13th Age sheet is not registered.`);
-    return false;
-  }
-  const cls = sheetClass();
-  sheetConfig().registerSheet(Actor, MODULE_ID, cls, { types: ["character"], makeDefault: false, label: localize("LUCD20.Archmage.Sheet.Label") });
-  // An actor set to this sheet but opened while it was off keeps the system's one until it is forgotten.
-  for (const a of cachedActors()) {
-    if (a._sheet && !(a._sheet instanceof cls) && !a._sheet.rendered && a.getFlag?.("core", "sheetClass") === `${MODULE_ID}.${cls.name}`) a._sheet = null;
-  }
-  return true;
-}
-
-/** The actors that may hold a sheet: the world's and the canvas tokens'; `scenes`: every token's (Foundry builds those actors when read). */
-function cachedActors({ scenes = false } = {}) {
-  const docs = [...(game.actors ?? [])];
-  for (const t of canvas?.tokens?.placeables ?? []) if (t.actor) docs.push(t.actor);
-  if (scenes) for (const scene of game.scenes ?? []) for (const td of scene.tokens ?? []) if (td.actor) docs.push(td.actor);
-  return docs;
-}
-
-/** Closes our open sheets and forgets the cached instances, so each actor falls back to the system's sheet. */
-function unregister() {
-  if (!SheetClass || !sheetConfig()) return;
-  const cls = SheetClass;
-  // Unregistered at once, not after the windows have closed: switched on again meanwhile, it must stay registered.
-  try {
-    sheetConfig().unregisterSheet(Actor, MODULE_ID, cls, { types: ["character"] });
-  } catch (err) {
-    error("Could not unregister the 13th Age sheet.", err);
-  }
-  const open = [...(foundry.applications.instances?.values?.() ?? [])].filter(app => app instanceof cls);
-  for (const a of cachedActors({ scenes: true })) if (a._sheet instanceof cls) a._sheet = null;
-  for (const app of open) Promise.resolve(app.close({ animate: false })).catch(() => {});
-}
-
-/** Open sheets of ours, re-drawn when the escalation die or the turn changes. */
-function rerenderOpen() {
-  if (!SheetClass) return;
-  for (const app of foundry.applications.instances?.values?.() ?? []) if (app instanceof SheetClass && app.rendered) app.render();
-}
+const kit = sheetKit(sheetClass, "character", "LUCD20.Archmage.Sheet.Label");
 
 defineFeature({
   id: "archmageSheet",
@@ -1247,14 +814,14 @@ defineFeature({
   scope: "world",
   defaultEnabled: true,
   enable(feature) {
-    if (!register()) return;
+    if (!kit.register()) return;
     let timer = null;
-    const soon = () => { clearTimeout(timer); timer = setTimeout(rerenderOpen, 80); };
+    const soon = () => { clearTimeout(timer); timer = setTimeout(() => kit.rerender(), 80); };
     feature.on("updateCombat", soon);
     feature.on("deleteCombat", soon);
     feature.on("createCombat", soon);
     feature.onCleanup(() => clearTimeout(timer));
-    feature.onCleanup(() => { unregister(); });
+    feature.onCleanup(() => kit.unregister());
   }
 });
 

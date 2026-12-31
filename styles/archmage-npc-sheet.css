@@ -1,0 +1,124 @@
+/* 13th Age 2e: monster sheet (PLAN §36.6). On top of archmage-gold.css (`.l13g`) and archmage-sheet.css (`.l13a-sheet`);
+   `.l13n` marks the monster's window. */
+
+.l13a-sheet.l13n { grid-template-columns: 289px minmax(0, 1fr) 118px; }
+.l13a-sheet.l13n .l13a-top { padding: 10px 14px 9px 16px; background: none; }
+.l13a-sheet.l13n .l13a-nm { font: 400 21px/27px var(--ti); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.l13a-sheet.l13n .l13a-sub { margin-top: 1px; }
+.l13a-sheet.l13n .l13a-vit { padding: 10px 16px 14px; gap: 10px; background: none; }
+.l13a-sheet.l13n .l13a-hp-sub { min-height: 20px; }
+.l13a-sheet.l13n .l13n-box { padding-top: 8px; border-top: 1px solid #e6c07199; }
+.l13a-sheet.l13n .l13n-box > .l13a-lab, .l13a-sheet.l13n .l13n-row .l13a-lab { color: #e6c071; }
+.l13a-sheet.l13n .l13n-row { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; font: 600 15px/21px var(--sa); }
+.l13a-sheet.l13n .l13n-row .l13a-lab { line-height: 21px; }
+.l13a-sheet.l13n .l13n-row > :last-child { overflow-wrap: anywhere; }
+
+/* the picture on its piece of parchment */
+.l13a-sheet.l13n .l13n-pic { position: relative; height: 222px; border: solid #c79c4e; border-width: 2px 0; background: radial-gradient(ellipse, #fbf3df, #ecd9b0 78%, #d9bd86); overflow: hidden; }
+.l13a-sheet.l13n .l13n-pic > button:first-child { display: block; width: 100%; height: 100%; }
+.l13a-sheet.l13n .l13n-pic img { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; object-position: 50% 15%; }
+.l13a-sheet.l13n .l13n-pic.book img { mix-blend-mode: multiply; object-position: 50% 25%; }
+.l13a-sheet.l13n .l13n-pic.token img { object-fit: contain; padding: 8px; }
+.l13a-sheet.l13n .l13n-pic .l13n-pick { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; }
+.l13a-sheet.l13n.limited .l13n-pic { height: 289px; }
+.l13a-sheet.l13n .l13n-pic.none { height: 2px; }
+.l13a-sheet.l13n.editing .l13n-pic.none { height: 56px; }
+
+/* the mob */
+.l13a-sheet.l13n .l13n-mob { display: flex; align-items: center; gap: 9px; font: 600 15px/20px var(--sa); }
+.l13a-sheet.l13n .l13n-figs { display: flex; flex-wrap: wrap; gap: 3px; }
+.l13a-sheet.l13n .l13n-figs i { width: 16px; height: 20px; background: #6d5130; clip-path: path("M8 0a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9M0 20v-5q0-5 5-5h6q5 0 5 5v5z"); }
+.l13a-sheet.l13n .l13n-figs i.up { background: #e6c071; }
+.l13a-sheet.l13n .l13n-count { margin-left: auto; white-space: nowrap; }
+
+/* the attacks */
+.l13a-sheet.l13n .l13n-atk + .l13n-atk { margin-top: 8px; }
+.l13a-sheet.l13n .l13n-atk .l13a-pcw { margin: 0; }
+/* the roll button stays in the corner when a long header wraps */
+.l13a-sheet.l13n .l13n-atk .l13a-pc-h { position: relative; padding-right: 40px; }
+.l13a-sheet.l13n.editing .l13n-atk .l13a-pc-h { padding-right: 104px; }
+.l13a-sheet.l13n .l13n-atk .l13a-tools { position: absolute; right: 6px; top: 5px; margin: 0; }
+.l13a-sheet.l13n .l13n-atk .l13a-us { flex-wrap: wrap; }
+.l13a-sheet.l13n .l13n-use { font: 600 14px/20px var(--sa); white-space: nowrap; }
+.l13a-sheet.l13n .l13n-atk .l13a-us > span + .l13n-use::before { content: "·"; margin: 0 5px 0 -3px; }
+.l13a-sheet.l13n .l13n-ln + .l13n-ln { margin-top: 1px; }
+.l13a-sheet.l13n .l13n-ln > b { font-weight: 700; }
+.l13a-sheet.l13n button.l13n-dice { display: inline; font: 700 15px/1 var(--sa); text-decoration: underline; text-underline-offset: 3px; }
+.l13a-sheet.l13n .l13n-or { display: flex; align-items: center; gap: 10px; padding: 6px 0 2px; color: var(--mut); font: italic 600 15px/20px var(--se); }
+.l13a-sheet.l13n .l13n-or::before, .l13a-sheet.l13n .l13n-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.l13a-sheet.l13n .l13n-or + .l13n-atk { margin-top: 4px; }
+
+/* abilities and nastier specials */
+.l13a-sheet.l13n .l13n-ab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: start; padding: 6px 0 7px; border-bottom: 1px solid var(--line); font: 400 15px/21px var(--se); }
+.l13a-sheet.l13n .l13n-ab.sp { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.l13a-sheet.l13n .l13n-tx { min-width: 0; overflow-wrap: anywhere; }
+.l13a-sheet.l13n .l13n-tx > p { margin: 4px 0 0; }
+.l13a-sheet.l13n .l13n-tx > .l13n-n + p { display: inline; }
+.l13a-sheet.l13n .l13n-tx :is(ul, ol) { margin: 4px 0; padding-left: 22px; }
+.l13a-sheet.l13n .l13n-tx li p { display: inline; margin: 0; }
+.l13a-sheet.l13n .l13n-n { display: inline; margin-right: 4px; font: 700 17px/21px var(--sc); color: var(--acc); }
+.l13a-sheet.l13n button.l13n-n:hover { text-decoration: underline; text-underline-offset: 3px; }
+.l13a-sheet.l13n .l13n-r { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px 8px; max-width: 190px; }
+.l13a-sheet.l13n .l13n-r .l13a-us { color: var(--mut); }
+.l13a-sheet.l13n .l13n-btn { height: 26px; padding: 0 9px; border: 1.5px solid var(--acc); border-radius: 4px; background: var(--card); color: var(--acc); font: 600 14px/1 var(--sa); white-space: nowrap; }
+.l13a-sheet.l13n .l13n-btn:hover { background: var(--sel); }
+.l13a-sheet.l13n .l13n-ab.off :is(.l13n-n, .l13n-tx, .l13a-cr) { color: #75634c; }
+.l13a-sheet.l13n .l13n-ab.off .l13a-fxi > p { margin: 0; }
+.l13a-sheet.l13n .l13n-ab.spent .l13n-n { color: #75634c; text-decoration: line-through; }
+.l13a-sheet.l13n .l13n-sw { position: relative; width: 38px; height: 21px; border: 1.5px solid #7d684e; border-radius: 11px; background: #efe0bf; }
+.l13a-sheet.l13n .l13n-sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #7d684e; }
+.l13a-sheet.l13n .l13n-sw.on { border-color: var(--acc); background: var(--acc); }
+.l13a-sheet.l13n .l13n-sw.on::after { left: 19px; background: #fff; }
+.l13a-sheet.l13n .l13a-pc-h .l13n-sw.on { flex: none; border-color: #fff; }
+
+/* editing */
+.l13a-sheet.l13n .l13a-build select { width: 156px; }
+.l13a-sheet.l13n .l13n-texts { display: grid; gap: 6px; padding: 3px 0 6px; font: 500 15px/20px var(--sa); }
+.l13a-sheet.l13n .l13n-texts label { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 8px; }
+.l13a-sheet.l13n .l13n-stoke { grid-column: 1 / -1; font: 500 15px/20px var(--sa); }
+
+/* notes */
+.l13a-sheet.l13n .l13a-prose p { margin: 0 0 8px; }
+.l13a-sheet.l13n .l13n-flavor { font-style: italic; }
+.l13a-sheet.l13n .l13n-src { margin: 4px 0 0; font: 500 14px/20px var(--sa); color: var(--mut); }
+
+/* the level page */
+.l13a-sheet.l13n .l13n-p { margin: 8px 0; font: 400 16px/23px var(--se); }
+.l13a-sheet.l13n .l13n-far { color: var(--warn); }
+.l13a-sheet.l13n .l13n-step { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; margin: 12px 0 10px; }
+.l13a-sheet.l13n .l13n-step > [data-dir] { width: 42px; height: 36px; display: grid; place-items: center; border: 1.5px solid var(--acc); border-radius: 4px; background: var(--card); color: var(--acc); font: 600 22px/1 var(--sa); }
+.l13a-sheet.l13n .l13n-step > [data-dir]:disabled { border-color: var(--line); color: var(--mut); }
+.l13a-sheet.l13n .l13n-step > b { min-width: 152px; text-align: center; font: 400 22px/36px var(--ti); color: var(--acc); }
+.l13a-sheet.l13n .l13n-go { margin-left: auto; }
+.l13a-sheet.l13n .l13n-lv { width: 100%; margin: 0; border: 0; border-collapse: collapse; background: none; font: 600 16px/23px var(--sa); color: var(--ink); }
+.l13a-sheet.l13n .l13n-lv :is(tr, thead, tbody) { border: 0; background: none; color: inherit; text-shadow: none; }
+.l13a-sheet.l13n .l13n-lv :is(th, td) { padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-weight: 600; text-align: right; vertical-align: top; }
+.l13a-sheet.l13n .l13n-lv tbody th { text-align: left; overflow-wrap: anywhere; }
+.l13a-sheet.l13n .l13n-lv thead th { font: 600 14px/20px var(--sa); color: var(--mut); }
+.l13a-sheet.l13n .l13n-lv td { padding-left: 12px; white-space: nowrap; }
+.l13a-sheet.l13n .l13n-lv td:nth-child(2) { color: var(--mut); }
+.l13a-sheet.l13n .l13n-lv td:nth-child(3) { width: 34px; text-align: center; color: var(--mut); }
+.l13a-sheet.l13n .l13n-lv td:last-child { font-size: 18px; font-weight: 700; color: var(--acc); }
+
+/* the side */
+.l13a-sheet.l13n .l13a-tabs .l13g-tab { min-height: 52px; font-size: 15px; line-height: 18px; }
+.l13a-sheet.l13n .l13n-saves { display: grid; gap: 2px; }
+.l13a-sheet.l13n .l13n-sv { display: flex; justify-content: space-between; }
+.l13a-sheet.l13n .l13n-sv .l13a-roll { color: #ffd98a; }
+.l13a-sheet.l13n .l13n-sv .l13a-roll:disabled { color: inherit; }
+
+.l13a-sheet.l13n .l13a-hp-top { flex-wrap: wrap; gap: 0 10px; }
+.l13a-sheet.l13n .l13a-of { white-space: nowrap; }
+
+@container l13a-sheet (max-width: 859px) {
+  .l13a-sheet.l13n { grid-template-columns: 258px minmax(0, 1fr) 106px; }
+  .l13a-sheet.l13n .l13n-pic:not(.none) { height: 200px; }
+}
+@container l13a-sheet (max-width: 739px) {
+  .l13a-sheet.l13n { grid-template-columns: 236px minmax(0, 1fr) 98px; }
+  .l13a-sheet.l13n .l13n-pic:not(.none) { height: 180px; }
+  .l13a-sheet.l13n .l13n-ab, .l13a-sheet.l13n .l13n-ab.sp { grid-template-columns: minmax(0, 1fr); }
+  .l13a-sheet.l13n .l13n-ab.sp { grid-template-columns: 40px minmax(0, 1fr); }
+  .l13a-sheet.l13n .l13n-r { grid-column: -2; justify-content: flex-start; max-width: none; }
+  .l13a-sheet.l13n .l13n-r:not(:empty) { margin-top: 4px; }
+}

@@ -14,6 +14,7 @@ import "./triggers.js";
 import "./threshold.js";
 import "./cards.js";
 import "./sheet.js";
+import "./npc-sheet.js";
 import "./builder.js";
 import "./encounter-report.js";
 import "./message-rolls.js";

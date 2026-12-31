@@ -5133,11 +5133,11 @@ Questions for the owner:
 2. Damage: one roll shared by every target hit (the system today, drawn) or one per target?
 3. The attack card grows in place (drawn) or posts a separate damage message?
 4. Can the attacking player press Apply, or only the GM? (Today: the attacker can.)
-5. When a GM shows an NPC sheet to players, hide its defenses too?
+5. When a GM shows an NPC sheet to players, hide its defenses too? — Yes: with the limited permission only picture, name and description (§36.6).
 6. Mob of mooks: our own flag, or count the tokens sharing the actor?
 
 Owner feedback on the mockups (2026-12-16):
-- **NPC sheets wait** until the owner sends the Gamemaster's Guide PDF (monster block format).
+- NPC sheets waited for the Gamemaster's Guide; built from the owner's monster compendium instead (§36.6).
 - Cut what isn't needed: "From natural even hit", "(not lightning)" and the like. Look for repeated
   information (the owner pointed at Wikipedia's "Signs of AI writing" as the kind of padding to avoid).
 - No round pills for damage types or conditions ("dazed · save ends"); they don't fit.
@@ -5197,7 +5197,7 @@ copies close. Reads the system's data paths, writes stored fields only, rolls th
 (item roll, recharge, saves, recovery, rests, disengage, icons). Power rows are generated from the fields and
 expand to the full stored text (two lines, fade, click). Our flags: `turn` (turn strip), `rallied`, `pinned`.
 Unsure: coins shape (`system.coins.<k>.value` written), 2e incremental keys `classFeature`/`md`/`pd`.
-NPC sheet: waits for the Gamemaster's Guide PDF.
+NPC sheet: §36.6.
 
 ### 33.19 Merged with the 13th Age look branch (owner 2026-12-16: "pull claude/stoic-allen-0vtzht as well")
 
@@ -5520,7 +5520,7 @@ For the build: when a list is only full, say so once instead of on every row; ke
 
 Later: levelling up.
 
-## 36. 13th Age 2e: one look for the hero builder and the character sheet (owner, 2026-12-31) — builder and sheet built (v1.10.0), to be tried in Foundry
+## 36. 13th Age 2e: one look for the hero builder and the character sheet (owner, 2026-12-31) — builder and sheet built (v1.10.0), monster sheet built (v1.11.0), to be tried in Foundry
 
 After the first try of the builder (v1.9.2) the owner found the font hard to read, numbers and words misaligned and the
 window "too bare", and wanted the patterned strip on top gone. Mockups A–C, then D: "C is very good … I also really like
@@ -5548,3 +5548,24 @@ still has a stand-in), name, level, HP, recoveries, defenses, initiative, abilit
 tabs, icons with their dice, advances, Edit. Every function of the "power rail" stays. Moved: One Unique Thing to Icons &
 Backgrounds and Notes, effects to Gear; on Features the whole text stands open. An icon named as in the books gets its
 banner; any other name shows without a picture.
+
+### 36.6 Monster sheet (owner, 2026-12-31: "Build monster sheet", after a mockup) — `archmageNpcSheet`, built (v1.11.0)
+
+An AppV2 sheet for `npc`, 900×780, not the default, picked per actor ("LucD20 13th Age"). Code: `npc-sheet.js`,
+`npc-text.js` (reads names and texts, works out levels), `npc-sheet.hbs`, `archmage-npc-sheet.css`; what it shares with
+the character sheet moved to `sheet-base.js`. Test: `test110.js`.
+
+- **Left**: name, level, strength + role, size + type, picture (click = whole picture; the book's are multiplied into
+  parchment), HP, defenses, initiative, resistances, escalation die with odd / even, conditions with their saves. A mook
+  shows its mob ("5 of 7 up", tokens of the same actor on the scene, as the mob tracker counts them).
+- **Fight**: every attack open, coloured by usage. The system keeps attacks as plain text, so reach ("CQ:", "R:"), "Special
+  trigger", the action and the limited use ("1/battle … on a 5+ … recharges") are read from it. Dice in a text are buttons.
+- **Limited uses** are ours: flag `npc.uses`, stored with the battle, round or turn they were spent in, so a new one frees
+  them without a write. "Group ability" uses are kept on the sidebar actor for the whole mob. A limit that grows with the
+  mob gets no counter.
+- **Nastier specials** have a switch (flag `npc.on`), off at first; they and the random results show only to owners; the monster triggers feature doesn't look at it.
+- **Random abilities**: Roll picks from the linked table, result whispered to the GM and kept on the sheet (`npc.rolled`).
+- **Level**: old and new numbers first, then a copy (range 0–15). Not the system's own level change: that one also scales
+  numbers which aren't damage, empties dice without a number in front and skips two of the hit lines. Same multipliers;
+  only damage, healing and hit points in the text scale, attacks shift by the level. Dice it can't scale well are listed.
+- **Limited permission**: picture, name, description. Nothing else is in the page.

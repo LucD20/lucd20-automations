@@ -26,6 +26,7 @@ function selectors(css) {
 
 const SCOPES = {
   "styles/archmage-sheet.css": s => /\.l13a-sheet\b(?!-)/.test(s) || /\.lucd20-13a-sheet\b/.test(s),
+  "styles/archmage-npc-sheet.css": s => /\.l13a-sheet\.l13n\b/.test(s),
   "styles/archmage-cards.css": s => /\.lucd20-13a(?![-\w])/.test(s)
 };
 for (const [file, ok] of Object.entries(SCOPES)) {

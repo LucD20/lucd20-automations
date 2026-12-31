@@ -129,7 +129,19 @@ settingsAPI.register("other", "worldThing", { name: "OTHER.World", scope: "world
 // ---- minimal ApplicationV2 ----
 const instances = new Map();
 class ApplicationV2 {
-  constructor(options = {}) { this.options = { ...this.constructor.DEFAULT_OPTIONS, ...options }; this.id = this.options.id; this.position = { ...(this.options.position ?? {}) }; }
+  /** As Foundry: a class's options go on top of its parent's (classes are added up). */
+  static inheritedOptions(cls = this) {
+    const chain = [];
+    for (let c = cls; c && c !== ApplicationV2; c = Object.getPrototypeOf(c)) if (Object.hasOwn(c, "DEFAULT_OPTIONS")) chain.unshift(c.DEFAULT_OPTIONS);
+    const out = {};
+    for (const o of chain) {
+      const classes = [...(out.classes ?? []), ...(o.classes ?? [])];
+      for (const [k, v] of Object.entries(o)) out[k] = ["actions", "window", "form", "position"].includes(k) ? { ...out[k], ...v } : v;
+      if (classes.length) out.classes = classes;
+    }
+    return out;
+  }
+  constructor(options = {}) { this.options = { ...ApplicationV2.inheritedOptions(this.constructor), ...options }; this.id = this.options.id; this.position = { ...(this.options.position ?? {}) }; }
   async _prepareContext() { return {}; }
   _onFirstRender() {}
   _onRender() {}

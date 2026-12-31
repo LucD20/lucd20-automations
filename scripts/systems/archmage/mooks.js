@@ -51,6 +51,12 @@ function countOf(tokenDoc) {
   return { alive: mob.filter(t => !isDown(t)).length, total: mob.length + hidden.length + gone.length };
 }
 
+/** The mob of an actor: its own token's; for the actor in the sidebar, the one on the viewed scene. { alive, total } */
+export function mobCount(actor) {
+  const doc = actor?.isToken ? actor.token : [...(canvas?.scene?.tokens ?? [])].find(t => t.actorId === actor?.id && !t.actorLink && !t.hidden);
+  return doc ? countOf(doc) : { alive: 0, total: 0 };
+}
+
 function prime(scene) {
   for (const t of scene?.tokens ?? []) if (t.actor && !t.actorLink && isMook(t.actor)) cache.set(t.uuid, hpOf(t.actor));
 }
